@@ -87,7 +87,7 @@ Offen (architecture.md P-14, K-05): ob die mit dem Max-Abo verknüpfte Organisat
 | # | Prüfpunkt | Stand |
 |---|---|---|
 | 1 | Tech Lead bestätigt Abweichung von konzept §4 (Agent SDK als erste Umsetzung) | erledigt – PO 2026-12-16 |
-| 2 | Durchstich misst Zeit bis erster Satz Sprechtext mit Haiku (N ≥ 10, Kostenprotokoll) | offen (Umsetzung) |
+| 2 | Durchstich misst Zeit bis erster Satz Sprechtext mit Haiku (N ≥ 10, Kostenprotokoll) | erledigt 2026-12-16: erstes Token 0,75 s, erster Satz 0,95 s Median (N = 20, 0,033 USD; docs/spikes/SPIKE-014-durchstich.md) |
 | 3 | Aktuelle Modell-IDs und Preise für Haiku/Sonnet/Opus in `config/modelle.yaml`/`preise.yaml` eintragen und belegen | offen (vor Umsetzung) |
 | 4 | PO klärt Admin-/organisationsweiten Schlüssel für die Kostenabfrage (P-14); sonst Dauerbetrieb mit Schätzung | erledigt – Stufe 1 ohne Admin-Schlüssel, Abgleich ab Stufe 2 (K-05) |
 | 5 | PO wählt Ausweichzugang und dessen Budget oder bestätigt „keiner = Sperre“ für Stufe 1 (P-15) | erledigt – keiner = Sperre |

@@ -96,12 +96,13 @@ history:
 - **Abhängigkeiten / Risiken:** Auflage A-1 (Deny-Regeln) vor dem Lauf gesetzt; Aufnahmen bleiben lokal.
 
 ## Akzeptanzkriterien
-- [ ] Median und P90 „Satzende → erste hörbare Silbe“ über 20 Anfragen je Variante sind gemessen und im Bericht aufgeschlüsselt nach Stufe
-- [ ] Echo-Test mit ≥ 10 Läufen ausgewertet (ARCH-001 Prüfpunkt 1a)
-- [ ] Kostenprotokoll liegt vor, Summe ≤ 1 USD
+- [x] Median und P90 „Satzende → erste hörbare Silbe“ über 20 Anfragen je Variante sind gemessen und im Bericht aufgeschlüsselt nach Stufe
+- [x] Echo-Test mit ≥ 10 Läufen ausgewertet (ARCH-001 Prüfpunkt 1a)
+- [x] Kostenprotokoll liegt vor, Summe ≤ 1 USD
 - [ ] Empfehlung für den Zielwert von SWR-VOICE-006 und für Maßnahmen liegt dem PO vor; ARCH-001/002 sind nachgetragen
 
 ## Auswirkungsanalyse
 Teil von EPIC-002 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
+- 2026-12-16: Messlauf des PO ausgewertet: 3,65 s / 4,17 s (warm+cache, 500 ms), Engpass Erkennung 1,2 s und Haiku erster Satz 0,95 s. Bericht und Empfehlung (Option A: Stufe 1 < 2,5 s / < 3,0 s) liegen dem PO vor; ARCH-001/002 nachgetragen. Letztes Kriterium hakt ab, sobald der PO entschieden hat.
