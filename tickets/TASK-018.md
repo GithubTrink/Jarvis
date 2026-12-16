@@ -98,3 +98,4 @@ history:
 Teil von STORY-009 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
+- 2026-12-16 (SPIKE-041): Antwortvorgabe: Einstiegssatz ≤ 6 Wörter (SYSTEM_KURZ in `spikes/SPIKE-014/durchstich.py`), spart 0,37 s. Bericht `docs/spikes/SPIKE-041-bericht.md`.

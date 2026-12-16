@@ -97,3 +97,4 @@ history:
 Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
+- 2026-12-16 (SPIKE-041): Nachlauf 300 ms; Pausenbeginn als eigenes Ereignis melden (Start des Schlussdurchlaufs). Bericht `docs/spikes/SPIKE-041-bericht.md`.

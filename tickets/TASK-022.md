@@ -93,3 +93,4 @@ history:
 Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
+- 2026-12-16 (SPIKE-041): Anfangsstille der Piper-Ausgabe abschneiden (0,21 s); ersten Satz sofort synthetisieren. Bericht `docs/spikes/SPIKE-041-bericht.md`.

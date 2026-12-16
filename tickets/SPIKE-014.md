@@ -10,7 +10,7 @@ release: null
 timebox_days: 2
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R3
 priority: null
 estimate: null
@@ -79,6 +79,7 @@ history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-16T20:08:16Z, by: PO, event: status, from: backlog, to: ready }
   - { ts: 2026-12-16T20:14:02Z, by: R3, event: status, from: ready, to: implementation, note: "Messskript fertig, echter Lauf durch PO" }
+  - { ts: 2026-12-16T21:11:55Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -99,10 +100,11 @@ history:
 - [x] Median und P90 „Satzende → erste hörbare Silbe“ über 20 Anfragen je Variante sind gemessen und im Bericht aufgeschlüsselt nach Stufe
 - [x] Echo-Test mit ≥ 10 Läufen ausgewertet (ARCH-001 Prüfpunkt 1a)
 - [x] Kostenprotokoll liegt vor, Summe ≤ 1 USD
-- [ ] Empfehlung für den Zielwert von SWR-VOICE-006 und für Maßnahmen liegt dem PO vor; ARCH-001/002 sind nachgetragen
+- [x] Empfehlung für den Zielwert von SWR-VOICE-006 und für Maßnahmen liegt dem PO vor; ARCH-001/002 sind nachgetragen
 
 ## Auswirkungsanalyse
 Teil von EPIC-002 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
 - 2026-12-16: Messlauf des PO ausgewertet: 3,65 s / 4,17 s (warm+cache, 500 ms), Engpass Erkennung 1,2 s und Haiku erster Satz 0,95 s. Bericht und Empfehlung (Option A: Stufe 1 < 2,5 s / < 3,0 s) liegen dem PO vor; ARCH-001/002 nachgetragen. Letztes Kriterium hakt ab, sobald der PO entschieden hat.
+- 2026-12-16: Empfehlung liegt dem PO vor (SPIKE-014-durchstich.md, fortgeführt in SPIKE-040/041); Zielwert SWR-VOICE-006 nach Stufe 2 erreichbar (1,54 / 1,78 s).

@@ -94,3 +94,4 @@ history:
 Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
+- 2026-12-16 (SPIKE-041): Erkennung während der Äußerung nach `spikes/SPIKE-014/inkrementell.py`: Fenster (Entscheidung PO zu SPIKE-041), Teildurchläufe je 1 s mit LocalAgreement, Schluss ab Pausenbeginn mit Präfix, Audio mit Stille auffüllen, Textlänge nach Sprechdauer begrenzen, 4 Threads (8 sind langsamer). Bericht `docs/spikes/SPIKE-041-bericht.md`.

@@ -10,7 +10,7 @@ release: null
 timebox_days: 2
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R3
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-16T20:59:49Z, by: PO, event: created, to: ready, note: "PO: erweitere das Messskript mit kurzem Einstiegssatz" }
   - { ts: 2026-12-16T20:59:49Z, by: R4, event: status, from: ready, to: implementation }
+  - { ts: 2026-12-16T21:11:55Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -88,8 +89,9 @@ history:
 
 ## Akzeptanzkriterien
 - [x] `probe-stufe2` läuft mit Fake-Modell ohne Netz und Kosten
-- [ ] Messlauf des PO liegt vor (`docs/spikes/SPIKE-041-messung.md`, Kostenprotokoll ≤ 1 USD)
-- [ ] Bericht: Gesamtzeit je Variante (Median, P90, Anteil < 2 s), Länge und Brauchbarkeit der Einstiegssätze; Empfehlung für SWR-VOICE-006 an den PO
+- [x] Messlauf des PO liegt vor (`docs/spikes/SPIKE-041-messung.md`, Kostenprotokoll ≤ 1 USD)
+- [x] Bericht: Gesamtzeit je Variante (Median, P90, Anteil < 2 s), Länge und Brauchbarkeit der Einstiegssätze; Empfehlung für SWR-VOICE-006 an den PO
 
 ## Notizen & Entscheidungen
 - 2026-12-16: Freigabe durch den PO im Dialog. Probelauf grün (Fake: 1,41 s gesamt bei kurzem Einstieg).
+- 2026-12-16: Messlauf ausgewertet: haiku-kurz 1,54 / 1,78 s, 20/20 < 2 s. Zielkonflikt mit SWR-VOICE-002 (10-s-Fenster 16,8 % > 15 %) – Optionen A/B/C beim PO. Bericht `docs/spikes/SPIKE-041-bericht.md`.
