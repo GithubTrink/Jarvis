@@ -1,0 +1,119 @@
+# Bedrohungsmodell – Jarvis (Stufe 1)
+
+> Gate G2 (P3). STRIDE + Domänenmodell (agent-system: Prompt-Injection/Tool-Missbrauch; desktop: lokale IPC/Anzeige). Status: **draft** (R3, 2026-12-16) – Bestätigung R10 ausstehend.
+
+## 1. System und Vertrauensgrenzen
+
+Komponenten und Flüsse: `docs/architecture.md` §3–§4. Vertrauensgrenzen:
+
+| # | Grenze | Was sie überschreitet |
+|---|---|---|
+| VG-1 | Raum ↔ Mikrofon | jede Stimme, Fernseher, Radio, eigene Ausgabe (Echo) |
+| VG-2 | Kern ↔ Anthropic-API (Internet, TLS) | Prompts mit persönlichen Daten hinaus; Modellantworten herein |
+| VG-3 | Kern ↔ Anzeige (Unix-Socket) | Zustand, Langfassung, Bedienereignisse |
+| VG-4 | Kern ↔ vom User änderbare Dateien | `MEMORY.md`, Profil, Konfiguration (Inhalte fließen in Prompts) |
+| VG-5 | Rechner ↔ Netzlaufwerk | Sicherungskopien persönlicher Daten |
+| VG-6 | Lieferkette | Python-Pakete, Modelldateien, PipeWire-Konfiguration |
+
+## 2. Assets
+
+| Asset | Sensitivität | Eigentümer | Speicherort |
+|---|---|---|---|
+| API-Schlüssel (Guthaben 100 USD/Monat) | kritisch | Creator | `.env` (später KeePassXC) |
+| Admin-Schlüssel für Kostenabfrage (falls eingerichtet) | kritisch (verwaltet die Organisation) | Creator | `.env` (später KeePassXC) |
+| Schlüssel/Guthaben des Ausweichzugangs (falls eingerichtet) | hoch | Creator | `.env` |
+| Gedächtnis, Profil, Tageszusammenfassungen | hoch | Creator | `~/.local/share/jarvis/memory`, `verlauf` |
+| Wortlaut des Dialogs (7 Tage) | hoch | Creator (+ Dritte, über die gesprochen wird) | `verlauf/wortlaut` |
+| Raumaudio | hoch | alle Anwesenden | Arbeitsspeicher; Debug: Datei |
+| Kostenstand/Budget | mittel | Creator | `zustand.sqlite` |
+| Verfügbarkeit des Dialogs | mittel | Creator | – |
+| Rechenzeit des Laptops (whisper vs. HUD-Animation) | mittel | Creator | – (R-02) |
+| Integrität der Systemregeln (Systemprompt) | mittel | Creator | Code/Konfiguration |
+
+## 3. STRIDE je kritischer Komponente
+
+### Komponente: Modell-Gateway / Prompt-Assembly (ARCH-016, ARCH-017) – VG-2, VG-4
+
+| Kategorie | Bedrohung | Risiko | Gegenmaßnahme | SWR / Ticket |
+|---|---|---|---|---|
+| **S**poofing | Gefälschter API-Endpunkt (DNS/Proxy) | niedrig | TLS mit Zertifikatsprüfung des SDK, fester Endpunkt, keine Proxy-Umgebung übernehmen ohne Konfiguration | S5 |
+| **T**ampering | Eingeschleuste Anweisungen in `MEMORY.md`/Profil/Zusammenfassung ändern Verhalten oder Format | mittel | `<daten>`-Blöcke, Markierungen maskiert, Systemregeln vorn, Schema-Prüfung der Antwort, Testsatz | SWR-CORE-021, -002 |
+| **R**epudiation | Kosten oder Antwort nicht nachvollziehbar | niedrig | Anfrageprotokoll je Anfrage, Kostenbuchungen | SWR-MEM-007, CORE-015 |
+| **I**nformation Disclosure | Schlüssel in Protokoll/Prompt/Fehlermeldung; persönliche Daten an Anbieter | hoch | Schwärzungsfilter, Variable nach dem Laden entfernen, kein Header-Logging; Datenweitergabe an Anthropic bewusst akzeptiert (P-10) | SWR-CORE-020 |
+| **D**enial of Service | Guthaben leer durch Schleifen (Neuanforderung, Eskalation, Aufräumen, Verdichtung); nach Umschalten unbegrenzte Kosten beim Ausweichzugang | mittel | eine Neuanforderung max., Eskalation max. 1 Stufe je Anfrage, Obergrenze Hintergrundläufe (P-04), bei 100 % Ausweich nur mit eigenem Budget (P-15), sonst Sperre; Schätzung zählt sofort gegen die Grenze (Anbieterkosten kommen verzögert) | SWR-CORE-015/016 |
+| **E**levation of Privilege | Modell fordert nicht erlaubte Aktion an | niedrig (Stufe 1) | `lokale_aktion` nur aus Enum + Allowlist; keine Werkzeuge | A2 |
+
+### Komponente: Audioeingang / Dialogsteuerung (ARCH-010, ARCH-013) – VG-1
+
+| Kategorie | Bedrohung | Risiko | Gegenmaßnahme | SWR / Ticket |
+|---|---|---|---|---|
+| **S**poofing | Fremde Stimme/Fernseher gibt Befehle oder Fragen | mittel (Stufe 1: nur Kosten, Unterhaltung) | bewusst akzeptiert (E-47); Mute; Stufe 1 ohne Aktionen | SIC-09 |
+| **T**ampering | Eigene Ausgabe als Eingabe (Echo) → Selbstgespräch, Kostenschleife | mittel | echo-cancel Pflicht, Kern hört nicht ohne echo-cancel-Quelle, Echo-Test | SWR-VOICE-003, K-02 |
+| **R**epudiation | – | – | Wortlaut 7 Tage | – |
+| **I**nformation Disclosure | Raumaudio wird gespeichert oder verlässt das Haus | hoch | Audio nur im Speicher, Debug sichtbar angezeigt, lokale Erkennung, Mute → nur Vosk | SWR-VOICE-008, CORE-008 |
+| **D**enial of Service | Dauerlärm hält Jarvis in „zuhören/erkennen“, CPU-Last | niedrig | VAD-Mindestdauer, Mute, max. Äußerungslänge (30 s) | – |
+| **E**levation of Privilege | – (keine Rechte in Stufe 1) | – | – | – |
+
+### Komponente: IPC-Server / Anzeige (ARCH-025, ARCH-026) – VG-3
+
+| Kategorie | Bedrohung | Risiko | Gegenmaßnahme | SWR / Ticket |
+|---|---|---|---|---|
+| **S**poofing | Anderer lokaler Prozess/Benutzer verbindet sich als Anzeige | niedrig | Socket in `$XDG_RUNTIME_DIR` 0700/0600, `SO_PEERCRED`-UID-Prüfung; Prozesse desselben Benutzers sind vertrauenswürdig (Restrisiko) | SWR-CORE-022 |
+| **T**ampering | Manipulierte Nachrichten an den Kern | niedrig | Schema-Validierung, Anzeige darf nur Bedienereignisse senden | S2 |
+| **R**epudiation | – | – | Abweisungen protokolliert | – |
+| **I**nformation Disclosure | Mitlesen von Langfassung/Verlauf über den Socket | niedrig | wie Spoofing; kein TCP | SWR-CORE-022 |
+| **D**enial of Service | Übergroße/viele Nachrichten, langsame Anzeige blockiert Kern | mittel | 1-MiB-Grenze, begrenzter Sendepuffer, Kern blockiert nie | ARCH-005 |
+| **E**levation of Privilege | Modelltext mit HTML/Links lädt lokale Dateien oder öffnet URLs in der Anzeige | mittel | Markdown → bereinigtes HTML in Python (`MarkdownNoHTML`, ohne Bilder/Links), QML nur `Text.RichText`, QML-Netzzugriff gesperrt, QML-Dateien nur aus dem Paket (ARCH-004) | SD-02 |
+
+### Komponente: Persistenz und Sicherung (ARCH-019 … -022) – VG-4, VG-5
+
+| Kategorie | Bedrohung | Risiko | Gegenmaßnahme | SWR / Ticket |
+|---|---|---|---|---|
+| **S**poofing | – | – | – | – |
+| **T**ampering | Gedächtnis durch eingeschleuste Inhalte dauerhaft „vergiftet“ (Aufräumen übernimmt Anweisung ins Gedächtnis) | mittel | Aufräumer-Prompt behandelt Dialog als Daten; Journal mit Quelle; Einträge sichtbar markiert und entfernbar; Testfall PI-12 | P-07 |
+| **R**epudiation | Herkunft eines Gedächtniseintrags unklar | niedrig | Journal (append-only, Quelle, Status) | Profil §3 |
+| **I**nformation Disclosure | Sicherung unverschlüsselt auf dem Netzlaufwerk; andere Benutzer lesen Datenverzeichnis | mittel | Rechte 0700/0600; Verschlüsselung der Sicherung PO-Entscheidung (P-09) | SWR-MEM-005 |
+| **D**enial of Service | Datenbank beschädigt → Kosten/Zustand weg | niedrig | WAL, `synchronous=FULL` für Buchungen, nächtliche Sicherung, Index neu aufbaubar | ARCH-006 |
+| **E**levation of Privilege | SQL-Injection über Suchtext | niedrig | nur parametrisierte Abfragen; FTS5-Suchausdruck aus Text maskiert | S3 |
+
+## 4. Domänenmodell
+
+### 4.1 agent-system: Prompt-Injection und Werkzeugmissbrauch
+
+| Vektor | Stufe 1 | Maßnahme |
+|---|---|---|
+| Direkte Injection per Sprache („Ignoriere deine Regeln …“) | Sprecher gilt als Creator → das ist eine Anweisung des Users, kein Angriff; Fernseher/Fremde: Restrisiko (E-47) | Stufe 1 hat keine Aktionen; Antwortformat und Kostenregeln wirken im Kern, nicht im Prompt |
+| Indirekte Injection über Dateien (MEMORY.md, Profil, Zusammenfassungen, Verlaufsauszug) | ja | Daten-Kennzeichnung, Maskierung, Schema-Prüfung, Testsatz (14 Fälle) |
+| Injection, die das Antwortformat bricht (`</sprechtext>`, gefälschtes `<meta>`) | ja | Maskierung im Prompt, Parser nimmt nur die ersten Abschnitte in fester Reihenfolge, Schema |
+| Injection, die Kosten treibt („antworte 10 000 Wörter“, „eskaliere immer zu Opus“) | ja | `max_tokens` je Ebene, Eskalation nur einmal je Anfrage, Eskalationskriterien im Kern konfigurierbar |
+| Injection, die Geheimnisse erfragt | Schlüssel ist nie im Prompt | nichts zu erfragen; Schwärzung als zweite Linie |
+| Gedächtnisvergiftung über Aufräumen | ja | Journal, Markierung, Testfall |
+| Werkzeugmissbrauch | keine Werkzeuge | ab Stufe 2: Rechteprüfung im Kern, fremde Inhalte → Rückfrage (SIC-03/04) |
+| Bösartige Werkzeugbeschreibungen (MCP) | – | ab Stufe 2: Prüfung nach konzept §6.1, feste Versionen |
+
+### 4.2 desktop (PySide6 statt Electron/Tauri)
+
+Electron-Vektoren (nodeIntegration, contextIsolation, preload) entfallen. Entsprechungen: Prozess-Trennung Kern/Anzeige, Validierung aller IPC-Nachrichten im vertrauenswürdigen Prozess, Anzeige ohne aktive Inhalte (kein HTML/JS/Links), kein `eval`, Geheimnisse nicht im Code/Repo, keine Verteilung → Signing/Update entfällt bis auf Weiteres.
+
+## 5. Datenschutz
+
+| Daten | Zweck | Speicherort | Aufbewahrung | Löschung | Übermittlung |
+|---|---|---|---|---|---|
+| Raumaudio | Erkennung | Arbeitsspeicher | Sekunden | sofort nach Erkennung | nie |
+| Erkannter Text, Antworten (Wortlaut) | Dialog, Verlauf | lokal | 7 Tage | automatisch | Anthropic (Prompt-Kontext) |
+| Tageszusammenfassungen, Gedächtnis, Profil | Langzeitgedächtnis | lokal + Sicherung | dauerhaft | von Hand bzw. auf Zuruf (ab Stufe 4) | Anthropic (Prompt-Kontext), Netzlaufwerk |
+| Anfrageprotokoll (ohne Inhalte) | Nachvollziehbarkeit, Kosten | lokal | 7 Tage | automatisch | nie |
+
+Betroffene: Creator und Personen, über die gesprochen wird oder die im Raum sprechen. Nutzung im privaten Haushalt. Die Weitergabe an Anthropic zur Verarbeitung ist durch SYS-REQ-SEC-001 vorgesehen; die Abweichung von Invariante S13 („keine personenbezogenen Daten Dritter an Cloud-Modelle“) braucht eine PO-Entscheidung (P-10). Aufbewahrungs- und Nutzungsbedingungen des Anbieters für API-Daten prüft der PO (nicht Teil dieses Dokuments).
+
+## 6. Restrisiken
+
+| Risiko | Begründung der Akzeptanz | Entscheidung (DEC) |
+|---|---|---|
+| Jede Stimme gilt als Creator (Fernseher, Gäste) | Stufe 1 ohne Aktionen; Folge nur Kosten/Unterhaltung; Mute | E-47 (konzept §14) |
+| Keine Tageslimits | Monatsbudget mit Sperre als harte Grenze; keine Werkzeuge | DEC-001 (Ergänzung Hintergrundläufe P-04 offen) |
+| Admin-Schlüssel auf dem Laptop (Kostenabfrage) | nur falls PO ihn einrichtet; Alternative: Dauerbetrieb mit Schätzung | **offen – P-14** |
+| Persönliche Daten (auch Dritter) gehen an Anthropic | Kernfunktion; privater Haushalt | **offen – P-10** |
+| Sicherung unverschlüsselt auf dem Netzlaufwerk | privates Netzlaufwerk | **offen – P-09** |
+| Prozesse desselben Benutzers können den Socket nutzen und das Datenverzeichnis lesen | Betriebssystemgrenze ist der Benutzer; Entwicklungsagenten laufen unter demselben Benutzer (process/docs/06 OP-F10) | zu bestätigen durch R10 |
+| Restecho löst VAD aus → Selbstunterbrechung | wird im Echo-Test gemessen | ARCH-001 Prüfpunkt 1a |

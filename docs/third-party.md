@@ -1,0 +1,69 @@
+# Fremdkomponenten und Lizenzen – Jarvis, Stufe 1
+
+| | |
+|---|---|
+| Status | **Entwurf** (P3, Lizenzprüfung nach `process/docs/02` P3 Schritt 7) |
+| Stand | 2026-12-16 |
+| Verwertung | privater Einsatz auf einem Rechner, **keine Weitergabe** (konzept §1.1, RB-02, NFA-10). Bei jeder Weitergabe (auch an Familie als Installationspaket) ist die Prüfung zu wiederholen – besonders GPL-3.0 (piper-tts) und LGPL (Qt) |
+| Versionen | werden mit dem ersten Umsetzungsticket in einer Lockdatei festgeschrieben; die Spalte „Version“ nennt den Stand aus SPIKE-003 bzw. „festlegen“ |
+
+Lizenzangaben sind nach bestem Wissen aus den Paketangaben bzw. SPIKE-003 übernommen; vor dem Festschreiben der Versionen je Paket gegen die Paketmetadaten prüfen (Spalte „geprüft“).
+
+## 1 Laufzeit-Abhängigkeiten (Python)
+
+| Komponente | Zweck | Version | Lizenz | Privat ok | Hinweis | geprüft |
+|---|---|---|---|---|---|---|
+| Python | Laufzeit | 3.12.3 (System) | PSF-2.0 | ja | | System |
+| `anthropic` | Modell-Adapter (ARCH-002) | festlegen | MIT | ja | nur in `jarvis.model.anthropic_adapter` | offen |
+| `httpx` (+ Abhängigkeiten des SDK) | HTTP | über SDK | BSD-3-Clause | ja | | offen |
+| PySide6 (Qt 6: QtCore, QtGui, QtQuick, QtQml, QtQuick.Shapes, QtNetwork) | Anzeige (ARCH-004) | festlegen | LGPL-3.0 (alternativ GPL/kommerziell) | ja | dynamisch gelinkt; bei Weitergabe LGPL-Pflichten | offen |
+| Qt Quick 3D (später, STL) | Stufe 3 | – | GPL-3.0 (bzw. kommerziell) | ja | nicht in Stufe 1 | – |
+| `faster-whisper` | Spracherkennung (ARCH-001) | 1.2.1 | MIT | ja | PyAV-Pfad meiden | SPIKE-003 |
+| `ctranslate2` | whisper-Laufzeit | 4.9.3 | MIT | ja | | SPIKE-003 |
+| `vosk` | „Jarvis weiter“ im Mute | 0.3.45 | Apache-2.0 | ja | | SPIKE-003 |
+| `piper-tts` | Sprachausgabe | 1.9.2 | **GPL-3.0** | ja (privat) | Weitergabe nur unter GPL-3.0-Bedingungen (ARCH-001) | SPIKE-003 |
+| `onnxruntime` | Piper, Silero-VAD | 1.32.0 | MIT | ja | | SPIKE-003 |
+| Silero-VAD (Modell + ggf. Paket) | Sprechpausen (ARCH-009) | festlegen | MIT | ja | ohne PyTorch einsetzen | offen |
+| `numpy` | Audio-Puffer | 2.5.5 | BSD-3-Clause | ja | | SPIKE-003 |
+| `sounddevice` | Audio-E/A (ARCH-009) | festlegen | MIT | ja | nutzt PortAudio (MIT, System) | offen |
+| `PyYAML` | Konfiguration (ARCH-008) | festlegen | MIT | ja | nur `safe_load` | offen |
+| `pydantic` (Kandidat) | Typen für IPC/Konfiguration | festlegen | MIT | ja | alternativ `dataclasses` + `jsonschema` | offen |
+| `jsonschema` (Kandidat) | Schema-Prüfung IPC/Antwort | festlegen | MIT | ja | | offen |
+| SQLite (über `sqlite3`) | Persistenz, FTS5 (ARCH-006) | 3.45.1 (System) | Public Domain | ja | FTS5 vorhanden (geprüft) | 2026-12-16 |
+| `sqlite-vec` (später) | Vektorsuche, Stufe 4 | – | Apache-2.0 / MIT | ja | nicht in Stufe 1 | – |
+| `markdown-it-py` + `Pygments` (nur falls nötig) | Markdown/Code-Darstellung (ARCH-004 #5) | – | MIT / BSD-2-Clause | ja | nur wenn Qt-Markdown nicht reicht | – |
+
+Ausweichzugang (SWR-CORE-016, P-15): Bibliothek und Lizenz werden mit der eigenen ADR geprüft (z. B. OpenRouter über HTTP ohne eigenes SDK; lokales Modell mit Lizenz des Modells).
+
+## 2 Modelle und Daten
+
+| Modell | Lizenz | Quelle | Privat ok | Hinweis |
+|---|---|---|---|---|
+| faster-whisper `base` (Gewichte OpenAI Whisper) | MIT | HF `Systran/faster-whisper-base` | ja | |
+| `vosk-model-small-de-0.15` | Apache-2.0 | alphacephei.com | ja | |
+| Piper-Stimme `de_DE-thorsten-medium` | Datensatz Thorsten CC0; Modellkarte der Stimme prüfen | HF `rhasspy/piper-voices` | ja (vorbehaltlich Modellkarte) | |
+| Silero-VAD | MIT | GitHub `snakers4/silero-vad` | ja | |
+| Claude-Modelle (Haiku/Sonnet/Opus) | Nutzungsbedingungen des Anbieters (API) | Anthropic | PO prüft | Cloud, kein Download |
+
+## 3 System- und Entwicklungswerkzeuge
+
+| Komponente | Zweck | Lizenz | Hinweis |
+|---|---|---|---|
+| PipeWire + `module-echo-cancel` (WebRTC-AEC) | Echo-Unterdrückung | MIT (PipeWire), BSD-3-Clause (WebRTC) | System |
+| PortAudio | Audio für `sounddevice` | MIT | System/Paket |
+| systemd (User-Units) | Prozessaufsicht (ARCH-007) | LGPL-2.1+ | System |
+| ffmpeg | Einlesen von Testaudio | LGPL-2.1+/GPL (je nach Build) | nur Tests/Werkzeug, System |
+| Mesa (OpenGL, llvmpipe) | Qt-Quick-Rendering, xvfb | MIT | System |
+| pytest, pytest-qt | Tests | MIT | Entwicklung |
+| ruff | Lint | MIT | Entwicklung |
+| gitleaks | Secret-Scan | MIT | Entwicklung/CI |
+| Xvfb | virtueller Desktop für UI-Tests | MIT/X11 | Entwicklung |
+
+## 4 Nicht verwendet (bewusst)
+
+| Komponente | Grund |
+|---|---|
+| `claude-agent-sdk` + Claude-Code-Laufzeit | ARCH-002 (Vorschlag B); Neubewertung vor Stufe 2 |
+| PyTorch | zu groß; Silero über onnxruntime |
+| `python-dotenv` | `.env` wird über systemd `EnvironmentFile` geladen |
+| mem0 | konzept §8.1 |
