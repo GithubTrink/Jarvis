@@ -1,6 +1,6 @@
 # ARCH-008 Konfigurationsformat und -ablage
 
-- Status: **angenommen** (Empfehlung vom PO am 2026-12-16 angenommen; wird mit Gate G2 nach dem Security-Audit R10 „entschieden“)
+- Status: **entschieden** (Gate G2 freigegeben durch PO am 2026-12-16; Security-Review R10 bestätigt mit Auflagen)
 - Datum: 2026-12-16
 - Ticket: EPIC-002 (P3)
 - Grundlage: NFA-11; SWR-CORE-019, -013, SWR-VOICE-005; konzept §6 (`module.yaml`), §9.1 (`config/rechte/<person>.yaml`)

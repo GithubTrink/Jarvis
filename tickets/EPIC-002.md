@@ -51,14 +51,14 @@ verification:
 impact:
   risk: low                    # low | medium | high
   safety_relevant: false
-  security_relevant: false     # true → G2 mit R10, Threat-Model-Update prüfen
+  security_relevant: true      # true → G2 mit R10, Threat-Model-Update prüfen
   compatibility: ""
   affected_tickets: []
 
 # ── Gate-Ergebnisse ────────────────────────────────────────────
 gates:                         # je Gate: { result: passed|failed|skipped, date, by, ref }
-  G1: null
-  G2: null
+  G1: { result: passed, date: 2026-12-16, by: PO, ref: requirements/system.yaml + software.yaml (approved) }
+  G2: { result: passed, date: 2026-12-16, by: PO, ref: docs/architecture.md, ARCH-001..009, docs/reviews/REVIEW-2026-12-16-security-g2.md (R10 bestätigt mit Auflagen A-1..A-9) }
   G3: null
   G4: null
   G5: null

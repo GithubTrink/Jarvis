@@ -1,6 +1,6 @@
 # ARCH-005 IPC zwischen Kern und Anzeige
 
-- Status: **angenommen** (Empfehlung vom PO am 2026-12-16 angenommen; wird mit Gate G2 nach dem Security-Audit R10 „entschieden“)
+- Status: **entschieden** (Gate G2 freigegeben durch PO am 2026-12-16; Security-Review R10 bestätigt mit Auflagen)
 - Datum: 2026-12-16
 - Ticket: EPIC-002 (P3)
 - Grundlage: konzept §10.1 („getrennte Prozesse, lokale Verbindung“); SWR-CORE-022, SWR-UI-001, -002, -007, SWR-CORE-017; Invarianten S2, A6; Profilwert `artifacts.interface_format`

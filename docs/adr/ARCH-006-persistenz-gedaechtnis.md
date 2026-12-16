@@ -1,6 +1,6 @@
 # ARCH-006 Persistenz und Gedächtnis
 
-- Status: **angenommen** (Empfehlung vom PO am 2026-12-16 angenommen; wird mit Gate G2 nach dem Security-Audit R10 „entschieden“)
+- Status: **entschieden** (Gate G2 freigegeben durch PO am 2026-12-16; Security-Review R10 bestätigt mit Auflagen)
 - Datum: 2026-12-16
 - Ticket: EPIC-002 (P3)
 - Grundlage: konzept §8.1–§8.3; MEM-01 … -03, -10 … -12, NFA-08, NFA-13; SWR-MEM-001 … -007, SWR-CORE-015, -017; Profil agent-system §3 (append-only, transaktional, Entwurfsstatus); `docs/data-model.md`

@@ -1,6 +1,6 @@
 # ARCH-004 Anzeige-Framework und Fensterkonzept
 
-- Status: **angenommen** (Empfehlung vom PO am 2026-12-16 angenommen; wird mit Gate G2 nach dem Security-Audit R10 „entschieden“)
+- Status: **entschieden** (Gate G2 freigegeben durch PO am 2026-12-16; Security-Review R10 bestätigt mit Auflagen)
 - Datum: 2026-12-16
 - Ticket: EPIC-002 (P3)
 - Grundlage: konzept §10, §10.1; ANZ-01, -02, -09, -11, -12, -13; SWR-UI-001 … -007, SWR-VOICE-007, SWR-CORE-016; `docs/ux-designs/variante-a/README.md`, `docs/ux-designs/entscheidung.md`; finale Spezifikation folgt unter `docs/ux-designs/final/` (UX-Designer, in Arbeit); Desktop-Profil §5 (G2: Framework-ADR, Fensterkonzept)

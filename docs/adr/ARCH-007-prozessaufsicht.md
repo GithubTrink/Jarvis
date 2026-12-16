@@ -1,6 +1,6 @@
 # ARCH-007 Prozessaufsicht, Neustart und zeitgesteuerte Läufe
 
-- Status: **angenommen** (Empfehlung vom PO am 2026-12-16 angenommen; wird mit Gate G2 nach dem Security-Audit R10 „entschieden“)
+- Status: **entschieden** (Gate G2 freigegeben durch PO am 2026-12-16; Security-Review R10 bestätigt mit Auflagen)
 - Datum: 2026-12-16
 - Ticket: EPIC-002 (P3)
 - Grundlage: NFA-05, MEM-12; SWR-CORE-017, SWR-UI-001, SWR-MEM-005, SWR-VOICE-003; konzept §11; ARCH-001 (echo-cancel dauerhaft geladen)

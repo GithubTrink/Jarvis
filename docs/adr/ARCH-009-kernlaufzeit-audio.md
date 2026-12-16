@@ -1,6 +1,6 @@
 # ARCH-009 Kernlaufzeit: Nebenläufigkeit und Audio-Ein-/Ausgabe
 
-- Status: **angenommen** (Empfehlung vom PO am 2026-12-16 angenommen; wird mit Gate G2 nach dem Security-Audit R10 „entschieden“)
+- Status: **entschieden** (Gate G2 freigegeben durch PO am 2026-12-16; Security-Review R10 bestätigt mit Auflagen)
 - Datum: 2026-12-16
 - Ticket: EPIC-002 (P3)
 - Grundlage: ARCH-001 (C′), SPIKE-003; SWR-VOICE-001, -004, -006, -007, SWR-CORE-009, SWR-MEM-003; Profil agent-system §3 (Zustandsautomat, Dialog vor Hintergrund)
