@@ -10,7 +10,7 @@ release: null                  # "X.Y.Z" – Release, dem das Ticket zugeordnet 
 timebox_days: null             # nur SPIKE
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation         # Spalten-ID (docs/05 §2 „Board-Spalten“; Stufe L: tickets/_config/board.yaml)
+status: done                   # Spalten-ID (docs/05 §2 „Board-Spalten“; Stufe L: tickets/_config/board.yaml)
 owner: R1                     # aktuell zuständige Rolle oder Person
 priority: null                 # 1 = höchste, gesetzt durch PO
 estimate: null                 # Einheit laut workflow.estimation
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-16T15:31:50Z, by: R1, event: created, to: implementation }
+  - { ts: 2026-12-16T15:56:38Z, by: PO, event: status, to: done, note: "G0 freigegeben" }
 ---
 
 ## Beschreibung
@@ -92,14 +93,14 @@ history:
 - [x] `process-profile.yaml` ohne offene TODO-Pflichtfelder
 - [x] Selbsttest: `ci/local` grün; absichtlich roter Test macht `ci/local` rot; Testgeheimnis wird vom Secret-Scan erkannt
 - [x] `.env` ist von Git ausgeschlossen
-- [ ] Erster Commit „TASK-001 Bootstrap“ auf `main`
-- [ ] G0 vom PO freigegeben (`project.g0`)
+- [x] Erster Commit „TASK-001 Bootstrap“ auf `main`
+- [x] G0 vom PO freigegeben (`project.g0`)
 
 ## Task-Zyklus (nur TASK)
 - [x] a Implementierung
 - [ ] b Tests neu (aus SWR entworfen, `@verifies`) – entfällt, kein Produktivcode
 - [x] c Gesamte Regressionssuite grün
-- [ ] d Commit mit Ticketnachricht, Status aktualisiert
+- [x] d Commit mit Ticketnachricht, Status aktualisiert
 
 ## Auswirkungsanalyse
 Nur Prozess- und Projektdateien. Risiko: Geheimnis im Repository → `.gitignore`, Secret-Scan in `ci/local` und pre-commit.
@@ -107,3 +108,4 @@ Nur Prozess- und Projektdateien. Risiko: Geheimnis im Repository → `.gitignore
 ## Notizen & Entscheidungen
 - 2026-12-16 R1: Entscheidungsinterview (B1): Profile agent-system + desktop, GitHub privat, Stufe 1 bis 2027-01-31, autarke Läufe 5 USD je Ticket; PO und Tech Lead: Stefan Trinkert.
 - 2026-12-16 R1: Selbsttest Stufe M bestanden (pytest 9.2 / ruff 0.17 aus temporärer Umgebung): `ci/local` ohne Code grün (rc 0); mit grünem Test grün (rc 0); mit absichtlich rotem Test rot (rc 1); Datei mit Test-Schlüssel `sk-ant-…` gestaged → pre-commit bricht ab (rc 1); nach Entfernen wieder grün. `.env` laut `git check-ignore` ausgeschlossen. gitleaks fehlt – `ci/tools/secret_scan.py` ersetzt ihn vorerst.
+- 2026-12-16 PO: G0 freigegeben; Remote https://github.com/GithubTrink/Jarvis (privat). Tageslimits zu Beginn aus (DEC-001).

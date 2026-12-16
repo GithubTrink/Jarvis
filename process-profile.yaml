@@ -12,6 +12,7 @@ project:
   lifecycle: prototyp                  # idee | prototyp | aktiv | wartung | eingestellt | archiviert
   modules: [CORE, VOICE, UI, MEM, TOOL]  # zulässige <MOD>-Kürzel für IDs
   unit_definition: "Funktion/Methode"  # was in diesem Projekt als Unit gilt
+  g0: "2026-12-16, Freigabe durch PO Stefan Trinkert: Ziel (docs/discovery/goal.md), Einrichtung und Projektbeschreibung freigegeben; Tageslimits zu Beginn aus (DEC-001)"
 
 domain:
   packs: [agent-system, desktop]       # web | android | desktop | plugin | cli-tool | combined | embedded | cad-3d | agent-system | library (kombinierbar)

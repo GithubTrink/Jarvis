@@ -47,10 +47,10 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** M · **Version:** – · **letztes Release:** –
-- **In Arbeit / Prüfung:** TASK-001 – Bootstrap: MSDP-Projekt einrichten (implementation)
-- **Nächstes Ticket:** HALT: G0 nicht freigegeben (project.g0 in process-profile.yaml fehlt)
-- **Wartet auf dich:** G0 freigeben: Ziel des Projekts bestätigen (project.g0 in process-profile.yaml); 2 Ticket(s) im Backlog warten auf deine Freigabe (backlog → ready): EPIC-002, SPIKE-003
-- **Board:** Backlog 2 · Geplant 0 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 0 · Blockiert 0 · Verworfen 0
+- **In Arbeit / Prüfung:** –
+- **Nächstes Ticket:** Nichts ready: 2 Ticket(s) im Backlog warten auf Freigabe (backlog → ready)
+- **Wartet auf dich:** 2 Ticket(s) im Backlog warten auf deine Freigabe (backlog → ready): EPIC-002, SPIKE-003
+- **Board:** Backlog 2 · Geplant 0 · In Arbeit 0 · Prüfung & Abnahme 0 · Erledigt 1 · Blockiert 0 · Verworfen 0
 <!-- msdp:stand:end -->
 
 ## Verweise
