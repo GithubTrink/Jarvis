@@ -246,8 +246,8 @@ requirements:
   - id: SWR-CORE-016
     parent: SYS-REQ-COST-001
     title: Warnung und Stopp beim Guthaben
-    text: Der Abrechnungsmonat beginnt am 11. (Konfiguration budget.stichtag). Bei 80 % des Monatsguthabens muss Jarvis einmal warnen. Bei 100 % muss er für Claude-Aufrufe bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang ausweichen (SWR-CORE-014) und den Wechsel ansagen; ist keiner konfiguriert (Stand Stufe 1), verweigert er Modellaufrufe. Befehle und Statusleiste laufen weiter.
-    acceptance: Bei 80 % genau eine Warnung je Monat; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab dem Stichtag wieder Claude.
+    text: Der Abrechnungsmonat beginnt am 11. (Konfiguration budget.stichtag). Bei 80 % des Monatsguthabens muss Jarvis einmal warnen. Übersteigen die Kosten eines Tages 10 USD (Konfiguration budget.tageswarnung_usd), zeigt die Anzeige einmal je Tag eine Warnung, ohne Modellaufrufe zu sperren (DEC-001). Bei 100 % muss er für Claude-Aufrufe bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang ausweichen (SWR-CORE-014) und den Wechsel ansagen; ist keiner konfiguriert (Stand Stufe 1), verweigert er Modellaufrufe. Befehle und Statusleiste laufen weiter.
+    acceptance: Bei 80 % genau eine Warnung je Monat; bei 10,01 USD Tageskosten genau eine Tageswarnung als Banner, weitere Aufrufe gehen durch; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab dem Stichtag wieder Claude.
     verification: [unit]
     source: [ORC-05]
 
@@ -283,8 +283,8 @@ requirements:
   - id: SWR-MEM-005
     parent: SYS-REQ-MEM-001
     title: Nächtliche Sicherung
-    text: Gedächtnis und Verlauf sollen nächtlich auf das Netzlaufwerk gesichert werden; der Zielpfad ist Konfiguration (sicherung.ziel in jarvis.yaml, Vorgabe ~/NetworkDrives/Projekte/Backup/Jarvis, zweite Platte im Laptop, kein Cloud-Ziel), in Stufe 1 unverschlüsselt.
-    acceptance: Der Sicherungslauf kopiert alle Dateien in ein Zielverzeichnis und meldet Fehler im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
+    text: Gedächtnis, Tageszusammenfassungen und Zustand (ohne Wortlaut und ohne Kontext-Schnappschuss) sollen nächtlich gesichert werden; der Zielpfad ist Konfiguration (sicherung.ziel in jarvis.yaml, Vorgabe ~/NetworkDrives/Projekte/Backup/Jarvis, zweite Platte im Laptop, kein Cloud-Ziel), in Stufe 1 unverschlüsselt.
+    acceptance: Der Sicherungslauf kopiert memory/, die Tageszusammenfassungen und zustand.sqlite (ohne Schnappschuss) in ein Zielverzeichnis; die Sicherung enthält keine Datei unter verlauf/wortlaut/; Fehler stehen im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
     verification: [unit, integration]
     source: [MEM-12]
   - id: SWR-MEM-006
@@ -329,7 +329,7 @@ requirements:
   - id: SWR-CORE-020
     parent: SYS-REQ-SEC-001
     title: Schlüssel geschützt
-    text: Der API-Schlüssel darf in Stufe 1 nur aus der Umgebung bzw. .env gelesen werden (ab Stufe 2 aus KeePassXC, MEM-06) und nie in Protokoll, Anzeige, Gedächtnis oder Prompt erscheinen.
+    text: Der API-Schlüssel darf in Stufe 1 nur aus der Umgebung bzw. der Datei ~/.config/jarvis/jarvis.env mit Rechten 0600 gelesen werden (ab Stufe 2 aus KeePassXC, MEM-06) und nie in Protokoll, Anzeige, Gedächtnis oder Prompt erscheinen.
     acceptance: Test mit Testschlüssel – Protokoll, Gedächtnisdateien und an das Fake-Modell gesendete Prompts enthalten ihn nicht; Secret-Scan im CI grün.
     verification: [unit, review]
     source: [NFA-04, "process/docs/06 S1"]

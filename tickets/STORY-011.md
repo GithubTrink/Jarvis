@@ -93,7 +93,7 @@ history:
 - [ ] SWR-MEM-002: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; Dateien liegen unter ~/.local/share/jarvis/.
 - [ ] SWR-MEM-003: Mit simulierter Uhr läuft das Aufräumen genau einmal nach 10:00 min Pause; danach ist der Kontext kleiner, die Zusammenfassung gespeichert, der Dialog geht weiter.
 - [ ] SWR-MEM-004: Mit simulierter Uhr ist der Wortlaut nach Tag 8 gelöscht, die Tageszusammenfassung vorhanden; „gestern“ liefert die Zusammenfassung des Vortags.
-- [ ] SWR-MEM-005: Der Sicherungslauf kopiert alle Dateien in ein Zielverzeichnis und meldet Fehler im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
+- [ ] SWR-MEM-005: Der Sicherungslauf kopiert memory/, die Tageszusammenfassungen und zustand.sqlite (ohne Schnappschuss) in ein Zielverzeichnis; die Sicherung enthält keine Datei unter verlauf/wortlaut/; Fehler stehen im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
 - [ ] SWR-MEM-006: Volltextsuche über 1 Jahr synthetischer Tageszusammenfassungen und 7 Tage Wortlaut im Median < 0,2 s auf dem Zielrechner.
 
 ## Auswirkungsanalyse

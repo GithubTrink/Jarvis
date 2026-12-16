@@ -148,5 +148,7 @@ Bezogen auf G8: nicht bestanden, weil es noch keinen Code gibt. Schwere der Befu
 
 ## Stand der Erledigung
 - G2-B1: erledigt (Dokumente nachgezogen, 2026-12-16).
-- G2-B2: Ziel festgelegt `~/NetworkDrives/Projekte/Backup/Jarvis` (zweite interne SATA-Platte, kein Cloud-Mount); offen: Wortlaut in der Sicherung.
-- G2-B3 und die PO-Punkte 2–7: offen, liegen dem PO vor.
+- G2-B2: erledigt – Ziel `~/NetworkDrives/Projekte/Backup/Jarvis` (zweite interne Platte, kein Cloud-Mount), kein Wortlaut in der Sicherung (SWR-MEM-005, data-model §6).
+- G2-B3: erledigt – DEC-001 ergänzt (Fremdstimmen, Verfügbarkeit, Tageswarnung 10 USD), Konsole vom PO geprüft.
+- PO-Punkte 1–7: entschieden am 2026-12-16 (DEC-001, DEC-003 ergänzt; `.env` im Betrieb unter `~/.config/jarvis/jarvis.env`; Eskalation höchstens Ebene 2; Restrisiko „gleicher Benutzer“ unter A-1 akzeptiert).
+- Offen bis zum ersten Umsetzungsticket: A-1 Deny-Regeln (setzt der Mensch). A-2 bis A-9 gehen in die Umsetzungstickets.

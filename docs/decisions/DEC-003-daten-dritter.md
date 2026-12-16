@@ -5,3 +5,8 @@
 - **Entscheidung:** Für den Produktbetrieb von Jarvis (privater Haushalt) ist erlaubt, dass Äußerungen des Creators und von Familienmitgliedern – auch mit Angaben über Dritte – an das Sprachmodell des Anbieters gehen (SYS-REQ-SEC-001). Der Anbieter verarbeitet sie nach seinen API-Bedingungen.
 - **Rahmen:** Audio verlässt den Rechner nie (nur Text); Tests und CI laufen mit Fake-Modell und synthetischen Daten, dort gilt S13 unverändert; Geheimnisse gehen nie in Prompts. Restrisiko im Threat Model.
 - **Wiedervorlage:** vor Stufe 3 (Mails und Aufträge von außen) bzw. vor dem Security-Audit G8.
+
+## Ergänzung 2026-12-16 (Security-Review, PO)
+- **Personenkreis:** Erfasst sind auch Gäste sowie Stimmen aus Fernseher und Radio, die Jarvis im Raum hört – nicht nur Familienmitglieder.
+- **Empfänger:** Ausschließlich Anthropic. Jeder weitere Empfänger (Cloud-Sicherung, Ausweichzugang wie OpenRouter, andere Dienste) braucht eine eigene Entscheidung. Die Sicherung geht auf eine interne Platte, ohne Wortlaut.
+- **Weitere Wiedervorlage:** bei „Personen und Rollen“ (ARCH-044) und vor jeder Weitergabe der Software an andere.

@@ -31,7 +31,8 @@ ebenen:
   ebene_3: { anbieter: anthropic, id: "<Opus-ID – vor Umsetzung prüfen>",   max_tokens: 4000 }
 eskalation:
   sicherheit_unter: 0.6          # meta.sicherheit < Schwelle → ebene_2
-  modell_wunsch_erlaubt: true    # meta.eskalation.ebene wird befolgt
+  modell_wunsch_erlaubt: true    # meta.eskalation.ebene wird befolgt, aber höchstens bis
+  modell_wunsch_max: ebene_2     # ebene_3 (Opus) nur auf Stichwort des Nutzers oder per Konfiguration (A-2, PO 2026-12-16)
   max_stufen_je_anfrage: 1       # nie Kette 1 → 2 → 3
   stichworte_ebene_3: []         # optional: Zuruf "denk gründlich nach" o. Ä.
 ausweich:                      # SWR-CORE-016 – Stufe 1: leer = Sperre bei 100 % (P-15)

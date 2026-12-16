@@ -113,17 +113,17 @@ Alle Zugriffe parametrisiert (S3). Migrationen nummeriert, umkehrbar (`PRAGMA us
 | Wortlaut | 7 Tage (Tag 8 gelöscht) | täglicher Lauf + beim Start; Indexeinträge mit |
 | Anfrageprotokoll, Kostenbuchungen | 7 Tage | dto.; vorher in `kosten_summe` verdichtet |
 | Audio | nie; nur Debugmodus | Aufbewahrung Debug-Audio offen (P-08) |
-| Sicherungen auf dem Netzlaufwerk | Vorschlag: 14 tägliche Stände rollierend | P-09 |
+| Sicherungen (ohne Wortlaut) | 14 tägliche Stände rollierend | PO 2026-12-16 |
 
 „7 Tage“ = Dateien mit Datum < heute − 7 werden gelöscht (heute 16.12. → 08.12. und älter). Simulierte Uhr im Test (SWR-MEM-004, -007).
 
 ## 6 Sicherung (SWR-MEM-005)
 
 - Eigenständiger Prozess `jarvis-sicherung` per systemd-Timer 03:00, `Persistent=true` (ARCH-007).
-- Kopiert `memory/`, `verlauf/` (inkl. Wortlaut) und `zustand.sqlite` (über SQLite-Backup-API) in `<ziel>/<YYYY-MM-DD>/`; erst in ein Temporärverzeichnis, dann umbenennen.
+- Kopiert `memory/`, die Tageszusammenfassungen `verlauf/*.md` (**ohne** `verlauf/wortlaut/`) und `zustand.sqlite` (über SQLite-Backup-API, Kontext-Schnappschuss in der Kopie geleert) in `<ziel>/<YYYY-MM-DD>/`; erst in ein Temporärverzeichnis, dann umbenennen.
 - Ziel aus `jarvis.yaml` (`sicherung.ziel`, Vorgabe `~/NetworkDrives/Projekte/Backup/Jarvis`, PO 2026-12-16; NTFS ohne wirksame Dateirechte); fehlt es oder ist es nicht erreichbar → Fehler im Protokoll und `meldung` beim nächsten Kontakt mit der Anzeige; Kern unberührt.
 - Wiederherstellung: Kopie zurück, `index.sqlite` löschen (Neuaufbau beim Start). Test der Wiederherstellung vor Abnahme Stufe 1.
-- Offen: Zielpfad, Verschlüsselung, Anzahl Stände (P-09).
+- Entschieden (PO 2026-12-16): Ziel siehe oben, unverschlüsselt, kein Wortlaut in der Sicherung – damit gilt die 7-Tage-Frist des Wortlauts auch für Sicherungen; 14 Stände rollierend.
 
 ## 7 Datenklassifizierung
 

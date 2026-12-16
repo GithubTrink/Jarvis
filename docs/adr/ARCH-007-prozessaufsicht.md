@@ -37,7 +37,7 @@ Jarvis wird gestartet (von Hand oder per Autostart bei der Anmeldung) und läuft
 | # | Prüfpunkt | Stand |
 |---|---|---|
 | 1 | Startet `graphical-session.target` unter Zorin/GNOME (X11) die User-Units zuverlässig nach der Anmeldung? | offen (Umsetzung) |
-| 2 | Pfad zur `.env` im Betrieb (Projektstamm vs. `~/.config/jarvis/jarvis.env` mit `0600`) – bis zur KeePassXC-Anbindung | offen (PO) |
+| 2 | Pfad zur `.env` im Betrieb (Projektstamm vs. `~/.config/jarvis/jarvis.env` mit `0600`) – bis zur KeePassXC-Anbindung | entschieden: `~/.config/jarvis/jarvis.env`, 0600, ext4 (PO 2026-12-16, Review A-5) |
 
 ## Alternativen, nicht weiterverfolgt
 - B: baut nach, was systemd kann; eigener Aufseher kann selbst abstürzen.
