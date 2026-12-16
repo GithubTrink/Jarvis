@@ -84,9 +84,9 @@ history:
 - **Story:** Als Creator möchte ich Antworten kurz, schrittweise oder als Gespräch bekommen, damit ich nicht mit Monologen überschüttet werde und Details nachlesen kann.
 - **Ziel:** Jarvis antwortet im passenden Modus (kurz, Schritt für Schritt, Gespräch), sagt Wechsel an und lässt sich per Zuruf umstellen; jede Antwort hat einen Sprechtext und eine Langfassung für die Anzeige.
 - **Ausgangslage:** Anforderungen abgestimmt (`docs/requirements.md`), Spracherkennung entschieden (ARCH-001); Architektur folgt (G2).
-- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-002, SWR-CORE-003, SWR-CORE-004, SWR-CORE-005, SWR-CORE-006 (`requirements/software.yaml`); Zerlegung in Tasks in P4.
+- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-002, SWR-CORE-003, SWR-CORE-004, SWR-CORE-005, SWR-CORE-006 (`requirements/software.yaml`); Zerlegung in Tasks (P4, 2026-12-16): TASK-025.
 - **Abgrenzung:** nur Ausbaustufe 1, keine Werkzeuge.
-- **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
+- **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
 - [ ] SWR-CORE-002: Das Antwortformat wird gegen ein Schema geprüft; eine Antwort ohne einen der Teile wird verworfen und neu angefordert bzw. mit Fehlermeldung beantwortet (Fake-Modell).

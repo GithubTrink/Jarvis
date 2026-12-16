@@ -84,9 +84,9 @@ history:
 - **Story:** Als Creator möchte ich dass Schlüssel und persönliche Daten geschützt bleiben, damit nichts Ungewolltes nach außen gelangt.
 - **Ziel:** Geheimnisse und persönliche Daten verlassen das System nur zur Verarbeitung durch das Sprachmodell; Schlüssel erscheinen nie in Protokoll, Anzeige oder Prompt; Inhalte aus Dateien gelten als Daten.
 - **Ausgangslage:** Anforderungen abgestimmt (`docs/requirements.md`), Spracherkennung entschieden (ARCH-001); Architektur folgt (G2).
-- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-020, SWR-CORE-021, SWR-CORE-022 (`requirements/software.yaml`); Zerlegung in Tasks in P4.
+- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-020, SWR-CORE-021, SWR-CORE-022 (`requirements/software.yaml`); Zerlegung in Tasks (P4, 2026-12-16): TASK-015, TASK-017, TASK-019.
 - **Abgrenzung:** nur Ausbaustufe 1, keine Werkzeuge.
-- **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
+- **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
 - [ ] SWR-CORE-020: Test mit Testschlüssel – Protokoll, Gedächtnisdateien und an das Fake-Modell gesendete Prompts enthalten ihn nicht; Secret-Scan im CI grün.

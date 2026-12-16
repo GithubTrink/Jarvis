@@ -1,0 +1,100 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-029
+type: TASK
+title: "Gedächtnis: Kurzzeit, Verdichtung, Langzeit, Aufräumen"
+parent: STORY-011
+depends_on: [TASK-025, TASK-027]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: new_feature
+  trigger: "EPIC-002 P4-Zerlegung nach G2 (2026-12-16)"
+  summary: "Kontext verdichten, Markdown-Gedächtnis, Aufräumen nach 10 min"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-MEM-001]
+  swr: [SWR-MEM-001, SWR-MEM-002, SWR-MEM-003]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-019]
+  adr: [ARCH-006]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [integration, unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: true
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: [DEC-002]
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+---
+
+## Beschreibung
+- **Ziel:** Jarvis erinnert sich an das Gespräch und dauerhaft an Wichtiges.
+- **Technischer Inhalt:**
+  - Kurzzeitkontext; Verdichtung bei Kontextgrenze, letzte 4 Beiträge wörtlich.
+  - `memory/MEMORY.md`, `memory/users/stefan.md` als Markdown, vom User änderbar, im Prompt mit Budget.
+  - Aufräumen nach 10 min Pause: Zusammenfassung, Übernahme ins Gedächtnis (Stufe 1 direkt `approved`, eigener datierter Abschnitt, Journal mit Quelle).
+  - Auflage A-7: höchstens 30 Aufräumläufe je Tag (DEC-002); Auflage A-8: begrenzte Einträge je Lauf, Markierungen maskiert.
+
+## Akzeptanzkriterien
+- [ ] SWR-MEM-001: Die zweite Anfrage an das Fake-Modell enthält Frage und Antwort der ersten; bei Überschreiten der Grenze wird verdichtet, danach liegt der Kontext unter dem Token-Budget und die letzten 4 Beiträge sind wörtlich enthalten.
+- [ ] SWR-MEM-002: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; Dateien liegen unter ~/.local/share/jarvis/.
+- [ ] SWR-MEM-003: Mit simulierter Uhr läuft das Aufräumen genau einmal nach 10:00 min Pause; danach ist der Kontext kleiner, die Zusammenfassung gespeichert, der Dialog geht weiter.
+- [ ] A-7: Der 31. Aufräumlauf eines Tages entfällt und wird protokolliert (Test mit simulierter Uhr)
+- [ ] A-8: Ein Aufräumlauf übernimmt höchstens die konfigurierte Zahl Einträge; eingeschleuste Markierungen sind maskiert (Test)
+
+## Auswirkungsanalyse
+Teil von STORY-011 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
+
+## Notizen & Entscheidungen

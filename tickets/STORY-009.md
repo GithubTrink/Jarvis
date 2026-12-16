@@ -84,9 +84,9 @@ history:
 - **Story:** Als Creator möchte ich dass einfache Fragen günstig und komplexe gründlich beantwortet werden, damit Kosten und Qualität im Gleichgewicht bleiben.
 - **Ziel:** Ein Orchestrator ordnet jede Eingabe einem Befehl oder dem Sprachmodell zu; Claude Haiku bearbeitet einfache Anfragen, ein größeres Modell komplexe oder unsichere; der Modellzugang ist austauschbar.
 - **Ausgangslage:** Anforderungen abgestimmt (`docs/requirements.md`), Spracherkennung entschieden (ARCH-001); Architektur folgt (G2).
-- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-012, SWR-CORE-013, SWR-CORE-014 (`requirements/software.yaml`); Zerlegung in Tasks in P4.
+- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-012, SWR-CORE-013, SWR-CORE-014 (`requirements/software.yaml`); Zerlegung in Tasks (P4, 2026-12-16): TASK-018, TASK-026.
 - **Abgrenzung:** nur Ausbaustufe 1, keine Werkzeuge.
-- **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
+- **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
 - [ ] SWR-CORE-012: 30 Testeingaben (Befehle und Fragen) werden zu 100 % richtig zugeordnet; Befehle erreichen nie das Modell.

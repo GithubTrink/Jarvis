@@ -84,9 +84,9 @@ history:
 - **Story:** Als Creator möchte ich sehen, was Jarvis tut, und Ausführliches aufbereitet lesen, damit ich den Überblick behalte und Details nachlesen kann.
 - **Ziel:** Eine rahmenlose Desktop-Anzeige zeigt dauerhaft eine Statusleiste und stellt Langfassungen, Schrittansicht und Verlauf aufbereitet dar; während Jarvis spricht, pulsiert der Hintergrund blau.
 - **Ausgangslage:** Anforderungen abgestimmt (`docs/requirements.md`), Spracherkennung entschieden (ARCH-001); Architektur folgt (G2).
-- **Technischer Inhalt:** Softwareanforderungen SWR-UI-001, SWR-UI-002, SWR-UI-003, SWR-UI-004, SWR-UI-005, SWR-UI-006, SWR-UI-007 (`requirements/software.yaml`); Zerlegung in Tasks in P4.
+- **Technischer Inhalt:** Softwareanforderungen SWR-UI-001, SWR-UI-002, SWR-UI-003, SWR-UI-004, SWR-UI-005, SWR-UI-006, SWR-UI-007 (`requirements/software.yaml`); Zerlegung in Tasks (P4, 2026-12-16): TASK-032, TASK-033, TASK-034.
 - **Abgrenzung:** nur Ausbaustufe 1, keine Werkzeuge.
-- **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
+- **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
 - [ ] SWR-UI-001: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, Vollbild auf dem per Konfiguration (anzeige.monitor) gewählten Monitor, ohne Angabe auf dem primären; Absturz der Anzeige beendet den Kern nicht.

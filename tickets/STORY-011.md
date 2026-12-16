@@ -84,9 +84,9 @@ history:
 - **Story:** Als Creator möchte ich dass Jarvis sich an Gespräche und an mich erinnert, damit ich Dinge nicht wiederholen muss und frühere Gespräche abrufen kann.
 - **Ziel:** Jarvis kennt den Dialogverlauf, führt ein lesbares Langzeitgedächtnis und Nutzerprofil, räumt nach 10 Minuten Pause auf, bildet Tageszusammenfassungen, bewahrt den Wortlaut 7 Tage auf und sichert nachts.
 - **Ausgangslage:** Anforderungen abgestimmt (`docs/requirements.md`), Spracherkennung entschieden (ARCH-001); Architektur folgt (G2).
-- **Technischer Inhalt:** Softwareanforderungen SWR-MEM-001, SWR-MEM-002, SWR-MEM-003, SWR-MEM-004, SWR-MEM-005, SWR-MEM-006 (`requirements/software.yaml`); Zerlegung in Tasks in P4.
+- **Technischer Inhalt:** Softwareanforderungen SWR-MEM-001, SWR-MEM-002, SWR-MEM-003, SWR-MEM-004, SWR-MEM-005, SWR-MEM-006 (`requirements/software.yaml`); Zerlegung in Tasks (P4, 2026-12-16): TASK-029, TASK-030, TASK-031.
 - **Abgrenzung:** nur Ausbaustufe 1, keine Werkzeuge.
-- **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
+- **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
 - [ ] SWR-MEM-001: Die zweite Anfrage an das Fake-Modell enthält Frage und Antwort der ersten; bei Überschreiten der Grenze wird verdichtet, danach liegt der Kontext unter dem Token-Budget und die letzten 4 Beiträge sind wörtlich enthalten.

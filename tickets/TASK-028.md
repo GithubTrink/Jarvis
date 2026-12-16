@@ -1,0 +1,92 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-028
+type: TASK
+title: "Anfrageprotokoll"
+parent: STORY-012
+depends_on: [TASK-017, TASK-027]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: new_feature
+  trigger: "EPIC-002 P4-Zerlegung nach G2 (2026-12-16)"
+  summary: "Protokoll je Anfrage mit Schwärzung und 7 Tagen Aufbewahrung"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-OPS-001]
+  swr: [SWR-MEM-007]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-021]
+  adr: [ARCH-006]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: low
+  safety_relevant: false
+  security_relevant: false
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+---
+
+## Beschreibung
+- **Ziel:** Nachvollziehbar, welcher Weg, welches Modell, welche Kosten.
+- **Technischer Inhalt:** JSONL je Tag unter `protokoll/`, Felder nach `docs/data-model.md`, Schwärzung aus TASK-017, Zeitstempel der Latenzkette, Löschung nach 7 Tagen.
+
+## Akzeptanzkriterien
+- [ ] SWR-MEM-007: Jede Anfrage erzeugt genau einen Protokolleintrag mit den vier Feldern; nach 8 Tagen (simulierte Uhr) Einträge gelöscht, Kostensummen vorhanden.
+
+## Auswirkungsanalyse
+Teil von STORY-012 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
+
+## Notizen & Entscheidungen

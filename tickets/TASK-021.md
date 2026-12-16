@@ -1,0 +1,96 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-021
+type: TASK
+title: "Spracherkennung (whisper-base, Vosk für „Jarvis weiter“)"
+parent: STORY-005
+depends_on: [TASK-015]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-INT
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: new_feature
+  trigger: "EPIC-002 P4-Zerlegung nach G2 (2026-12-16)"
+  summary: "Erkenner-Port mit zwei Adaptern"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-DLG-001]
+  swr: [SWR-VOICE-002]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-011]
+  adr: [ARCH-001]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: INT
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [analysis, integration]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: low
+  safety_relevant: false
+  security_relevant: false
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+---
+
+## Beschreibung
+- **Ziel:** Deutsche Erkennung mit Fachbegriffen nach ARCH-001 C′.
+- **Technischer Inhalt:**
+  - Port `Erkenner.erkenne(audio) → Text`; Adapter faster-whisper base int8 mit Steuerwort-`initial_prompt`; Adapter Vosk small mit fester Wortliste nur für „Jarvis weiter“.
+  - Modelldateien offline (`HF_HUB_OFFLINE=1`) mit SHA-256-Prüfung.
+  - Audio laden über ffmpeg (PyAV-Inkompatibilität aus SPIKE-003).
+- **Prüfdaten:** Aufnahmen aus SPIKE-003 (lokal, nicht im Repo) bzw. synthetische Testdateien im Repo.
+
+## Akzeptanzkriterien
+- [ ] SWR-VOICE-002: Auf dem Referenzsatz SPIKE-003 (20 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 15 % und ≥ 10 von 14 Fachbegriffen erkannt.
+
+## Auswirkungsanalyse
+Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
+
+## Notizen & Entscheidungen

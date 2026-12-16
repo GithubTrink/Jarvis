@@ -84,9 +84,9 @@ history:
 - **Story:** Als Creator möchte ich dass Jarvis dauerhaft läuft, sich nach Fehlern erholt und konfigurierbar ist, damit ich mich im Alltag auf ihn verlassen kann.
 - **Ziel:** Jarvis läuft nach dem Start dauerhaft, startet nach Absturz neu, funktioniert offline eingeschränkt, ist über lesbare Dateien konfigurierbar und protokolliert jede Anfrage lokal.
 - **Ausgangslage:** Anforderungen abgestimmt (`docs/requirements.md`), Spracherkennung entschieden (ARCH-001); Architektur folgt (G2).
-- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-017, SWR-CORE-018, SWR-CORE-019, SWR-MEM-007 (`requirements/software.yaml`); Zerlegung in Tasks in P4.
+- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-017, SWR-CORE-018, SWR-CORE-019, SWR-MEM-007 (`requirements/software.yaml`); Zerlegung in Tasks (P4, 2026-12-16): TASK-016, TASK-028, TASK-035.
 - **Abgrenzung:** nur Ausbaustufe 1, keine Werkzeuge.
-- **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
+- **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
 - [ ] SWR-CORE-017: Wird der Kernprozess beendet, läuft er ≤ 10 s später wieder mit dem Kontext der letzten Äußerung; Beenden der Anzeige ändert den Kernzustand nicht.

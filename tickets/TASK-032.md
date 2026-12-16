@@ -1,0 +1,99 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-032
+type: TASK
+title: "Anzeige: Fenster, Statusleiste, IPC-Client, Banner"
+parent: STORY-008
+depends_on: [TASK-019]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-FE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: new_feature
+  trigger: "EPIC-002 P4-Zerlegung nach G2 (2026-12-16)"
+  summary: "Grundgerüst der Anzeige nach UX-Variante A"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-UI-001]
+  swr: [SWR-UI-001, SWR-UI-002, SWR-UI-009]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-026, ARCH-027]
+  adr: [ARCH-004, ARCH-005]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: FE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [integration, review, unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: false
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+---
+
+## Beschreibung
+- **Ziel:** Rahmenlose Vollbild-Anzeige mit dauerhaft sichtbarer Statusleiste.
+- **Technischer Inhalt:**
+  - PySide6 + Qt Quick/QML, Python-Zustandsobjekt (`QObject`), Werte aus `design/tokens.json`; Monitor aus `anzeige.monitor`, sonst primär.
+  - IPC-Client mit Wiederverbindung, Zustand „Kern nicht verbunden“.
+  - Statusleiste (Zustand mit Thema, Modus, heute, Monat, Rest mit „≈ … GESCHÄTZT“, offline), Banner 60 s.
+  - Kein HTML, keine Links, QML ohne Netz- und Dateizugriff.
+- **Prüfung:** nur auf dem virtuellen Desktop (xvfb), Nachweise nach `reports/evidence/TASK-032/`.
+
+## Akzeptanzkriterien
+- [ ] SWR-UI-001: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, Vollbild auf dem per Konfiguration (anzeige.monitor) gewählten Monitor, ohne Angabe auf dem primären; Absturz der Anzeige beendet den Kern nicht.
+- [ ] SWR-UI-002: Jeder Zustandswechsel des Kerns erscheint ≤ 200 ms später in der Statusleiste; alle sechs Angaben sichtbar (Screenshot auf virtuellem Desktop).
+- [ ] SWR-UI-009: Ein Banner erscheint ≤ 200 ms nach der Meldung des Kerns und verschwindet nach 60 s (simulierte Uhr); die Statusleiste zeigt den Zustand weiter.
+
+## Auswirkungsanalyse
+Teil von STORY-008 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
+
+## Notizen & Entscheidungen

@@ -84,9 +84,9 @@ history:
 - **Story:** Als Creator möchte ich Jarvis mit festen Sprachbefehlen steuern (Mute, Stopp, Hilfe …), damit ich ihn sofort und ohne Modellkosten kontrollieren kann.
 - **Ziel:** Jarvis versteht feste Befehle (Mute, Jarvis weiter, Stopp, Wiederholen, Lauter, Leiser, Zurück, Anzeige schließen, Debug an/aus, Hilfe sowie die Schrittbefehle) und führt sie ohne Sprachmodell aus.
 - **Ausgangslage:** Anforderungen abgestimmt (`docs/requirements.md`), Spracherkennung entschieden (ARCH-001); Architektur folgt (G2).
-- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-007, SWR-CORE-008, SWR-CORE-009, SWR-CORE-010, SWR-CORE-011 (`requirements/software.yaml`); Zerlegung in Tasks in P4.
+- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-007, SWR-CORE-008, SWR-CORE-009, SWR-CORE-010, SWR-CORE-011 (`requirements/software.yaml`); Zerlegung in Tasks (P4, 2026-12-16): TASK-024.
 - **Abgrenzung:** nur Ausbaustufe 1, keine Werkzeuge.
-- **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
+- **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
 - [ ] SWR-CORE-007: Alle Befehle der Befehlsliste funktionieren mit getrenntem Netz und ohne Modellaufruf; Wirkung ≤ 0,5 s nachdem die Erkennung den Befehl geliefert hat (Bezugspunkt ist das Erkennungsergebnis, nicht das Satzende).

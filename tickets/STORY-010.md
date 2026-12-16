@@ -84,9 +84,9 @@ history:
 - **Story:** Als Creator möchte ich Verbrauch und Restguthaben sehen und vor dem Aufbrauchen gewarnt werden, damit nie mehr als das Monatsguthaben verbraucht wird.
 - **Ziel:** Jarvis erfasst die Kosten jeder Anfrage, zeigt Verbrauch und Restguthaben, warnt ab 80 % und stoppt Modellaufrufe bei aufgebrauchtem Monatsguthaben; es wird nichts zugekauft.
 - **Ausgangslage:** Anforderungen abgestimmt (`docs/requirements.md`), Spracherkennung entschieden (ARCH-001); Architektur folgt (G2).
-- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-015, SWR-CORE-016 (`requirements/software.yaml`); Zerlegung in Tasks in P4.
+- **Technischer Inhalt:** Softwareanforderungen SWR-CORE-015, SWR-CORE-016 (`requirements/software.yaml`); Zerlegung in Tasks (P4, 2026-12-16): TASK-027.
 - **Abgrenzung:** nur Ausbaustufe 1, keine Werkzeuge.
-- **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
+- **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
 - [ ] SWR-CORE-015: Mit Fake-Modell wird je Anfrage aus Tokenverbrauch und Preistabelle berechnet (Abweichung ≤ 1 % vom Sollwert) und als Schätzung markiert; in Stufe 1 ist kein Admin- oder Organisationsschlüssel nötig; Summen stimmen nach Tages- und Monatswechsel.

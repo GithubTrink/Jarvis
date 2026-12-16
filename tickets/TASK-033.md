@@ -1,0 +1,97 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-033
+type: TASK
+title: "Anzeige: Langfassung, Schrittansicht, Zusatzfenster, Debug, Scrollen"
+parent: STORY-008
+depends_on: [TASK-032, TASK-024]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-FE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: new_feature
+  trigger: "EPIC-002 P4-Zerlegung nach G2 (2026-12-16)"
+  summary: "Inhalte der Anzeige"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-UI-001]
+  swr: [SWR-UI-003, SWR-UI-005, SWR-UI-006, SWR-UI-007, SWR-UI-008]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-026]
+  adr: [ARCH-004]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: FE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [integration, unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: low
+  safety_relevant: false
+  security_relevant: false
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+---
+
+## Beschreibung
+- **Ziel:** Ausführliches gut lesbar darstellen.
+- **Technischer Inhalt:** Markdown-Aufbereitung im Python-Teil (Überschriften, Listen, Tabellen, Code mit Umbruch) ohne rohes HTML; Schrittansicht; Verlauf und Hilfe als Zusatzfenster über der rechten Spalte; Debugzeile in der Statusleiste; Scrollen um eine Bildschirmseite.
+- **Prüfung:** xvfb, Screenshot-Vergleich, Nachweise nach `reports/evidence/TASK-033/`.
+
+## Akzeptanzkriterien
+- [ ] SWR-UI-003: Markdown mit allen vier Elementen wird korrekt gerendert (Screenshot-Vergleich auf virtuellem Desktop).
+- [ ] SWR-UI-005: Bei 5 Schritten und aktuellem Schritt 3 sind 1–2 als erledigt, 3 als aktuell markiert (Screenshot).
+- [ ] SWR-UI-006: „Was haben wir heute besprochen?“ öffnet den Verlauf von heute; „Zeig den Verlauf“ ohne Zeitraum löst eine Rückfrage aus.
+- [ ] SWR-UI-007: Mit Debug an erscheint der erkannte Text ≤ 200 ms nach Erkennung; mit Debug aus nicht.
+- [ ] SWR-UI-008: Bei einer Langfassung von drei Bildschirmseiten verschiebt „weiter runter“ um eine Seite, am Ende bleibt die Position stehen; das Fake-Modell zählt 0 Aufrufe.
+
+## Auswirkungsanalyse
+Teil von STORY-008 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
+
+## Notizen & Entscheidungen

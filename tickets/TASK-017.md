@@ -1,0 +1,99 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-017
+type: TASK
+title: "Geheimnisquelle, Schwärzung und Unterprozess-Umgebung"
+parent: STORY-013
+depends_on: [TASK-016]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-SEC
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: security
+  trigger: "EPIC-002 P4-Zerlegung nach G2 (2026-12-16)"
+  summary: "Schlüssel nur über einen Port, nie in Senken"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-SEC-001]
+  swr: [SWR-CORE-020]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-024, ARCH-021]
+  adr: [ARCH-007]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: SEC
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [review, unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: true
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+---
+
+## Beschreibung
+- **Ziel:** Der API-Schlüssel ist nur an einer Stelle greifbar und taucht in keiner Ausgabe auf (Auflagen A-5, A-9).
+- **Technischer Inhalt:**
+  - Port `Geheimnisquelle.hole(name)`; Stufe 1 aus der Umgebung (systemd `EnvironmentFile=~/.config/jarvis/jarvis.env`, 0600); Variable nach dem Laden aus `os.environ` entfernen.
+  - Schwärzungsfilter für Protokoll, Wortlaut, IPC/Anzeige und Ausnahmetexte (auch SDK-Fehlermeldungen).
+  - Unterprozesse (Piper, ffmpeg) bekommen eine ausdrückliche minimale Umgebung (`env=`).
+  - Startprüfung: Rechte der Schlüsseldatei 0600 und Dateisystem mit wirksamen Rechten, sonst Warnung.
+- **Abgrenzung:** KeePassXC folgt in Stufe 2.
+
+## Akzeptanzkriterien
+- [ ] SWR-CORE-020: Test mit Testschlüssel – Protokoll, Gedächtnisdateien und an das Fake-Modell gesendete Prompts enthalten ihn nicht; Secret-Scan im CI grün.
+- [ ] A-9: Test mit Testschlüssel – Protokoll, Wortlaut, IPC-Nachrichten, Ausnahmetexte und Prompts an das Fake-Modell enthalten ihn nicht
+- [ ] A-9: Umgebung eines gestarteten Unterprozesses enthält keinen Schlüssel (Test)
+
+## Auswirkungsanalyse
+Teil von STORY-013 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
+
+## Notizen & Entscheidungen

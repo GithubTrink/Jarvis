@@ -1,0 +1,99 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-024
+type: TASK
+title: "Befehlserkennung und Befehle"
+parent: STORY-007
+depends_on: [TASK-023]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: new_feature
+  trigger: "EPIC-002 P4-Zerlegung nach G2 (2026-12-16)"
+  summary: "Befehle ohne Modell: stopp, mute, Hilfe, Schritte, Scrollen"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-DLG-003]
+  swr: [SWR-CORE-007, SWR-CORE-008, SWR-CORE-009, SWR-CORE-010, SWR-CORE-011]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-014]
+  adr: []
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [analysis, integration, unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: low
+  safety_relevant: false
+  security_relevant: false
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+---
+
+## Beschreibung
+- **Ziel:** Feste Befehle wirken lokal und sofort.
+- **Technischer Inhalt:**
+  - Normalisierung des erkannten Texts, Befehlsliste und Varianten aus `befehle.yaml`.
+  - „Jarvis stopp“, Mute/„Jarvis weiter“ (Vosk), Wiederholen, Lauter, Leiser, Zurück, Anzeige schließen, Debug an/aus, Hilfe, Schrittbefehle, „weiter runter/hoch“ (SWR-UI-008, Kernseite).
+  - Kurze Äußerungen („Stopp“, „Halt“, „Moment“) direkt nach einer Unterbrechung werden verworfen, ohne Modellaufruf.
+
+## Akzeptanzkriterien
+- [ ] SWR-CORE-007: Alle Befehle der Befehlsliste funktionieren mit getrenntem Netz und ohne Modellaufruf; Wirkung ≤ 0,5 s nachdem die Erkennung den Befehl geliefert hat (Bezugspunkt ist das Erkennungsergebnis, nicht das Satzende).
+- [ ] SWR-CORE-008: Im Mute werden 10 andere Äußerungen ignoriert und keine Audiodaten an Modell oder Cloud gegeben; „Jarvis weiter“ wird in ≥ 19 von 20 Aufnahmen erkannt; Statusleiste zeigt „Mute“.
+- [ ] SWR-CORE-009: Nach „Jarvis stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben; „Stopp“ allein oder „Wann muss ich stoppen?“ löst den Befehl nicht aus; eine kurze Äußerung aus der konfigurierbaren Liste („Stopp“, „Halt“, „Moment“) direkt nach einer Unterbrechung führt zu keinem Modellaufruf.
+- [ ] SWR-CORE-010: Je Befehl ein Test mit erwarteter Wirkung; „Hilfe“ zeigt alle Befehle auf der Anzeige; kein Befehl beendet den Prozess.
+- [ ] SWR-CORE-011: Je Schrittbefehl ein Test auf einer Anleitung mit 5 Schritten (aktueller Schritt, Ausgabe, Anzeige).
+
+## Auswirkungsanalyse
+Teil von STORY-007 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
+
+## Notizen & Entscheidungen

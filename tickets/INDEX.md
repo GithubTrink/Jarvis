@@ -15,3 +15,25 @@
 | STORY-011 | Jarvis erinnert sich |
 | STORY-012 | Jarvis läuft zuverlässig |
 | STORY-013 | Schlüssel und Daten geschützt |
+| SPIKE-014 | Durchstich: Antwortzeit Sprache → Haiku → Sprache messen |
+| TASK-015  | Projektgerüst und Test-Leitplanken |
+| TASK-016  | Konfiguration und Uhr |
+| TASK-017  | Geheimnisquelle, Schwärzung und Unterprozess-Umgebung |
+| TASK-018  | Modell-Gateway mit Fake-Modell und Antwortformat |
+| TASK-019  | IPC-Server Kern ↔ Anzeige |
+| TASK-020  | Audioeingang mit VAD und Echo-Prüfung |
+| TASK-021  | Spracherkennung (whisper-base, Vosk für „Jarvis weiter“) |
+| TASK-022  | Sprachausgabe mit Piper |
+| TASK-023  | Dialogsteuerung: Zustandsautomat, Unterbrechen, Zwischenmeldung |
+| TASK-024  | Befehlserkennung und Befehle |
+| TASK-025  | Antwortmodi und Prompt-Assembly |
+| TASK-026  | Orchestrator mit gestufter Modellwahl und Offline-Verhalten |
+| TASK-027  | Kosten und Budget |
+| TASK-028  | Anfrageprotokoll |
+| TASK-029  | Gedächtnis: Kurzzeit, Verdichtung, Langzeit, Aufräumen |
+| TASK-030  | Verlauf, Suche und Tageszusammenfassung |
+| TASK-031  | Nächtliche Sicherung |
+| TASK-032  | Anzeige: Fenster, Statusleiste, IPC-Client, Banner |
+| TASK-033  | Anzeige: Langfassung, Schrittansicht, Zusatzfenster, Debug, Scrollen |
+| TASK-034  | Anzeige: Reaktor-Ring, Puls und „Bewegung reduzieren“ |
+| TASK-035  | Prozessaufsicht mit systemd und Installation |

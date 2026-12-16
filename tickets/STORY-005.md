@@ -84,9 +84,9 @@ history:
 - **Story:** Als Creator möchte ich dauerhaft mit Jarvis sprechen und ihn unterbrechen können, damit ich ohne Aktivierungswort und ohne Echo-Störungen arbeiten kann.
 - **Ziel:** Nach dem Start führt Jarvis einen fortlaufenden, jederzeit unterbrechbaren Sprachdialog auf Deutsch mit englischen Fachbegriffen über Raummikrofon und Monitorlautsprecher, ohne seine eigene Stimme für eine Eingabe zu halten.
 - **Ausgangslage:** Anforderungen abgestimmt (`docs/requirements.md`), Spracherkennung entschieden (ARCH-001); Architektur folgt (G2).
-- **Technischer Inhalt:** Softwareanforderungen SWR-VOICE-001, SWR-VOICE-002, SWR-VOICE-003, SWR-VOICE-004, SWR-VOICE-005, SWR-VOICE-006, SWR-VOICE-007, SWR-VOICE-008, SWR-CORE-001 (`requirements/software.yaml`); Zerlegung in Tasks in P4.
+- **Technischer Inhalt:** Softwareanforderungen SWR-VOICE-001, SWR-VOICE-002, SWR-VOICE-003, SWR-VOICE-004, SWR-VOICE-005, SWR-VOICE-006, SWR-VOICE-007, SWR-VOICE-008, SWR-CORE-001 (`requirements/software.yaml`); Zerlegung in Tasks (P4, 2026-12-16): TASK-020, TASK-021, TASK-022, TASK-023.
 - **Abgrenzung:** nur Ausbaustufe 1, keine Werkzeuge.
-- **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
+- **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
 - [ ] SWR-VOICE-001: Nach dem Start wird eine aufgezeichnete Äußerung ohne vorheriges Schlüsselwort als Eingabe an den Orchestrator übergeben (10/10 Testdateien).
