@@ -1,0 +1,51 @@
+# SPIKE-014 – Durchstich: Antwortzeit messen
+
+Wegwerf-Code. Nutzt die Spike-Umgebung von SPIKE-003 (`~/.local/share/jarvis-dev/spike-003/`: venv, Modelle,
+deine Aufnahmen). In der venv ist zusätzlich das Paket `anthropic` installiert.
+
+## Was gemessen wird
+Pro Anfrage die Zeit vom Satzende bis zur ersten hörbaren Silbe, zerlegt in Stufen:
+1. **Nachlauf der Sprachaktivitätserkennung:** Silero-VAD wartet 300, 500 oder 700 ms Stille ab, bevor sie das Satzende meldet.
+2. **Erkennung:** whisper-base int8 mit Steuerwort-Prompt.
+3. **Bis zum ersten Satz:** Claude Haiku 5.5 (`claude-haiku-5-5`) mit Streaming, ohne Thinking, Effort `low`; der erste Satz im `<sprechtext>`.
+4. **Sprachausgabe:** Piper braucht Zeit für den ersten Satz, dazu kommt die Stille am Anfang des Audios.
+5. **Ausgabepuffer:** 0,05 s, als Annahme eingesetzt.
+
+Eingabe sind deine aufgenommenen Anfragen s06–s20, aufgefüllt auf N = 20 mit s06, s07, s08, s10 und s13.
+
+Varianten des Modellzugangs:
+- `haiku-warm`: eine Verbindung für alle Anfragen
+- `haiku-warm+cache`: dazu Prompt-Caching des festen Anfangs, ~3000 Tokens mit synthetischem Gedächtnis
+- `haiku-kalt+cache`: neue Verbindung je Anfrage
+
+Kosten:
+- 3 × 21 Aufrufe, geschätzt deutlich unter 0,10 USD.
+- Harte Grenze im Skript: 1 USD.
+- Die Kosten stehen danach in `docs/spikes/SPIKE-014-kosten.csv`.
+
+## Ablauf (du im Terminal, im Projektstamm)
+
+```bash
+cd ~/NetworkDrives/Projekte/PRG_DesktopTools/Jarvis
+PY=~/.local/share/jarvis-dev/spike-003/venv/bin/python
+
+# 1) Probelauf ohne Netz und ohne Kosten (optional)
+$PY spikes/SPIKE-014/durchstich.py probe
+
+# 2) Echte Messung: Schlüssel nur für diesen einen Befehl in die Umgebung laden
+( set -a; . ./.env; set +a; $PY spikes/SPIKE-014/durchstich.py messen )
+
+# 3) Echo-Test, 10 Läufe: Jarvis spricht über die Monitorlautsprecher, du bleibst still
+$PY spikes/SPIKE-014/durchstich.py echo-aufnehmen
+$PY spikes/SPIKE-014/durchstich.py echo-auswerten
+```
+
+Die Klammern in Schritt 2 sorgen dafür, dass der Schlüssel nur in dieser Unter-Shell gesetzt ist. Das Skript gibt
+ihn nie aus.
+
+## Ergebnisse
+- `docs/spikes/SPIKE-014-messung.md` und `.csv`: Messwerte je Variante und Nachlauf
+- `docs/spikes/SPIKE-014-kosten.csv`: Kostenprotokoll
+- `docs/spikes/SPIKE-014-echo.md`: Echo-Test
+
+Die Aufnahmen bleiben unter `~/.local/share/jarvis-dev/` und werden nie eingecheckt.
