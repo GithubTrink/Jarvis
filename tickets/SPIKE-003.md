@@ -95,9 +95,9 @@ history:
 
 ## Akzeptanzkriterien
 - [ ] Je Variante 20 Messungen mit Latenz, Fehlerrate, CPU- und RAM-Last dokumentiert
-- [ ] Echo-Test mit und ohne echo-cancel dokumentiert
-- [ ] Empfehlung mit Begründung als ADR-Entwurf
-- [ ] Timebox 3 Tage eingehalten oder Abbruch begründet
+- [x] Echo-Test mit und ohne echo-cancel dokumentiert
+- [x] Empfehlung mit Begründung als ADR-Entwurf
+- [x] Timebox 3 Tage eingehalten oder Abbruch begründet
 
 ## Auswirkungsanalyse
 Bestimmt die Reaktionszeit (Erfolgskriterium 7) und den Datenschutz (lokal vs. Cloud).
@@ -109,3 +109,5 @@ Bestimmt die Reaktionszeit (Erfolgskriterium 7) und den Datenschutz (lokal vs. C
 - 2026-12-16 R3: Vorbereitung fertig – `spikes/SPIKE-003/` (Aufnahme, Messung, Setup). Probelauf mit Piper-Sätzen (`docs/spikes/SPIKE-003-messung-synth.md`): whisper-base ~1,3 s, whisper-small ~3,9 s Median, Vosk klein ~0,05 s; ohne Vorgabewörter werden „Jarvis“ und „Mute“ kaum erkannt, mit `initial_prompt` whisper-small 5/5 Befehle. Synthetische Stimme ist nur Funktionsprobe, maßgeblich sind die Aufnahmen des PO.
 - 2026-12-16 R3: PyAV 15 passt nicht zu faster-whispers `decode_audio` → Audio über ffmpeg geladen (für die Umsetzung merken).
 - 2026-12-16 R3: Echo-Test ausgewertet (`docs/spikes/SPIKE-003-echo.md`, USB-Mikrofon CMEDIA, HDMI-Lautsprecher): ohne Echo-Unterdrückung hält die Spracherkennung die ganze Jarvis-Rede für Sprache (14,5 s) und „Stopp“ geht unter; mit WebRTC-echo-cancel sinkt der Echo-Pegel um ~22 dB (−26 → −48 dBFS), „Stopp“ wird erkannt; Rest-Fehlauslösung nur 0,7–2,1 s direkt nach dem Laden des Moduls (Einschwingen) → Modul dauerhaft laden. Satzaufnahmen fehlen noch (alle 20 übersprungen).
+- 2026-12-16 R3: Messung der Aufnahmen (`docs/spikes/SPIKE-003-messung-aufnahmen.md`), Bericht `docs/spikes/SPIKE-003-stt.md`, ADR-Entwurf `docs/adr/ARCH-001-spracherkennung.md` (Empfehlung C′: whisper-base mit Vorgabe, Unterbrechen per VAD, Vosk nur für „Jarvis weiter“ im Mute, echo-cancel dauerhaft).
+- 2026-12-16 Kritiker: zurück an Umsetzung (`docs/reviews/REVIEW-2026-12-16-spike-003.md`); einziger Blocker F-01 Cloud-Variante fehlt → Entscheidung PO. F-02–F-07 in Bericht und ADR eingearbeitet; dabei neu: Vosk erkennt „Stopp“ auf der echo-bereinigten Aufnahme nicht → Empfehlung von C auf C′ geändert.

@@ -1,0 +1,101 @@
+variante,satz,dauer_s,latenz_s,cpu_kerne,fehler,woerter,begriffe,begriffe_ok,referenz,erkannt
+whisper-base,01,3.9,0.941,4.26,2,2,0,0,Jarvis weiter,Job ist weiter.
+whisper-base,02,2.86,0.964,4.32,0,1,0,0,Stopp,Stopp.
+whisper-base,03,2.96,0.99,4.2,0,2,0,0,Bitte kürzer,Bitte kürzer.
+whisper-base,04,2.6,0.999,4.17,0,1,0,0,Mute,Mute.
+whisper-base,05,3.24,1.145,3.9,3,3,0,0,Erklär das ausführlicher,Der Klerd ist ausführlicher.
+whisper-base,06,3.6,1.029,4.14,0,5,0,0,Was haben wir heute besprochen?,Was haben wir heute besprochen?
+whisper-base,07,4.71,1.07,4.26,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
+whisper-base,08,5.67,1.075,4.21,2,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege.","Erklär mir Schritt für Schritt, wie ich einen Branch in Git am Läger."
+whisper-base,09,5.67,1.088,4.21,4,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?","Wie spät ist das im Tokyo, wenn es bei uns halb neuen ist?"
+whisper-base,10,5.46,1.082,4.15,1,11,2,1,Was ist der Unterschied zwischen einem Pull Request und einem Merge?,Was ist der Unterschied zwischen einem Pull Request und einem Merch?
+whisper-base,11,5.74,1.049,4.24,1,11,1,1,"Fasse mir bitte zusammen, was wir gestern zum Backend entschieden haben.","Fass mir bitte zusammen, was wir gestern zum Backend entschieden haben."
+whisper-base,12,4.22,1.063,4.26,5,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?,Wie viel gut haben habe ich diese Monat noch über ich.
+whisper-base,13,4.76,1.094,4.19,0,9,1,1,"Kannst du mir erklären, was ein Docker Container ist?","Kannst du mir erklären, was ein Docker Container ist."
+whisper-base,14,5.78,1.182,3.97,3,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.,Ich möchte morgen frühen 7 Uhr an die Deadline erinnert werden.
+whisper-base,15,5.99,0.951,4.34,0,12,3,3,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
+whisper-base,16,5.01,0.944,4.34,3,11,2,1,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?,Warum zeigt man Respiratory Pie nach dem Update kein Bild mehr?
+whisper-base,17,4.56,0.937,4.36,1,8,0,0,Lass uns über die Architektur der Anzeige reden.,Lasst uns über die Architektur der Anzeige reden.
+whisper-base,18,6.1,0.986,4.3,6,8,0,0,Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus?,Wir rechnen 23 % von 480 aus.
+whisper-base,19,4.26,0.987,4.27,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?,Was bedeutet Prompt injection und wie schützt man sich davor?
+whisper-base,20,4.07,0.935,4.35,0,10,0,0,"Nein, das meinte ich nicht, ich meinte den zweiten Punkt.","Nein das meinte ich nicht, ich meinte den zweiten Punkt."
+whisper-base+prompt,01,3.9,1.043,4.3,0,2,0,0,Jarvis weiter,Jarvis weiter.
+whisper-base+prompt,02,2.86,1.132,4.24,0,1,0,0,Stopp,Stopp.
+whisper-base+prompt,03,2.96,1.117,4.24,0,2,0,0,Bitte kürzer,Bitte kürzer.
+whisper-base+prompt,04,2.6,1.068,4.28,0,1,0,0,Mute,Mute.
+whisper-base+prompt,05,3.24,1.207,4.23,2,3,0,0,Erklär das ausführlicher,Der klärt das ausführlicher.
+whisper-base+prompt,06,3.6,1.125,4.23,0,5,0,0,Was haben wir heute besprochen?,Was haben wir heute besprochen?
+whisper-base+prompt,07,4.71,1.179,4.15,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
+whisper-base+prompt,08,5.67,1.198,4.22,4,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege.","Erklamme Schritt für Schritt, wie ich einen Branch in Git am Läger."
+whisper-base+prompt,09,5.67,1.152,4.22,4,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?","Wie spät ist das im Tokyo, wenn es bei uns halb neuen ist?"
+whisper-base+prompt,10,5.46,1.22,4.25,2,11,2,0,Was ist der Unterschied zwischen einem Pull Request und einem Merge?,Was ist der Unterschied zwischen einem Pool-Request und einem Merch?
+whisper-base+prompt,11,5.74,1.185,4.23,1,11,1,1,"Fasse mir bitte zusammen, was wir gestern zum Backend entschieden haben.","Fass mir bitte zusammen, was wir gestern zum Backend entschieden haben."
+whisper-base+prompt,12,4.22,1.115,4.24,5,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?,Wie viel gut haben habe ich diese Monat noch über ich?
+whisper-base+prompt,13,4.76,1.166,4.19,0,9,1,1,"Kannst du mir erklären, was ein Docker Container ist?","Kannst du mir erklären, was ein Docker Container ist?"
+whisper-base+prompt,14,5.78,1.284,4.24,4,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.,Ich möchte morgen früh mit 7 Uhr an die Deadline erhöhnen.
+whisper-base+prompt,15,5.99,1.262,4.24,0,12,3,3,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
+whisper-base+prompt,16,5.01,1.23,4.19,3,11,2,1,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?,Warum zeigt man Respiratory Pie nach dem Update kein Bild mehr?
+whisper-base+prompt,17,4.56,1.191,4.22,1,8,0,0,Lass uns über die Architektur der Anzeige reden.,Lasst uns über die Architektur der Anzeige reden.
+whisper-base+prompt,18,6.1,1.165,4.22,6,8,0,0,Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus?,Wir rechnen 23 % von 480 aus.
+whisper-base+prompt,19,4.26,1.183,4.23,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?,Was bedeutet Prompt injection und wie schützt man sich davor?
+whisper-base+prompt,20,4.07,1.176,4.26,0,10,0,0,"Nein, das meinte ich nicht, ich meinte den zweiten Punkt.","Nein, das meinte ich nicht. Ich meinte den zweiten Punkt."
+whisper-small,01,3.9,4.86,3.06,2,2,0,0,Jarvis weiter,"Ja, bis weiter."
+whisper-small,02,2.86,3.498,4.04,1,1,0,0,Stopp,Stop!
+whisper-small,03,2.96,3.07,4.07,0,2,0,0,Bitte kürzer,Bitte kürzer.
+whisper-small,04,2.6,3.001,4.09,0,1,0,0,Mute,Mute!
+whisper-small,05,3.24,3.134,4.07,2,3,0,0,Erklär das ausführlicher,Er klärt das ausführlicher.
+whisper-small,06,3.6,3.429,3.96,0,5,0,0,Was haben wir heute besprochen?,Was haben wir heute besprochen?
+whisper-small,07,4.71,3.348,4.06,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
+whisper-small,08,5.67,3.493,4.08,1,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege.",Erklär mir Schritt für Schritt wie ich ein Branch in Git anlege.
+whisper-small,09,5.67,3.435,4.07,0,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?","Wie spät ist es in Tokio, wenn es bei uns halb neun ist?"
+whisper-small,10,5.46,3.456,4.07,0,11,2,2,Was ist der Unterschied zwischen einem Pull Request und einem Merge?,Was ist der Unterschied zwischen einem Pull Request und einem Merge?
+whisper-small,11,5.74,3.591,4.09,2,11,1,1,"Fasse mir bitte zusammen, was wir gestern zum Backend entschieden haben.","Passt mit mir bitte zusammen, was wir gestern zum Backend entschieden haben."
+whisper-small,12,4.22,3.299,4.08,3,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?,Wie viel Gut haben habe ich diese Monat noch übrig?
+whisper-small,13,4.76,3.443,4.08,0,9,1,1,"Kannst du mir erklären, was ein Docker Container ist?","Kannst du mir erklären, was ein Docker Container ist?"
+whisper-small,14,5.78,3.459,4.06,1,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.,Ich möchte morgen früh um 7 Uhr an die Deadline erinnert werden.
+whisper-small,15,5.99,3.559,4.07,0,12,3,3,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop-App?
+whisper-small,16,5.01,3.394,3.97,1,11,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?,Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr?
+whisper-small,17,4.56,3.378,4.07,2,8,0,0,Lass uns über die Architektur der Anzeige reden.,Lasst uns über die Architektur der Anzeiger reden.
+whisper-small,18,6.1,3.174,4.07,6,8,0,0,Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus?,Wir rechnen 23 % von 480 aus.
+whisper-small,19,4.26,3.489,4.06,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?,Was bedeutet prompt injection und wie schützt man sich davor?
+whisper-small,20,4.07,3.47,4.09,0,10,0,0,"Nein, das meinte ich nicht, ich meinte den zweiten Punkt.","Nein, das meinte ich nicht. Ich meinte den zweiten Punkt."
+whisper-small+prompt,01,3.9,3.149,3.99,0,2,0,0,Jarvis weiter,Jarvis weiter.
+whisper-small+prompt,02,2.86,3.273,4.07,0,1,0,0,Stopp,Stopp.
+whisper-small+prompt,03,2.96,3.167,4.09,0,2,0,0,Bitte kürzer,Bitte kürzer.
+whisper-small+prompt,04,2.6,3.513,4.06,0,1,0,0,Mute,Mute.
+whisper-small+prompt,05,3.24,3.331,4.07,2,3,0,0,Erklär das ausführlicher,Er klärt das ausführlicher.
+whisper-small+prompt,06,3.6,4.443,3.68,0,5,0,0,Was haben wir heute besprochen?,Was haben wir heute besprochen?
+whisper-small+prompt,07,4.71,3.752,4.02,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
+whisper-small+prompt,08,5.67,3.979,3.99,1,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege.",Erklär mir Schritt für Schritt wie ich ein Branch in Git anlege.
+whisper-small+prompt,09,5.67,3.916,4.04,0,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?","Wie spät ist es in Tokio, wenn es bei uns halb neun ist?"
+whisper-small+prompt,10,5.46,3.709,4.02,0,11,2,2,Was ist der Unterschied zwischen einem Pull Request und einem Merge?,Was ist der Unterschied zwischen einem Pull Request und einem Merge?
+whisper-small+prompt,11,5.74,3.632,3.97,2,11,1,1,"Fasse mir bitte zusammen, was wir gestern zum Backend entschieden haben.","Fasten wir bitte zusammen, was wir gestern zum Backend entschieden haben."
+whisper-small+prompt,12,4.22,3.598,4.04,3,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?,Wie viel Gut haben habe ich diese Monat noch übrig?
+whisper-small+prompt,13,4.76,3.826,4.02,0,9,1,1,"Kannst du mir erklären, was ein Docker Container ist?","Kannst du mir erklären, was ein Docker Container ist?"
+whisper-small+prompt,14,5.78,3.839,4.0,1,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.,Ich möchte morgen früh um 7 Uhr an die Deadline erinnert werden.
+whisper-small+prompt,15,5.99,3.903,4.02,0,12,3,3,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop-App?
+whisper-small+prompt,16,5.01,3.607,4.05,0,11,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?
+whisper-small+prompt,17,4.56,3.745,3.97,2,8,0,0,Lass uns über die Architektur der Anzeige reden.,Lasst uns über die Architektur der Anzeiger reden.
+whisper-small+prompt,18,6.1,3.284,4.07,6,8,0,0,Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus?,Wir rechnen 23 % von 480 aus.
+whisper-small+prompt,19,4.26,4.166,4.01,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?,Was bedeutet Prompt Injection und wie schützt man sich davor?
+whisper-small+prompt,20,4.07,3.435,4.04,0,10,0,0,"Nein, das meinte ich nicht, ich meinte den zweiten Punkt.","Nein, das meinte ich nicht. Ich meinte den zweiten Punkt."
+vosk-klein,01,3.9,0.02,1.02,0,2,0,0,Jarvis weiter,jarvis weiter
+vosk-klein,02,2.86,0.044,0.99,0,1,0,0,Stopp,stopp
+vosk-klein,03,2.96,0.026,1.01,0,2,0,0,Bitte kürzer,bitte kürzer
+vosk-klein,04,2.6,0.016,0.99,0,1,0,0,Mute,mute
+vosk-klein,05,3.24,0.082,0.98,1,3,0,0,Erklär das ausführlicher,erklärt das ausführlicher
+vosk-klein,06,3.6,0.021,1.0,0,5,0,0,Was haben wir heute besprochen?,was haben wir heute besprochen
+vosk-klein,07,4.71,0.029,0.99,2,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?,wie funktioniert eigentlich ein transformers in allen sprachmodell
+vosk-klein,08,5.67,0.034,1.0,5,12,2,0,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege.",erklären wir schritt für schritt wie ich einen brand in geht anleger
+vosk-klein,09,5.67,0.026,1.0,2,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?",wie spät ist es in tokio wenn es bei uns halt neuen ist
+vosk-klein,10,5.46,0.034,1.0,4,11,2,0,Was ist der Unterschied zwischen einem Pull Request und einem Merge?,was ist der unterschied zwischen einem polemik weist und möglich
+vosk-klein,11,5.74,0.019,1.0,2,11,1,1,"Fasse mir bitte zusammen, was wir gestern zum Backend entschieden haben.",hast du mir bitte zusammen was wir gestern zum backend entschieden haben
+vosk-klein,12,4.22,0.035,1.0,1,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?,wie viel guthaben habe ich diese monat noch übrig
+vosk-klein,13,4.76,0.022,0.99,1,9,1,1,"Kannst du mir erklären, was ein Docker Container ist?",kannst du mir erklären muss ein docker container ist
+vosk-klein,14,5.78,0.026,0.99,4,12,1,0,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.,ich möchte morgen früh um sieben uhr an die der kleinen er hat werden
+vosk-klein,15,5.99,0.019,0.99,3,12,3,1,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?,welche vor und nachteile ableiten gegenüber colin für eine desktop app
+vosk-klein,16,5.01,0.013,0.99,1,11,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?,warum zeigt man raspberry pi nach dem update kein bild mehr
+vosk-klein,17,4.56,0.025,1.0,0,8,0,0,Lass uns über die Architektur der Anzeige reden.,lass uns über die architektur der anzeige reden
+vosk-klein,18,6.1,0.031,0.99,2,8,0,0,Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus?,wie recht nicht dreiundzwanzig prozent von vierhundertachtzig aus
+vosk-klein,19,4.26,0.024,0.99,3,10,1,0,Was bedeutet Prompt Injection und wie schützt man sich davor?,was bedeutet prompt jake schon an wie schützt man sich davor
+vosk-klein,20,4.07,0.026,0.99,1,10,0,0,"Nein, das meinte ich nicht, ich meinte den zweiten Punkt.",nein das meinte ich nicht ich meinte der zweiten punkt

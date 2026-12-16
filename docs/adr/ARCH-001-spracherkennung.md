@@ -1,0 +1,71 @@
+# ARCH-001 Spracherkennung und Echo-Unterdrückung für Stufe 1
+
+- Status: **Entwurf**
+- Datum: 2026-12-16
+- Ticket: SPIKE-003
+- Grundlage: `docs/spikes/SPIKE-003-stt.md` (mit Rohdaten), `docs/discovery/konzept.md` §4.1, §13; Anforderungen NFA-01, RB-06, SPR-*, BEF-01–04
+
+## Kontext
+Jarvis hört im Dauerdialog über ein Raummikrofon zu und spricht über Monitorlautsprecher. Der Laptop hat keine GPU. Gefordert sind: Befehle < 0,5 s, gesprochene Antwort bei einfachen Anfragen < 2 s (NFA-01), Unterbrechen durch Sprechen, „Jarvis weiter“ im Mute-Zustand. Geprüft wurden faster-whisper base/small (int8, CPU) mit und ohne Vorgabe der Steuerworte sowie Vosk klein (streamend), jeweils an 20 eigenen Sätzen des PO, und die PipeWire-Echo-Unterdrückung (WebRTC).
+
+## Optionen
+**A – whisper-base mit Steuerwort-Vorgabe** für alles.
+**B – whisper-small mit Steuerwort-Vorgabe** für alles.
+**C – Zweistufig: Vosk klein für Steuerworte + whisper-base mit Vorgabe für Äußerungen.** Vosk läuft streamend mit, erkennt Steuerworte sofort (auch „Jarvis weiter“ im Mute); Äußerungen gehen nach Sprechende an whisper-base.
+**C′ – wie C, Unterbrechen aber über die Sprachaktivitätserkennung:** Spricht der User, während Jarvis spricht, hält Jarvis sofort an (VAD auf der echo-bereinigten Quelle); was gesagt wurde, erkennt whisper-base. Vosk nur für „Jarvis weiter“ im Mute (dann spricht Jarvis nicht, kein Echo).
+**D – Cloud-Dienst** (z. B. Deepgram) als Erkennung.
+
+## Messergebnisse
+
+| Kriterium | A base+prompt | B small+prompt | C/C′ Vosk + base | D Cloud |
+|---|---|---|---|---|
+| Latenz Äußerung Median / max (N=20) | 1,18 / 1,28 s | 3,67 / 4,44 s ✗ | 1,18 / 1,28 s | nicht gemessen |
+| Latenz Steuerwort (ohne VAD-Wartezeit) | ~1,2 s ✗ (> 0,5 s) | ~3,7 s ✗ | 0,03 s ✔ | nicht gemessen |
+| „Stopp“ während Jarvis spricht (echo-cancel, N=1) | erkannt | nicht gemessen | Vosk ✗ („ja da“), C′ über VAD + base ✔ | – |
+| Wortfehlerrate roh / ohne Zahlensätze | 20,3 / 14,4 % | 10,8 / 8,0 % | 20,3 / 14,4 % | – |
+| Steuerworte richtig | 4/5 | 4/5 | 4/5 | – |
+| Fachbegriffe | 11/14 | 14/14 | 11/14 | – |
+| CPU während Erkennung | 4 Kerne ~1 s | 4 Kerne ~3,5 s | dto. + Vosk 1 Kern während Verarbeitung (Dauerlast nicht gemessen) | ~0 |
+| RAM | ~300 MB | ~720 MB | ~560 MB (Summe zweier getrennt gemessener Prozesse) | ~0 |
+| Audio verlässt das Haus | nein | nein | nein | ja ✗ (auch fremde Gespräche) |
+| Testbarkeit ohne externe Dienste | ja | ja | ja | nein |
+
+Nicht getestet: Cloud-Dienst, Gesamtlatenz mit Sprachmodell und Piper, Wartezeit der VAD bis zum erkannten Satzende (typisch 0,3–0,7 s), Erkennung während der Äußerung, Vosk-Grammatik, Dauerlast Vosk, Störgeräusche, weitere Sprecher. Echo-Test nur ein Lauf je Bedingung.
+
+## Entscheidungsvorschlag
+**C′ – whisper-base mit Steuerwort-Vorgabe für Äußerungen; Unterbrechen über die Sprachaktivitätserkennung auf der echo-bereinigten Quelle; Vosk klein nur für „Jarvis weiter“ im Mute; PipeWire-echo-cancel (WebRTC) dauerhaft vorgeschaltet.**
+
+- Nur C/C′ kommen an beide Zeitgrenzen aus NFA-01 heran: Steuerworte ~0,03 s plus VAD-Wartezeit, Äußerungen ~1,2 s plus VAD-Wartezeit (zusammen ~1,5–1,9 s). Für Sprachmodell und erste Piper-Silbe bleibt damit wenig bis nichts – ob NFA-01 hält, entscheidet erst der Durchstich (Prüfpunkt 1); notfalls Zwischenmeldung nach NFA-01 oder Erkennung schon während der Äußerung.
+- C′ statt C, weil Vosk das „Stopp“ auf der echo-bereinigten Aufnahme nicht erkannt hat, whisper-base dagegen schon; Anhalten bei jeder Nutzer-Sprache ist ohnehin das geforderte Verhalten („unterbrechbar durch erneute Sprache“).
+- B ist genauer (alle Fachbegriffe, WER 10,8 %), reißt aber mit 3,7 s allein für die Erkennung die 2-s-Grenze. Die Fehler von base sind überwiegend so, dass das Orchestrierungsmodell die Frage trotzdem versteht.
+- D bleibt Ausweg, falls base sich im Alltag als zu ungenau erweist; dagegen sprechen Kosten je Minute und dass im Dauerdialog auch fremde Gespräche das Haus verlassen.
+- Belastbarkeit: ein Sprecher, ein Raum, N = 20 je Variante – für die Rangfolge ausreichend, nicht für Grenzfälle.
+
+## Bedingungen und Folgerungen (unabhängig von der Wahl)
+- Echo-Unterdrückung ist Pflicht: ohne sie wird die ganze Jarvis-Rede als Sprache erkannt und „Stopp“ überhört. Modul beim Start laden und geladen lassen (Einschwingzeit ~1,5 s).
+- Spracherkennung hinter einem Adapter (`erkenne(audio) → Text`), damit small, Cloud oder spätere Modelle ohne Umbau tauschbar sind.
+- Steuerworte als Vorgabe an Whisper; Zahlen in Ziffern sind zulässig (Normalisierung vor dem Vergleich).
+- Audio über ffmpeg/numpy einlesen statt über faster-whispers PyAV-Pfad (PyAV 15 inkompatibel) bzw. Versionen festschreiben.
+
+## Prüfpunkte vor der Freigabe
+
+| # | Prüfpunkt | Stand |
+|---|---|---|
+| 1 | Gesamtlatenz Satzende → erste gesprochene Silbe < 2 s im Durchstich (VAD-Wartezeit + Erkennung + Haiku + Piper) | offen |
+| 1a | Echo-Test mit ≥ 10 Läufen je Bedingung (Pausen, Lautstärkewechsel): Fehlauslösungen und Erkennung „Stopp“ | offen |
+| 2 | Vosk mit fester Grammatik für Steuerworte (weniger Fehlauslösungen bei Gesprächen) | offen |
+| 3 | Erkennung während der Äußerung (Teilergebnisse), um small doch nutzen zu können | offen, optional |
+| 4 | Cloud-Vergleich, falls der PO einen Anbieter freigibt | offen, optional |
+
+## Alternativen, nicht weiterverfolgt
+- Vosk groß (1,9 GB): Vosk klein trifft die Steuerworte bereits; für freie Sätze ist Vosk bei Fachbegriffen deutlich schwächer als Whisper.
+- whisper-small ohne Vorgabe: langsamer als base und schlechter bei Steuerworten als mit Vorgabe.
+
+## Konsequenzen
+- Zu bauen: Audiokette (PipeWire-Quelle mit echo-cancel → VAD → Puffer für Whisper; Vosk-Strom im Mute), Adapter, Steuerwortliste. Der Vosk-Adapter muss Zwischenergebnisse sammeln, wenn `AcceptWaveform` mitten im Satz abschließt (im Spike verworfen).
+- Versionen festschreiben (Liste in `docs/spikes/SPIKE-003-stt.md`); Lizenz von piper-tts (GPL-3.0) vor jeder Weitergabe prüfen.
+- Dauerlast: ein Kern für Vosk; Whisper belegt alle vier Kerne für ~1 s je Äußerung.
+- Rückweg: Wechsel auf small oder Cloud nur im Adapter.
+
+## Entscheidung
+Tech Lead: ______ · Datum: ______ · Entscheidung: A / B / C / D / weitere Prüfung
