@@ -5,6 +5,7 @@
 | Stand | 2026-12-16 (4. Fassung: Antworten auf alle Fragen eingearbeitet) |
 | Status | Abgestimmt – bereit für den Projektstart; offen sind nur Zulieferungen für Stufe 3 und 4 |
 | Quelle | [projekt-idee.md](projekt-idee.md) (Ausgangspunkt, bleibt unverändert) |
+| Prüfbare Baseline Stufe 1 | `requirements/system.yaml` (SYS-REQ) und `requirements/software.yaml` (SWR, mit Akzeptanzkriterium und Verifikation) – Gate G1 |
 | Konzept, Entscheidungen, offene Punkte | [discovery/konzept.md](discovery/konzept.md) |
 | Fragen und Antworten (Archiv) | [discovery/fragen-antworten.md](discovery/fragen-antworten.md) |
 

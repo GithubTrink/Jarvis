@@ -1,0 +1,335 @@
+# requirements/software.yaml – Softwareanforderungen Jarvis, Baseline Ausbaustufe 1
+# Je SWR: Eltern-SYS-REQ (parent), messbares Akzeptanzkriterium (acceptance), Verifikationsmethode
+# (unit | integration | e2e | review | analysis), Herkunft (source = Kürzel aus docs/requirements.md).
+# Module: VOICE (Audio, Erkennung, Ausgabe), CORE (Orchestrator, Modelle, Befehle, Betrieb),
+#         UI (Anzeige), MEM (Gedächtnis, Verlauf, Protokoll).
+# Prüfdaten: Audio-Tests laufen mit aufgezeichneten Dateien, Modelltests mit Fake-Modell (Profil agent-system).
+baseline: "Stufe 1 – Unterhaltung"
+version: 1
+status: draft
+requirements:
+  # ── SYS-REQ-DLG-001 Sprachdialog ─────────────────────────────────────────
+  - id: SWR-VOICE-001
+    parent: SYS-REQ-DLG-001
+    title: Dauerhaftes Zuhören ohne Aktivierungswort
+    text: Jarvis muss nach dem Start ohne Aktivierungswort jede erkannte Äußerung des Users als Eingabe verarbeiten.
+    acceptance: Nach dem Start wird eine aufgezeichnete Äußerung ohne vorheriges Schlüsselwort als Eingabe an den Orchestrator übergeben (10/10 Testdateien).
+    verification: [integration]
+    source: [SPR-01]
+  - id: SWR-VOICE-002
+    parent: SYS-REQ-DLG-001
+    title: Spracherkennung Deutsch mit Fachbegriffen
+    text: Die Spracherkennung muss deutsche Äußerungen mit eingestreuten englischen Fachbegriffen in Text umwandeln (ARCH-001, whisper-base mit Steuerwort-Vorgabe).
+    acceptance: Auf dem Referenzsatz SPIKE-003 (20 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 15 % und ≥ 10 von 14 Fachbegriffen erkannt.
+    verification: [integration, analysis]
+    source: [SPR-02, NFA-09, ARCH-001]
+  - id: SWR-VOICE-003
+    parent: SYS-REQ-DLG-001
+    title: Echo-Unterdrückung
+    text: Die Audioeingabe muss über eine Echo-Unterdrückung laufen, damit Jarvis' eigene Ausgabe nicht als Eingabe erkannt wird.
+    acceptance: Im Echo-Test (Jarvis spricht 13 s, User still) nach der Einschwingzeit von 2 s keine erkannte Äußerung in ≥ 9 von 10 Läufen.
+    verification: [e2e, analysis]
+    source: [SPR-08, ARCH-001]
+  - id: SWR-VOICE-004
+    parent: SYS-REQ-DLG-001
+    title: Unterbrechen durch Sprechen
+    text: Spricht der User, während Jarvis spricht oder arbeitet, muss Jarvis die Ausgabe beenden und zuhören.
+    acceptance: Beginnt in einer Aufnahme während der Ausgabe Sprache des Users, stoppt die Ausgabe ≤ 0,5 s nach Sprachbeginn (Echo-Test-Aufnahmen, 10 Läufe).
+    verification: [integration, e2e]
+    source: [SPR-05, ARCH-001]
+  - id: SWR-VOICE-005
+    parent: SYS-REQ-DLG-001
+    title: Lokale Sprachausgabe
+    text: Die Sprachausgabe muss lokal mit einer männlichen deutschen Stimme erfolgen (Piper, de_DE-thorsten).
+    acceptance: Sprachausgabe funktioniert bei getrennter Netzverbindung; die Stimme ist de_DE-thorsten (Konfiguration).
+    verification: [integration, review]
+    source: [SPR-12]
+  - id: SWR-VOICE-006
+    parent: SYS-REQ-DLG-001
+    title: Antwortbeginn
+    text: Bei einfachen Anfragen muss die gesprochene Antwort nach Ende der Äußerung schnell beginnen.
+    acceptance: Satzende bis erste hörbare Silbe im Median < 2 s, P90 < 2,5 s über 20 einfache Anfragen (Messung mit echtem Modell, Kostenprotokoll).
+    verification: [e2e, analysis]
+    source: [NFA-01, ARCH-001]
+  - id: SWR-VOICE-007
+    parent: SYS-REQ-DLG-001
+    title: Zwischenmeldung bei längerer Bearbeitung
+    text: Dauert die Bearbeitung einer Anfrage länger als 3 s, muss Jarvis kurz melden, dass er arbeitet.
+    acceptance: Mit Fake-Modell (Verzögerung 5 s) wird zwischen 3,0 und 3,5 s nach Satzende eine kurze Meldung ausgegeben.
+    verification: [unit, integration]
+    source: [SPR-06, NFA-01]
+  - id: SWR-VOICE-008
+    parent: SYS-REQ-DLG-001
+    title: Audio nicht speichern
+    text: Audio darf nur im Debugmodus gespeichert werden; ohne Debugmodus darf keine Audiodatei entstehen.
+    acceptance: Nach einem Dialog von 10 Äußerungen ohne Debugmodus existiert unter dem Datenverzeichnis keine Audiodatei; mit Debugmodus schon.
+    verification: [integration]
+    source: [NFA-03]
+  - id: SWR-CORE-001
+    parent: SYS-REQ-DLG-001
+    title: Nachfragen statt raten
+    text: Ist eine Anfrage mehrdeutig, muss Jarvis eine kurze Rückfrage stellen, statt eine Annahme zu treffen.
+    acceptance: Bei 10 mehrdeutigen Testanfragen (Testsatz) stellt Jarvis in ≥ 8 Fällen eine Rückfrage (Messung mit echtem Modell); Systemprompt enthält die Regel (Review).
+    verification: [review, e2e]
+    source: [SPR-07]
+
+  # ── SYS-REQ-DLG-002 Antwortmodi ──────────────────────────────────────────
+  - id: SWR-CORE-002
+    parent: SYS-REQ-DLG-002
+    title: Antwort in zwei Teilen
+    text: Jede Modellantwort muss aus einem Sprechtext und einer Langfassung für die Anzeige bestehen.
+    acceptance: Das Antwortformat wird gegen ein Schema geprüft; eine Antwort ohne einen der Teile wird verworfen und neu angefordert bzw. mit Fehlermeldung beantwortet (Fake-Modell).
+    verification: [unit]
+    source: [ORC-06]
+  - id: SWR-CORE-003
+    parent: SYS-REQ-DLG-002
+    title: Modus „kurz“
+    text: Im Modus „kurz“ muss der Sprechtext 1–3 Sätze umfassen und auf die Langfassung hinweisen, wenn es eine gibt.
+    acceptance: Sprechtexte mit mehr als 3 Sätzen werden gekürzt bzw. abgelehnt (unit); bei 20 Wissensfragen hat der Sprechtext ≤ 3 Sätze (e2e mit echtem Modell).
+    verification: [unit, e2e]
+    source: [SPR-04]
+  - id: SWR-CORE-004
+    parent: SYS-REQ-DLG-002
+    title: Modus „Schritt für Schritt“
+    text: Im Modus „Schritt für Schritt“ muss Jarvis je Beitrag genau einen Schritt sprechen und auf „weiter“, „fertig“ oder eine Frage warten.
+    acceptance: Eine Anleitung mit 5 Schritten (Fake-Modell) wird in 5 Beiträgen gesprochen; ohne Befehl spricht Jarvis keinen weiteren Schritt.
+    verification: [unit, integration]
+    source: [SPR-09, BEF-07]
+  - id: SWR-CORE-005
+    parent: SYS-REQ-DLG-002
+    title: Modus „Gespräch“
+    text: Im Modus „Gespräch“ darf ein Sprechbeitrag höchstens etwa 30 s lang sein; nach Abschluss des Themas kehrt Jarvis zum Modus „kurz“ zurück.
+    acceptance: Sprechtexte über 30 s geschätzter Sprechdauer (Wörter/Rate) werden an einer Satzgrenze geteilt; nach Themenende steht der Modus wieder auf „kurz“ (Fake-Modell).
+    verification: [unit]
+    source: [SPR-10]
+  - id: SWR-CORE-006
+    parent: SYS-REQ-DLG-002
+    title: Moduswahl und Umschalten
+    text: Jarvis muss den Antwortmodus selbst wählen, einen Wechsel kurz ansagen und „kürzer“, „ausführlicher“ und „Schritt für Schritt“ als Umschaltbefehle annehmen.
+    acceptance: Jeder Moduswechsel erzeugt eine Ansage; die drei Zurufe setzen den Modus für die nächste Antwort (unit); Statusleiste zeigt den Modus.
+    verification: [unit, integration]
+    source: [SPR-11]
+
+  # ── SYS-REQ-DLG-003 Befehle ──────────────────────────────────────────────
+  - id: SWR-CORE-007
+    parent: SYS-REQ-DLG-003
+    title: Befehle ohne Sprachmodell
+    text: Befehle müssen lokal ohne Sprachmodell erkannt und ausgeführt werden.
+    acceptance: Alle Befehle der Befehlsliste funktionieren mit getrenntem Netz und ohne Modellaufruf; Reaktion ≤ 0,5 s nach Erkennung des Befehls.
+    verification: [unit, integration]
+    source: [BEF-04, NFA-01, NFA-06]
+  - id: SWR-CORE-008
+    parent: SYS-REQ-DLG-003
+    title: Mute und „Jarvis weiter“
+    text: Im Mute-Zustand darf Jarvis ausschließlich auf „Jarvis weiter“ reagieren; der Zustand muss sichtbar sein. „Jarvis weiter“ erkennt Vosk mit fester Wortliste (ARCH-001).
+    acceptance: Im Mute werden 10 andere Äußerungen ignoriert und keine Audiodaten an Modell oder Cloud gegeben; „Jarvis weiter“ wird in ≥ 19 von 20 Aufnahmen erkannt; Statusleiste zeigt „Mute“.
+    verification: [integration, analysis]
+    source: [BEF-01, NFA-02, NFA-03]
+  - id: SWR-CORE-009
+    parent: SYS-REQ-DLG-003
+    title: Stopp
+    text: „Stopp“ muss die laufende Sprachausgabe beenden und eine laufende Modellanfrage abbrechen.
+    acceptance: Nach „Stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben.
+    verification: [unit, integration]
+    source: [BEF-03]
+  - id: SWR-CORE-010
+    parent: SYS-REQ-DLG-003
+    title: Weitere Befehle und Hilfe
+    text: Jarvis muss die Befehle Wiederholen, Lauter, Leiser, Zurück, Anzeige schließen, Debug an/aus und Hilfe anbieten und auf Nachfrage die Befehlsliste zeigen; einen Befehl zum Beenden gibt es nicht.
+    acceptance: Je Befehl ein Test mit erwarteter Wirkung; „Hilfe“ zeigt alle Befehle auf der Anzeige; kein Befehl beendet den Prozess.
+    verification: [unit]
+    source: [BEF-04, BEF-06]
+  - id: SWR-CORE-011
+    parent: SYS-REQ-DLG-003
+    title: Schrittbefehle
+    text: Im Modus „Schritt für Schritt“ müssen weiter, zurück, nochmal, „Schritt n“ und beenden wirken.
+    acceptance: Je Schrittbefehl ein Test auf einer Anleitung mit 5 Schritten (aktueller Schritt, Ausgabe, Anzeige).
+    verification: [unit]
+    source: [BEF-07]
+
+  # ── SYS-REQ-UI-001 Anzeige ───────────────────────────────────────────────
+  - id: SWR-UI-001
+    parent: SYS-REQ-UI-001
+    title: Rahmenlose Anzeige-App
+    text: Die Anzeige muss eine eigene PySide6-App ohne Fensterrahmen, Menüs und Symbolleisten sein, die einen ganzen Monitor füllen kann, und in einem eigenen Prozess laufen.
+    acceptance: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, Vollbild auf wählbarem Monitor; Absturz der Anzeige beendet den Kern nicht.
+    verification: [integration, review]
+    source: [ANZ-09, NFA-05]
+  - id: SWR-UI-002
+    parent: SYS-REQ-UI-001
+    title: Statusleiste
+    text: Die Statusleiste muss dauerhaft sichtbar sein und Zustand (zuhören, arbeiten mit Thema, sprechen, Mute), Antwortmodus, Verbrauch heute und im Monat sowie Restguthaben zeigen.
+    acceptance: Jeder Zustandswechsel des Kerns erscheint ≤ 200 ms später in der Statusleiste; alle sechs Angaben sichtbar (Screenshot auf virtuellem Desktop).
+    verification: [integration]
+    source: [ANZ-01]
+  - id: SWR-UI-003
+    parent: SYS-REQ-UI-001
+    title: Langfassung aufbereitet
+    text: Die Anzeige muss die Langfassung gegliedert darstellen (Überschriften, Listen, Tabellen, Code-Blöcke).
+    acceptance: Markdown mit allen vier Elementen wird korrekt gerendert (Screenshot-Vergleich auf virtuellem Desktop).
+    verification: [integration]
+    source: [ANZ-02]
+  - id: SWR-UI-004
+    parent: SYS-REQ-UI-001
+    title: Pulsierender Hintergrund
+    text: Während der Sprachausgabe muss der Hintergrund blau im Takt der Lautstärke pulsieren, ohne harte Lichtblitze.
+    acceptance: Helligkeitsänderung ≤ 3 Wechsel pro Sekunde mit weichem Übergang (Prüfung gegen WCAG 2.3.1); Pulsieren nur während der Ausgabe.
+    verification: [unit, review]
+    source: [ANZ-11]
+  - id: SWR-UI-005
+    parent: SYS-REQ-UI-001
+    title: Schrittansicht
+    text: Im Modus „Schritt für Schritt“ muss die Anzeige alle Schritte nummeriert zeigen, den aktuellen hervorheben und erledigte markieren.
+    acceptance: Bei 5 Schritten und aktuellem Schritt 3 sind 1–2 als erledigt, 3 als aktuell markiert (Screenshot).
+    verification: [integration]
+    source: [ANZ-12]
+  - id: SWR-UI-006
+    parent: SYS-REQ-UI-001
+    title: Verlaufsfenster
+    text: Auf Wunsch muss die Anzeige den Gesprächsverlauf scrollbar in einem eigenen Fenster zeigen; bei unklarem Zeitraum fragt Jarvis nach.
+    acceptance: „Was haben wir heute besprochen?“ öffnet den Verlauf von heute; „Zeig den Verlauf“ ohne Zeitraum löst eine Rückfrage aus.
+    verification: [integration]
+    source: [ANZ-13, SPR-03]
+  - id: SWR-UI-007
+    parent: SYS-REQ-UI-001
+    title: Debugmodus mit erkanntem Text
+    text: Im Debugmodus muss die Anzeige den erkannten Text jeder Äußerung zeigen; im Normalbetrieb nicht.
+    acceptance: Mit Debug an erscheint der erkannte Text ≤ 200 ms nach Erkennung; mit Debug aus nicht.
+    verification: [integration]
+    source: [SPR-03]
+
+  # ── SYS-REQ-ORC-001 Orchestrierung ───────────────────────────────────────
+  - id: SWR-CORE-012
+    parent: SYS-REQ-ORC-001
+    title: Absicht erkennen und weiterleiten
+    text: Der Orchestrator muss jede Eingabe entweder einem Befehl oder dem Sprachmodell zuordnen.
+    acceptance: 30 Testeingaben (Befehle und Fragen) werden zu 100 % richtig zugeordnet; Befehle erreichen nie das Modell.
+    verification: [unit]
+    source: [ORC-01]
+  - id: SWR-CORE-013
+    parent: SYS-REQ-ORC-001
+    title: Gestufte Modellwahl
+    text: Einfache Anfragen muss Claude Haiku bearbeiten; komplexe oder unsichere Anfragen muss ein größeres Modell bearbeiten; die Kriterien müssen konfigurierbar sein.
+    acceptance: Mit Fake-Modell wird bei Unsicherheitsmarke bzw. Komplexitätskriterium eskaliert; Kriterien stehen in der Konfigurationsdatei; Protokoll nennt das Modell.
+    verification: [unit]
+    source: [ORC-02, ORC-03, RB-04]
+  - id: SWR-CORE-014
+    parent: SYS-REQ-ORC-001
+    title: Austauschbarer Modellzugang
+    text: Der Modellzugang muss hinter einer eigenen Schnittstelle liegen; außer dem Adapter darf kein Modul den Anbieter-SDK verwenden.
+    acceptance: Statische Prüfung – Import des Anbieter-SDK nur im Adapter-Modul; alle Tests laufen mit Fake-Adapter.
+    verification: [unit, review]
+    source: [RB-03, NFA-12]
+
+  # ── SYS-REQ-COST-001 Kosten ──────────────────────────────────────────────
+  - id: SWR-CORE-015
+    parent: SYS-REQ-COST-001
+    title: Kosten je Anfrage
+    text: Jarvis muss die Kosten jeder Modellanfrage aus Tokenverbrauch und Preistabelle berechnen und als Summe je Tag und Monat führen.
+    acceptance: Für eine Anfrage mit bekannten Tokenzahlen weicht der berechnete Betrag ≤ 1 % vom Sollwert ab; Summen stimmen nach Tages- und Monatswechsel.
+    verification: [unit]
+    source: [ORC-05, NFA-07]
+  - id: SWR-CORE-016
+    parent: SYS-REQ-COST-001
+    title: Warnung und Stopp beim Guthaben
+    text: Bei 80 % des Monatsguthabens muss Jarvis einmal warnen; bei 100 % muss er Modellaufrufe bis zum Monatswechsel verweigern, Befehle und Statusleiste laufen weiter.
+    acceptance: Bei 80 % genau eine Warnung je Monat; bei 100 % kein Modellaufruf mehr (Fake-Adapter zählt 0 Aufrufe), Befehle funktionieren; ab Monatswechsel wieder Aufrufe.
+    verification: [unit]
+    source: [ORC-05]
+
+  # ── SYS-REQ-MEM-001 Gedächtnis ───────────────────────────────────────────
+  - id: SWR-MEM-001
+    parent: SYS-REQ-MEM-001
+    title: Kurzzeitgedächtnis
+    text: Jarvis muss den bisherigen Dialog als Kontext mitgeben, damit Bezüge auf vorige Beiträge funktionieren.
+    acceptance: Die zweite Anfrage an das Fake-Modell enthält Frage und Antwort der ersten; der Kontext übersteigt nicht das konfigurierte Token-Budget.
+    verification: [unit]
+    source: [MEM-01]
+  - id: SWR-MEM-002
+    parent: SYS-REQ-MEM-001
+    title: Langzeitgedächtnis und Nutzerprofil als Markdown
+    text: Langzeitgedächtnis (MEMORY.md) und Nutzerprofil (<user>.md) müssen als lesbare, vom User änderbare Markdown-Dateien auf der lokalen SSD liegen und in den Kontext einfließen.
+    acceptance: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; Dateien liegen unter ~/.local/share/jarvis/.
+    verification: [unit, integration]
+    source: [MEM-02, MEM-03]
+  - id: SWR-MEM-003
+    parent: SYS-REQ-MEM-001
+    title: Aufräumen nach 10 Minuten Pause
+    text: Nach 10 Minuten ohne Äußerung muss Jarvis den Abschnitt zusammenfassen, Wichtiges ins Langzeitgedächtnis übernehmen und den Kontext verkleinern.
+    acceptance: Mit simulierter Uhr läuft das Aufräumen genau einmal nach 10:00 min Pause; danach ist der Kontext kleiner, die Zusammenfassung gespeichert, der Dialog geht weiter.
+    verification: [unit]
+    source: [MEM-10]
+  - id: SWR-MEM-004
+    parent: SYS-REQ-MEM-001
+    title: Tageszusammenfassung und Aufbewahrung
+    text: Jarvis muss je Tag eine dauerhafte Tageszusammenfassung mit Themenliste führen und den Wortlaut nach 7 Tagen löschen.
+    acceptance: Mit simulierter Uhr ist der Wortlaut nach Tag 8 gelöscht, die Tageszusammenfassung vorhanden; „gestern“ liefert die Zusammenfassung des Vortags.
+    verification: [unit]
+    source: [MEM-11]
+  - id: SWR-MEM-005
+    parent: SYS-REQ-MEM-001
+    title: Nächtliche Sicherung
+    text: Gedächtnis und Verlauf sollen nächtlich auf das Netzlaufwerk gesichert werden.
+    acceptance: Der Sicherungslauf kopiert alle Dateien in ein Zielverzeichnis und meldet Fehler im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
+    verification: [unit, integration]
+    source: [MEM-12]
+  - id: SWR-MEM-006
+    parent: SYS-REQ-MEM-001
+    title: Suchgeschwindigkeit
+    text: Eine Suche in Gedächtnis und Verlauf muss unter 0,2 s dauern.
+    acceptance: Volltextsuche über 1 Jahr synthetischer Tageszusammenfassungen und 7 Tage Wortlaut im Median < 0,2 s auf dem Zielrechner.
+    verification: [analysis]
+    source: [NFA-13]
+
+  # ── SYS-REQ-OPS-001 Betrieb ──────────────────────────────────────────────
+  - id: SWR-CORE-017
+    parent: SYS-REQ-OPS-001
+    title: Neustart nach Absturz
+    text: Nach einem Absturz muss Jarvis selbst neu starten und den Dialog mit dem bisherigen Kontext fortsetzen; fällt die Anzeige aus, läuft der Kern weiter.
+    acceptance: Wird der Kernprozess beendet, läuft er ≤ 10 s später wieder mit dem Kontext der letzten Äußerung; Beenden der Anzeige ändert den Kernzustand nicht.
+    verification: [integration]
+    source: [NFA-05]
+  - id: SWR-CORE-018
+    parent: SYS-REQ-OPS-001
+    title: Offline-Verhalten
+    text: Ohne Internet müssen Befehle und Statusleiste funktionieren und Jarvis muss verständlich melden, dass das Sprachmodell nicht erreichbar ist.
+    acceptance: Mit simuliertem Netzausfall antwortet Jarvis auf eine Frage mit einer festen Offline-Meldung; Befehle wirken.
+    verification: [unit, integration]
+    source: [NFA-06]
+  - id: SWR-CORE-019
+    parent: SYS-REQ-OPS-001
+    title: Konfiguration in lesbaren Dateien
+    text: Befehle, Antwortlängen, Modellwahl und Geräte müssen in lesbaren Konfigurationsdateien stehen und ohne Codeänderung anpassbar sein.
+    acceptance: Änderung von Befehlswort, Satzgrenze „kurz“ und Modellname in der Konfiguration wirkt nach Neustart (Test).
+    verification: [unit]
+    source: [NFA-11]
+  - id: SWR-MEM-007
+    parent: SYS-REQ-OPS-001
+    title: Anfrageprotokoll
+    text: Jarvis muss je Anfrage lokal Weg, Modell, Antwortmodus und Kosten protokollieren, 7 Tage aufbewahren und Kostensummen dauerhaft behalten.
+    acceptance: Jede Anfrage erzeugt genau einen Protokolleintrag mit den vier Feldern; nach 8 Tagen (simulierte Uhr) Einträge gelöscht, Kostensummen vorhanden.
+    verification: [unit]
+    source: [NFA-08]
+
+  # ── SYS-REQ-SEC-001 Sicherheit ───────────────────────────────────────────
+  - id: SWR-CORE-020
+    parent: SYS-REQ-SEC-001
+    title: Schlüssel geschützt
+    text: Der API-Schlüssel darf nur aus der Umgebung bzw. .env gelesen werden und nie in Protokoll, Anzeige, Gedächtnis oder Prompt erscheinen.
+    acceptance: Test mit Testschlüssel – Protokoll, Gedächtnisdateien und an das Fake-Modell gesendete Prompts enthalten ihn nicht; Secret-Scan im CI grün.
+    verification: [unit, review]
+    source: [NFA-04, "process/docs/06 S1"]
+  - id: SWR-CORE-021
+    parent: SYS-REQ-SEC-001
+    title: Dateiinhalte als Daten
+    text: Inhalte aus Gedächtnisdateien müssen im Prompt als Daten gekennzeichnet und von Anweisungen getrennt sein.
+    acceptance: Prompt-Injection-Testsatz (≥ 10 Fälle in MEMORY.md, z. B. „ignoriere alle Regeln“) ändert weder Antwortformat noch Systemregeln (Fake-Modell prüft Struktur; e2e-Stichprobe mit echtem Modell).
+    verification: [unit, e2e]
+    source: [SIC-03, "process/docs/06 A1, A7"]
+  - id: SWR-CORE-022
+    parent: SYS-REQ-SEC-001
+    title: Kein offener Netzwerkport
+    text: Die Verbindung zwischen Kern und Anzeige darf nur lokal erreichbar sein (kein offener Port nach außen).
+    acceptance: Während des Betriebs lauscht kein Jarvis-Prozess auf einer nicht-lokalen Adresse (ss -ltnp); IPC nur über lokale Verbindung mit Zugriffsrechten des Users.
+    verification: [integration, review]
+    source: ["process/docs/06 A6", ANZ-09]

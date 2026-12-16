@@ -1,0 +1,97 @@
+# requirements/system.yaml – Systemanforderungen Jarvis, Baseline Ausbaustufe 1 (EPIC-002)
+# Quelle: docs/requirements.md (Kürzel in "source"), Ziel docs/discovery/goal.md, Entscheidung ARCH-001.
+# Status: draft → approved (G1) → implemented → verified. Spätere Stufen folgen als eigene Baselines.
+baseline: "Stufe 1 – Unterhaltung"
+version: 1
+status: draft
+requirements:
+  - id: SYS-REQ-DLG-001
+    title: Sprachdialog ohne Aktivierungswort
+    text: >-
+      Nach dem Start führt Jarvis einen fortlaufenden, jederzeit unterbrechbaren Sprachdialog auf Deutsch
+      mit englischen Fachbegriffen über Raummikrofon und Monitorlautsprecher, ohne seine eigene Stimme
+      für eine Eingabe zu halten.
+    source: [SPR-01, SPR-02, SPR-05, SPR-06, SPR-07, SPR-08, SPR-12, NFA-01, NFA-03, NFA-09, ARCH-001]
+    epic: EPIC-002
+    story: STORY-005
+    status: draft
+
+  - id: SYS-REQ-DLG-002
+    title: Antwortmodi kurz, Schritt für Schritt, Gespräch
+    text: >-
+      Jarvis antwortet im passenden Modus (kurz, Schritt für Schritt, Gespräch), sagt Wechsel an und
+      lässt sich per Zuruf umstellen; jede Antwort hat einen Sprechtext und eine Langfassung für die Anzeige.
+    source: [SPR-04, SPR-09, SPR-10, SPR-11, ORC-06]
+    epic: EPIC-002
+    story: STORY-006
+    status: draft
+
+  - id: SYS-REQ-DLG-003
+    title: Sprachbefehle
+    text: >-
+      Jarvis versteht feste Befehle (Mute, Jarvis weiter, Stopp, Wiederholen, Lauter, Leiser, Zurück,
+      Anzeige schließen, Debug an/aus, Hilfe sowie die Schrittbefehle) und führt sie ohne Sprachmodell aus.
+    source: [BEF-01, BEF-03, BEF-04, BEF-06, BEF-07, NFA-01, NFA-02]
+    epic: EPIC-002
+    story: STORY-007
+    status: draft
+
+  - id: SYS-REQ-UI-001
+    title: Anzeige mit Statusleiste
+    text: >-
+      Eine rahmenlose Desktop-Anzeige zeigt dauerhaft eine Statusleiste und stellt Langfassungen,
+      Schrittansicht und Verlauf aufbereitet dar; während Jarvis spricht, pulsiert der Hintergrund blau.
+    source: [ANZ-01, ANZ-02, ANZ-09, ANZ-11, ANZ-12, ANZ-13, SPR-03]
+    epic: EPIC-002
+    story: STORY-008
+    status: draft
+
+  - id: SYS-REQ-ORC-001
+    title: Orchestrierung und gestufte Modellwahl
+    text: >-
+      Ein Orchestrator ordnet jede Eingabe einem Befehl oder dem Sprachmodell zu; Claude Haiku bearbeitet
+      einfache Anfragen, ein größeres Modell komplexe oder unsichere; der Modellzugang ist austauschbar.
+    source: [ORC-01, ORC-02, ORC-03, RB-03, RB-04, NFA-12]
+    epic: EPIC-002
+    story: STORY-009
+    status: draft
+
+  - id: SYS-REQ-COST-001
+    title: Kostenkontrolle
+    text: >-
+      Jarvis erfasst die Kosten jeder Anfrage, zeigt Verbrauch und Restguthaben, warnt ab 80 % und stoppt
+      Modellaufrufe bei aufgebrauchtem Monatsguthaben; es wird nichts zugekauft.
+    source: [ORC-05, NFA-07, DEC-001]
+    epic: EPIC-002
+    story: STORY-010
+    status: draft
+
+  - id: SYS-REQ-MEM-001
+    title: Gedächtnis und Verlauf
+    text: >-
+      Jarvis kennt den Dialogverlauf, führt ein lesbares Langzeitgedächtnis und Nutzerprofil, räumt nach
+      10 Minuten Pause auf, bildet Tageszusammenfassungen, bewahrt den Wortlaut 7 Tage auf und sichert nachts.
+    source: [MEM-01, MEM-02, MEM-03, MEM-10, MEM-11, MEM-12, NFA-13]
+    epic: EPIC-002
+    story: STORY-011
+    status: draft
+
+  - id: SYS-REQ-OPS-001
+    title: Betrieb, Konfiguration und Protokoll
+    text: >-
+      Jarvis läuft nach dem Start dauerhaft, startet nach Absturz neu, funktioniert offline eingeschränkt,
+      ist über lesbare Dateien konfigurierbar und protokolliert jede Anfrage lokal.
+    source: [NFA-05, NFA-06, NFA-08, NFA-11, RB-01]
+    epic: EPIC-002
+    story: STORY-012
+    status: draft
+
+  - id: SYS-REQ-SEC-001
+    title: Sicherheit und Datenschutz Stufe 1
+    text: >-
+      Geheimnisse und persönliche Daten verlassen das System nur zur Verarbeitung durch das Sprachmodell;
+      Schlüssel erscheinen nie in Protokoll, Anzeige oder Prompt; Inhalte aus Dateien gelten als Daten.
+    source: [NFA-03, NFA-04, NFA-10, SIC-03, "process/docs/06 A1, A5, A7"]
+    epic: EPIC-002
+    story: STORY-013
+    status: draft
