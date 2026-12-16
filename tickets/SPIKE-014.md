@@ -10,7 +10,7 @@ release: null
 timebox_days: 2
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: implementation
 owner: R3
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-16T20:08:16Z, by: PO, event: status, from: backlog, to: ready }
+  - { ts: 2026-12-16T20:14:02Z, by: R3, event: status, from: ready, to: implementation, note: "Messskript fertig, echter Lauf durch PO" }
 ---
 
 ## Beschreibung
