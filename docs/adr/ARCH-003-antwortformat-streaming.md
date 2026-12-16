@@ -1,6 +1,6 @@
 # ARCH-003 Zweiteiliges Antwortformat und Streaming
 
-- Status: **Entwurf**
+- Status: **angenommen** (Empfehlung vom PO am 2026-12-16 angenommen; wird mit Gate G2 nach dem Security-Audit R10 „entschieden“)
 - Datum: 2026-12-16
 - Ticket: EPIC-002 (P3)
 - Grundlage: konzept §5.1 (JSON-Beispiel), SWR-CORE-002 … -006, SWR-CORE-001, -013, SWR-UI-006, SWR-VOICE-006; ARCH-002

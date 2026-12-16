@@ -89,8 +89,8 @@ history:
 - **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
 
 ## Akzeptanzkriterien
-- [ ] SWR-CORE-015: Mit Fake-Anbieter wird der gemeldete Betrag übernommen; bei Ausfall der Abfrage wird berechnet (Abweichung ≤ 1 % vom Sollwert) und als Schätzung markiert; Summen stimmen nach Tages- und Monatswechsel.
-- [ ] SWR-CORE-016: Bei 80 % genau eine Warnung je Monat; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab Monatswechsel wieder Claude.
+- [ ] SWR-CORE-015: Mit Fake-Modell wird je Anfrage aus Tokenverbrauch und Preistabelle berechnet (Abweichung ≤ 1 % vom Sollwert) und als Schätzung markiert; in Stufe 1 ist kein Admin- oder Organisationsschlüssel nötig; Summen stimmen nach Tages- und Monatswechsel.
+- [ ] SWR-CORE-016: Bei 80 % genau eine Warnung je Monat; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab dem Stichtag wieder Claude.
 
 ## Auswirkungsanalyse
 Teil von EPIC-002 (Stufe 1).

@@ -5,7 +5,7 @@
 | Stand | 2026-12-16 (4. Fassung: Antworten auf alle Fragen eingearbeitet) |
 | Status | Abgestimmt – bereit für den Projektstart; offen sind nur Zulieferungen für Stufe 3 und 4 |
 | Quelle | [projekt-idee.md](projekt-idee.md) (Ausgangspunkt, bleibt unverändert) |
-| Prüfbare Baseline Stufe 1 | `requirements/system.yaml` (SYS-REQ) und `requirements/software.yaml` (SWR, mit Akzeptanzkriterium und Verifikation) – Gate G1 |
+| Prüfbare Baseline Stufe 1 | `requirements/system.yaml` (SYS-REQ) und `requirements/software.yaml` (SWR, mit Akzeptanzkriterium und Verifikation) – Gate G1 freigegeben durch PO am 2026-12-16 |
 | Konzept, Entscheidungen, offene Punkte | [discovery/konzept.md](discovery/konzept.md) |
 | Fragen und Antworten (Archiv) | [discovery/fragen-antworten.md](discovery/fragen-antworten.md) |
 
@@ -110,7 +110,7 @@ Befehle werden lokal und ohne Sprachmodell erkannt und sofort ausgeführt.
 | ORC-02 | Einfache Anfragen bearbeitet Claude Haiku, komplexe ein größeres Modell. Die Kriterien dafür sind konfigurierbar. | M | 1 | F-10 |
 | ORC-03 | Ist sich das kleine Modell unsicher, gibt es an das größere weiter, statt zu raten. | M | 1 | – |
 | ORC-04 | Lange Aufgaben laufen im Hintergrund. Jarvis bleibt ansprechbar und meldet, wenn eine Aufgabe fertig ist. | S | 4 | – |
-| ORC-05 | Die Kosten jeder Anfrage werden erfasst – direkt beim Modellanbieter abgefragt, nur wenn das nicht geht berechnet und als Schätzung gekennzeichnet – und angezeigt (ANZ-01). Ab 80 % des Monatsguthabens warnt Jarvis einmal. Ist das Guthaben von 100 $ aufgebraucht, weicht er bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang aus (NFA-12); ohne Alternative stoppt er die Modellaufrufe. Claude-Guthaben wird nicht zugekauft (keine automatische Aufladung). Befehle und Statusleiste funktionieren weiter. | M | 1 | F-09 |
+| ORC-05 | Die Kosten jeder Anfrage werden sofort aus dem Tokenverbrauch berechnet, als Schätzung gekennzeichnet und angezeigt (ANZ-01); ab Stufe 2 werden sie mit den Kostenangaben des Anbieters abgeglichen. Der Abrechnungsmonat beginnt am 11. Ab 80 % des Monatsguthabens warnt Jarvis einmal. Ist das Guthaben von 100 $ aufgebraucht, weicht er bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang aus (NFA-12); ohne Alternative stoppt er die Modellaufrufe. Claude-Guthaben wird nicht zugekauft (keine automatische Aufladung). Befehle und Statusleiste funktionieren weiter. | M | 1 | F-09 |
 | ORC-06 | Jede Antwort eines Modells besteht aus zwei Teilen: dem Sprechtext passend zum Antwortmodus und der aufbereiteten Langfassung für die Anzeige. | M | 1 | – |
 
 ### 4.5 Fähigkeiten (FAE)

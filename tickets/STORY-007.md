@@ -91,7 +91,7 @@ history:
 ## Akzeptanzkriterien
 - [ ] SWR-CORE-007: Alle Befehle der Befehlsliste funktionieren mit getrenntem Netz und ohne Modellaufruf; Wirkung ≤ 0,5 s nachdem die Erkennung den Befehl geliefert hat (Bezugspunkt ist das Erkennungsergebnis, nicht das Satzende).
 - [ ] SWR-CORE-008: Im Mute werden 10 andere Äußerungen ignoriert und keine Audiodaten an Modell oder Cloud gegeben; „Jarvis weiter“ wird in ≥ 19 von 20 Aufnahmen erkannt; Statusleiste zeigt „Mute“.
-- [ ] SWR-CORE-009: Nach „Jarvis stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben; „Stopp“ allein oder „Wann muss ich stoppen?“ löst den Befehl nicht aus.
+- [ ] SWR-CORE-009: Nach „Jarvis stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben; „Stopp“ allein oder „Wann muss ich stoppen?“ löst den Befehl nicht aus; eine kurze Äußerung aus der konfigurierbaren Liste („Stopp“, „Halt“, „Moment“) direkt nach einer Unterbrechung führt zu keinem Modellaufruf.
 - [ ] SWR-CORE-010: Je Befehl ein Test mit erwarteter Wirkung; „Hilfe“ zeigt alle Befehle auf der Anzeige; kein Befehl beendet den Prozess.
 - [ ] SWR-CORE-011: Je Schrittbefehl ein Test auf einer Anleitung mit 5 Schritten (aktueller Schritt, Ausgabe, Anzeige).
 

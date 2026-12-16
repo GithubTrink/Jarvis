@@ -6,7 +6,7 @@
 # Prüfdaten: Audio-Tests laufen mit aufgezeichneten Dateien, Modelltests mit Fake-Modell (Profil agent-system).
 baseline: "Stufe 1 – Unterhaltung"
 version: 1
-status: draft
+status: approved  # G1 durch PO 2026-12-16
 requirements:
   # ── SYS-REQ-DLG-001 Sprachdialog ─────────────────────────────────────────
   - id: SWR-VOICE-001
@@ -48,7 +48,7 @@ requirements:
     parent: SYS-REQ-DLG-001
     title: Antwortbeginn
     text: Bei einfachen Anfragen muss die gesprochene Antwort nach Ende der Äußerung schnell beginnen.
-    acceptance: Satzende bis erste hörbare Silbe im Median < 2 s, P90 < 2,5 s über 20 einfache Anfragen (Messung mit echtem Modell, Kostenprotokoll).
+    acceptance: Satzende bis erste hörbare Silbe im Median < 2 s, P90 < 2,5 s über 20 einfache Anfragen (Messung mit echtem Modell, Kostenprotokoll). Vorläufiger Zielwert (Risiko R-01); der PO legt ihn nach der Messung im Durchstich endgültig fest.
     verification: [e2e, analysis]
     source: [NFA-01, ARCH-001]
   - id: SWR-VOICE-007
@@ -61,8 +61,8 @@ requirements:
   - id: SWR-VOICE-008
     parent: SYS-REQ-DLG-001
     title: Audio nicht speichern
-    text: Audio darf nur im Debugmodus gespeichert werden; ohne Debugmodus darf keine Audiodatei entstehen.
-    acceptance: Nach einem Dialog von 10 Äußerungen ohne Debugmodus existiert unter dem Datenverzeichnis keine Audiodatei; mit Debugmodus schon.
+    text: Audio darf nur im Debugmodus gespeichert werden; ohne Debugmodus darf keine Audiodatei entstehen. Debug-Audio wird höchstens 24 h aufbewahrt und bei „Debug aus“ gelöscht; im Mute wird nichts mitgeschnitten.
+    acceptance: Nach einem Dialog von 10 Äußerungen ohne Debugmodus existiert unter dem Datenverzeichnis keine Audiodatei; mit Debugmodus schon, außer für Äußerungen im Mute; mit simulierter Uhr sind Debug-Dateien nach 24 h und nach „Debug aus“ gelöscht.
     verification: [integration]
     source: [NFA-03]
   - id: SWR-CORE-001
@@ -128,14 +128,14 @@ requirements:
   - id: SWR-CORE-009
     parent: SYS-REQ-DLG-003
     title: Jarvis stopp
-    text: „Jarvis stopp“ muss die laufende Sprachausgabe beenden und eine laufende Modellanfrage abbrechen. Das bloße Wort „Stopp“ in einem Satz löst den Befehl nicht aus.
-    acceptance: Nach „Jarvis stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben; „Stopp“ allein oder „Wann muss ich stoppen?“ löst den Befehl nicht aus.
+    text: „Jarvis stopp“ muss die laufende Sprachausgabe beenden und eine laufende Modellanfrage abbrechen. Das bloße Wort „Stopp“ in einem Satz löst den Befehl nicht aus. Kurze Äußerungen wie „Stopp“ allein direkt nach einer Unterbrechung werden lokal verworfen, ohne Modellaufruf.
+    acceptance: Nach „Jarvis stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben; „Stopp“ allein oder „Wann muss ich stoppen?“ löst den Befehl nicht aus; eine kurze Äußerung aus der konfigurierbaren Liste („Stopp“, „Halt“, „Moment“) direkt nach einer Unterbrechung führt zu keinem Modellaufruf.
     verification: [unit, integration]
     source: [BEF-03]
   - id: SWR-CORE-010
     parent: SYS-REQ-DLG-003
     title: Weitere Befehle und Hilfe
-    text: Jarvis muss die Befehle Wiederholen, Lauter, Leiser, Zurück, Anzeige schließen, Debug an/aus und Hilfe anbieten und auf Nachfrage die Befehlsliste zeigen; einen Befehl zum Beenden gibt es nicht.
+    text: Jarvis muss die Befehle Wiederholen, Lauter, Leiser, Zurück, Anzeige schließen, Debug an/aus und Hilfe anbieten und auf Nachfrage die Befehlsliste zeigen; einen Befehl zum Beenden gibt es nicht. „Zurück“ zeigt den vorherigen Anzeigeinhalt (im Schrittmodus den vorherigen Schritt); „Anzeige schließen“ schließt das oberste Zusatzfenster, sonst leert es die Langfassung; die Statusleiste bleibt.
     acceptance: Je Befehl ein Test mit erwarteter Wirkung; „Hilfe“ zeigt alle Befehle auf der Anzeige; kein Befehl beendet den Prozess.
     verification: [unit]
     source: [BEF-04, BEF-06]
@@ -152,13 +152,13 @@ requirements:
     parent: SYS-REQ-UI-001
     title: Rahmenlose Anzeige-App
     text: Die Anzeige muss eine eigene PySide6-App ohne Fensterrahmen, Menüs und Symbolleisten sein, die einen ganzen Monitor füllen kann, und in einem eigenen Prozess laufen.
-    acceptance: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, Vollbild auf wählbarem Monitor; Absturz der Anzeige beendet den Kern nicht.
+    acceptance: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, Vollbild auf dem per Konfiguration (anzeige.monitor) gewählten Monitor, ohne Angabe auf dem primären; Absturz der Anzeige beendet den Kern nicht.
     verification: [integration, review]
     source: [ANZ-09, NFA-05]
   - id: SWR-UI-002
     parent: SYS-REQ-UI-001
     title: Statusleiste
-    text: Die Statusleiste muss dauerhaft sichtbar sein und Zustand (zuhören, arbeiten mit Thema, sprechen, Mute), Antwortmodus, Verbrauch heute und im Monat sowie Restguthaben zeigen.
+    text: Die Statusleiste muss dauerhaft sichtbar sein und Zustand (zuhören, arbeiten mit Thema, sprechen, Mute; das Thema sind die ersten Wörter der Äußerung, nach der Antwort das Thema aus dem Antwortformat), Antwortmodus, Verbrauch heute und im Monat sowie Restguthaben zeigen.
     acceptance: Jeder Zustandswechsel des Kerns erscheint ≤ 200 ms später in der Statusleiste; alle sechs Angaben sichtbar (Screenshot auf virtuellem Desktop).
     verification: [integration]
     source: [ANZ-01]
@@ -197,6 +197,20 @@ requirements:
     acceptance: Mit Debug an erscheint der erkannte Text ≤ 200 ms nach Erkennung; mit Debug aus nicht.
     verification: [integration]
     source: [SPR-03]
+  - id: SWR-UI-008
+    parent: SYS-REQ-UI-001
+    title: Scrollen per Sprache
+    text: Mit „weiter runter“ und „weiter hoch“ muss die Anzeige die Langfassung bzw. das oberste Zusatzfenster um eine Bildschirmseite verschieben, ohne Modellaufruf.
+    acceptance: Bei einer Langfassung von drei Bildschirmseiten verschiebt „weiter runter“ um eine Seite, am Ende bleibt die Position stehen; das Fake-Modell zählt 0 Aufrufe.
+    verification: [unit, integration]
+    source: [konzept §5.5, "PO 2026-12-16"]
+  - id: SWR-UI-009
+    parent: SYS-REQ-UI-001
+    title: Meldungsbanner
+    text: Warn- und Ausweichmeldungen (z. B. 80 % Guthaben, Ausweichzugang, Sperre, fehlende Echo-Unterdrückung) muss die Anzeige als Banner 60 s lang zeigen; der Zustand bleibt danach in der Statusleiste sichtbar.
+    acceptance: Ein Banner erscheint ≤ 200 ms nach der Meldung des Kerns und verschwindet nach 60 s (simulierte Uhr); die Statusleiste zeigt den Zustand weiter.
+    verification: [unit, integration]
+    source: [ORC-05, UX final A, "PO 2026-12-16"]
 
   # ── SYS-REQ-ORC-001 Orchestrierung ───────────────────────────────────────
   - id: SWR-CORE-012
@@ -225,15 +239,15 @@ requirements:
   - id: SWR-CORE-015
     parent: SYS-REQ-COST-001
     title: Kosten je Anfrage
-    text: Jarvis muss Verbrauch und Kosten direkt beim Modellanbieter abfragen (Verbrauchs-/Kostenschnittstelle bzw. Kostenangabe der Antwort). Nur wenn die direkte Abfrage nicht funktioniert, muss er die Kosten aus Tokenverbrauch und Preistabelle berechnen und das in Statusleiste und Protokoll als Schätzung kennzeichnen. Summen je Tag und Monat werden geführt.
-    acceptance: Mit Fake-Anbieter wird der gemeldete Betrag übernommen; bei Ausfall der Abfrage wird berechnet (Abweichung ≤ 1 % vom Sollwert) und als Schätzung markiert; Summen stimmen nach Tages- und Monatswechsel.
+    text: Jarvis muss die Kosten jeder Anfrage sofort aus dem gemeldeten Tokenverbrauch und der Preistabelle berechnen und in Statusleiste und Protokoll als Schätzung kennzeichnen. Summen je Tag und Monat werden geführt. Der Abgleich mit den Kostenangaben des Anbieters (benötigt einen organisationsweiten Schlüssel) folgt in Stufe 2; die Kostenquelle ist dafür austauschbar.
+    acceptance: Mit Fake-Modell wird je Anfrage aus Tokenverbrauch und Preistabelle berechnet (Abweichung ≤ 1 % vom Sollwert) und als Schätzung markiert; in Stufe 1 ist kein Admin- oder Organisationsschlüssel nötig; Summen stimmen nach Tages- und Monatswechsel.
     verification: [unit]
-    source: [ORC-05, NFA-07]
+    source: [ORC-05, NFA-07, K-05, "PO 2026-12-16"]
   - id: SWR-CORE-016
     parent: SYS-REQ-COST-001
     title: Warnung und Stopp beim Guthaben
-    text: Bei 80 % des Monatsguthabens muss Jarvis einmal warnen. Bei 100 % muss er für Claude-Aufrufe bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang ausweichen (SWR-CORE-014) und den Wechsel ansagen; ist keiner konfiguriert, verweigert er Modellaufrufe. Befehle und Statusleiste laufen weiter.
-    acceptance: Bei 80 % genau eine Warnung je Monat; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab Monatswechsel wieder Claude.
+    text: Der Abrechnungsmonat beginnt am 11. (Konfiguration budget.stichtag). Bei 80 % des Monatsguthabens muss Jarvis einmal warnen. Bei 100 % muss er für Claude-Aufrufe bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang ausweichen (SWR-CORE-014) und den Wechsel ansagen; ist keiner konfiguriert (Stand Stufe 1), verweigert er Modellaufrufe. Befehle und Statusleiste laufen weiter.
+    acceptance: Bei 80 % genau eine Warnung je Monat; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab dem Stichtag wieder Claude.
     verification: [unit]
     source: [ORC-05]
 
@@ -269,7 +283,7 @@ requirements:
   - id: SWR-MEM-005
     parent: SYS-REQ-MEM-001
     title: Nächtliche Sicherung
-    text: Gedächtnis und Verlauf sollen nächtlich auf das Netzlaufwerk gesichert werden.
+    text: Gedächtnis und Verlauf sollen nächtlich auf das Netzlaufwerk gesichert werden; der Zielpfad ist Konfiguration (mem.sicherung_ziel), in Stufe 1 unverschlüsselt.
     acceptance: Der Sicherungslauf kopiert alle Dateien in ein Zielverzeichnis und meldet Fehler im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
     verification: [unit, integration]
     source: [MEM-12]

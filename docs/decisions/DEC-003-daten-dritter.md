@@ -1,0 +1,7 @@
+# DEC-003 – Personenbezogene Daten Dritter im Dialog
+
+- **Datum:** 2026-12-16 · **Entscheider:** PO (Stefan Trinkert) · **Ticket:** EPIC-002 · **Herkunft:** architecture.md P-10
+- **Abweichung:** Security-Invariante S13 (`process/docs/06`) verbietet personenbezogene Daten in Prompts an Cloud-Modelle.
+- **Entscheidung:** Für den Produktbetrieb von Jarvis (privater Haushalt) ist erlaubt, dass Äußerungen des Creators und von Familienmitgliedern – auch mit Angaben über Dritte – an das Sprachmodell des Anbieters gehen (SYS-REQ-SEC-001). Der Anbieter verarbeitet sie nach seinen API-Bedingungen.
+- **Rahmen:** Audio verlässt den Rechner nie (nur Text); Tests und CI laufen mit Fake-Modell und synthetischen Daten, dort gilt S13 unverändert; Geheimnisse gehen nie in Prompts. Restrisiko im Threat Model.
+- **Wiedervorlage:** vor Stufe 3 (Mails und Aufträge von außen) bzw. vor dem Security-Audit G8.

@@ -1,6 +1,6 @@
 # ARCH-002 Modellzugang und Agent-Runtime
 
-- Status: **Entwurf** (Entscheidungsvorlage für den Tech Lead; Profil agent-system verlangt die Runtime-ADR vor G2 als „entschieden“)
+- Status: **angenommen** (Empfehlung vom PO am 2026-12-16 angenommen; wird mit Gate G2 nach dem Security-Audit R10 „entschieden“)
 - Datum: 2026-12-16
 - Ticket: EPIC-002 (P3)
 - Grundlage: `docs/discovery/konzept.md` §4, §7, §7.1; `docs/requirements.md` RB-03, RB-04, ORC-05, NFA-01, NFA-12; SWR-CORE-002, -009, -013, -014, -015, -016, -018, -020, SWR-VOICE-006; Profil agent-system §2–§3; Anbieter-Doku „Usage and Cost API“ / „Usage and Cost Analytics API“ (abgerufen 2026-12-16)

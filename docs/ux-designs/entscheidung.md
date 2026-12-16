@@ -32,4 +32,5 @@ Gewählte Variante: **A – Reaktor-HUD** (PO: „Variante A ist der Hammer“)
 
 ## Freigabe der finalen Fassung
 
-- [ ] `final/index.html` und `final/spezifikation.md` geprüft, Umsetzung freigegeben (PO, Datum)
+- [x] `final/index.html` und `final/spezifikation.md` geprüft, Umsetzung freigegeben (PO Stefan Trinkert, 2026-12-16)
+- Dazu entschieden (PO 2026-12-16): Zusatzfenster über der rechten Spalte (Ring bleibt sichtbar); Banner 60 s (SWR-UI-009); Scrollen per Sprache als SWR-UI-008; CPU-/GPU-Zielwerte erst nach Messung im Durchstich; Ausweichzugang in Stufe 1 nicht konfiguriert, die Szene „Ausweich“ zeigt den späteren Fall.

@@ -27,7 +27,7 @@ change:
 # ── Anforderungen ──────────────────────────────────────────────
 requirements:
   sys_req: [SYS-REQ-UI-001]
-  swr: [SWR-UI-001, SWR-UI-002, SWR-UI-003, SWR-UI-004, SWR-UI-005, SWR-UI-006, SWR-UI-007]
+  swr: [SWR-UI-001, SWR-UI-002, SWR-UI-003, SWR-UI-004, SWR-UI-005, SWR-UI-006, SWR-UI-007, SWR-UI-008, SWR-UI-009]
   swr_new: []                  # im Rahmen des Tickets neu anzulegen (Entwurf)
 
 # ── Architektur ────────────────────────────────────────────────
@@ -89,13 +89,15 @@ history:
 - **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
 
 ## Akzeptanzkriterien
-- [ ] SWR-UI-001: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, Vollbild auf wählbarem Monitor; Absturz der Anzeige beendet den Kern nicht.
+- [ ] SWR-UI-001: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, Vollbild auf dem per Konfiguration (anzeige.monitor) gewählten Monitor, ohne Angabe auf dem primären; Absturz der Anzeige beendet den Kern nicht.
 - [ ] SWR-UI-002: Jeder Zustandswechsel des Kerns erscheint ≤ 200 ms später in der Statusleiste; alle sechs Angaben sichtbar (Screenshot auf virtuellem Desktop).
 - [ ] SWR-UI-003: Markdown mit allen vier Elementen wird korrekt gerendert (Screenshot-Vergleich auf virtuellem Desktop).
 - [ ] SWR-UI-004: Helligkeitsänderung ≤ 3 Wechsel pro Sekunde mit weichem Übergang (Prüfung gegen WCAG 2.3.1); Pulsieren nur während der Ausgabe.
 - [ ] SWR-UI-005: Bei 5 Schritten und aktuellem Schritt 3 sind 1–2 als erledigt, 3 als aktuell markiert (Screenshot).
 - [ ] SWR-UI-006: „Was haben wir heute besprochen?“ öffnet den Verlauf von heute; „Zeig den Verlauf“ ohne Zeitraum löst eine Rückfrage aus.
 - [ ] SWR-UI-007: Mit Debug an erscheint der erkannte Text ≤ 200 ms nach Erkennung; mit Debug aus nicht.
+- [ ] SWR-UI-008: Bei einer Langfassung von drei Bildschirmseiten verschiebt „weiter runter“ um eine Seite, am Ende bleibt die Position stehen; das Fake-Modell zählt 0 Aufrufe.
+- [ ] SWR-UI-009: Ein Banner erscheint ≤ 200 ms nach der Meldung des Kerns und verschwindet nach 60 s (simulierte Uhr); die Statusleiste zeigt den Zustand weiter.
 
 ## Auswirkungsanalyse
 Teil von EPIC-002 (Stufe 1).

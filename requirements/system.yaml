@@ -3,7 +3,7 @@
 # Status: draft → approved (G1) → implemented → verified. Spätere Stufen folgen als eigene Baselines.
 baseline: "Stufe 1 – Unterhaltung"
 version: 1
-status: draft
+status: approved  # G1 durch PO 2026-12-16
 requirements:
   - id: SYS-REQ-DLG-001
     title: Sprachdialog ohne Aktivierungswort
@@ -14,7 +14,7 @@ requirements:
     source: [SPR-01, SPR-02, SPR-05, SPR-06, SPR-07, SPR-08, SPR-12, NFA-01, NFA-03, NFA-09, ARCH-001]
     epic: EPIC-002
     story: STORY-005
-    status: draft
+    status: approved
 
   - id: SYS-REQ-DLG-002
     title: Antwortmodi kurz, Schritt für Schritt, Gespräch
@@ -24,7 +24,7 @@ requirements:
     source: [SPR-04, SPR-09, SPR-10, SPR-11, ORC-06]
     epic: EPIC-002
     story: STORY-006
-    status: draft
+    status: approved
 
   - id: SYS-REQ-DLG-003
     title: Sprachbefehle
@@ -34,7 +34,7 @@ requirements:
     source: [BEF-01, BEF-03, BEF-04, BEF-06, BEF-07, NFA-01, NFA-02]
     epic: EPIC-002
     story: STORY-007
-    status: draft
+    status: approved
 
   - id: SYS-REQ-UI-001
     title: Anzeige mit Statusleiste
@@ -44,7 +44,7 @@ requirements:
     source: [ANZ-01, ANZ-02, ANZ-09, ANZ-11, ANZ-12, ANZ-13, SPR-03]
     epic: EPIC-002
     story: STORY-008
-    status: draft
+    status: approved
 
   - id: SYS-REQ-ORC-001
     title: Orchestrierung und gestufte Modellwahl
@@ -54,18 +54,18 @@ requirements:
     source: [ORC-01, ORC-02, ORC-03, RB-03, RB-04, NFA-12]
     epic: EPIC-002
     story: STORY-009
-    status: draft
+    status: approved
 
   - id: SYS-REQ-COST-001
     title: Kostenkontrolle
     text: >-
-      Jarvis erfasst die Kosten jeder Anfrage (direkt beim Anbieter, sonst berechnet), zeigt Verbrauch und
+      Jarvis erfasst die Kosten jeder Anfrage (sofort berechnet, ab Stufe 2 mit dem Anbieter abgeglichen), zeigt Verbrauch und
       Restguthaben, warnt ab 80 % und weicht bei aufgebrauchtem Monatsguthaben auf einen alternativen
       Modellzugang aus bzw. stoppt Modellaufrufe; es wird kein Claude-Guthaben zugekauft.
     source: [ORC-05, NFA-07, DEC-001]
     epic: EPIC-002
     story: STORY-010
-    status: draft
+    status: approved
 
   - id: SYS-REQ-MEM-001
     title: Gedächtnis und Verlauf
@@ -75,7 +75,7 @@ requirements:
     source: [MEM-01, MEM-02, MEM-03, MEM-10, MEM-11, MEM-12, NFA-13]
     epic: EPIC-002
     story: STORY-011
-    status: draft
+    status: approved
 
   - id: SYS-REQ-OPS-001
     title: Betrieb, Konfiguration und Protokoll
@@ -85,7 +85,7 @@ requirements:
     source: [NFA-05, NFA-06, NFA-08, NFA-11, RB-01]
     epic: EPIC-002
     story: STORY-012
-    status: draft
+    status: approved
 
   - id: SYS-REQ-SEC-001
     title: Sicherheit und Datenschutz Stufe 1
@@ -95,4 +95,4 @@ requirements:
     source: [NFA-03, NFA-04, NFA-10, SIC-03, "process/docs/06 A1, A5, A7"]
     epic: EPIC-002
     story: STORY-013
-    status: draft
+    status: approved

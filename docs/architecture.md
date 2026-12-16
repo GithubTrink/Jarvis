@@ -350,6 +350,8 @@ Das Desktop-Profil beschreibt Electron/Tauri. Jarvis nutzt PySide6 ohne Web-Tech
 
 ## 10 Offene Punkte für G2
 
+> **Stand 2026-12-16:** Der PO hat alle Vorschläge dieser Tabelle angenommen, dazu K-05 (sofort schätzen, Abgleich mit dem Anbieter erst ab Stufe 2, daher in Stufe 1 kein Admin-Schlüssel, P-14) und ARCH-002 Option B (P-01). Abweichend von den Vorschlägen: P-06 Stichtag ist der **11.** jedes Monats; P-09 Zielpfad der Sicherung steht noch aus (Konfiguration `mem.sicherung_ziel`), Stufe 1 unverschlüsselt. P-02 bleibt bis zur Messung im Durchstich offen. P-04 → DEC-002, P-10 → DEC-003. Die Anforderungen sind eingearbeitet (Baseline G1).
+
 Vom PO bzw. Tech Lead zu entscheiden. Keine dieser Fragen ist in den Dokumenten stillschweigend beantwortet; wo ein Vorschlag steht, ist er als solcher gekennzeichnet.
 
 | ID | Punkt | Vorschlag des Architekten | Betrifft |

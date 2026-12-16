@@ -1,6 +1,6 @@
 # ARCH-004 Anzeige-Framework und Fensterkonzept
 
-- Status: **Entwurf** (Framework PySide6 durch PO festgelegt: E-26, RB-08; Gestaltung durch PO gewählt: UX-Variante A „Reaktor-HUD“ – hier Technik und Fensterkonzept)
+- Status: **angenommen** (Empfehlung vom PO am 2026-12-16 angenommen; wird mit Gate G2 nach dem Security-Audit R10 „entschieden“)
 - Datum: 2026-12-16
 - Ticket: EPIC-002 (P3)
 - Grundlage: konzept §10, §10.1; ANZ-01, -02, -09, -11, -12, -13; SWR-UI-001 … -007, SWR-VOICE-007, SWR-CORE-016; `docs/ux-designs/variante-a/README.md`, `docs/ux-designs/entscheidung.md`; finale Spezifikation folgt unter `docs/ux-designs/final/` (UX-Designer, in Arbeit); Desktop-Profil §5 (G2: Framework-ADR, Fensterkonzept)
@@ -33,7 +33,7 @@ Die Anzeige ist eine eigene Desktop-App, die nur anzeigt: rahmenlos, ohne Menüs
 | `ipc_client` | Python | `QLocalSocket`, NDJSON, Schema-Validierung jeder Nachricht (ARCH-005), Wiederverbindung |
 | `anzeige_zustand` | Python (`QObject`) | Properties für QML: Zustand, Thema, Modus, Schritt, Kosten (inkl. `geschaetzt`, `zugang`), offline, debug, Zwischenmeldung, Pegel (geglättet), Langfassung (HTML), Schritte, Banner; keine Geschäftslogik |
 | `markdown_aufbereitung` | Python | Markdown → bereinigtes HTML (siehe Sicherheit) |
-| `qml/` | QML | Hauptfenster, Statusleiste, Reaktor-Ring, Panels (Langfassung, Schritte, Gespräch, Hilfe), Banner, Verlaufsfenster, Eckmarken-Komponente; Werte aus `design/tokens.json` (ARCH-027) |
+| `qml/` | QML | Hauptfenster, Statusleiste, Reaktor-Ring, Panels (Langfassung, Schritte, Gespräch, Hilfe), Banner, Verlaufsfenster (Zusatzfenster wie Hilfe und Verlauf liegen über der rechten Spalte, der Ring bleibt sichtbar – PO 2026-12-16), Eckmarken-Komponente; Werte aus `design/tokens.json` (ARCH-027) |
 
 QML enthält **kein** JavaScript mit Logik außer Darstellung (Bindungen, Animationen); keine Netz- oder Dateizugriffe aus QML.
 
