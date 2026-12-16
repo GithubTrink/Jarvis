@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis – UX-Varianten im Vergleich</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:#f3f4f6;color:#15191f;font-size:16px;line-height:1.45}
+header{background:#15191f;color:#fff;padding:18px 28px}
+header h1{margin:0;font-size:24px}
+header p{margin:6px 0 0;color:#cfd5de;max-width:1100px}
+main{padding:20px 28px 40px}
+.sync{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
+.sync b{margin-right:6px}
+.sync button{font:inherit;font-size:14px;padding:4px 10px;border:1px solid #9aa3b0;background:#fff;border-radius:4px;cursor:pointer}
+.sync button[aria-pressed=true]{background:#0b4fb3;color:#fff;border-color:#0b4fb3}
+button:focus-visible,a:focus-visible{outline:3px solid #f0a000;outline-offset:2px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:#fff;border:1px solid #d3d7de;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.card h2{margin:0;padding:12px 16px 4px;font-size:19px}
+.card p{margin:0;padding:0 16px 10px;font-size:15px;color:#3d4450}
+.frame{position:relative;width:100%;aspect-ratio:1320/1000;overflow:hidden;background:#2b2f36;border-top:1px solid #d3d7de;border-bottom:1px solid #d3d7de}
+.frame iframe{position:absolute;left:0;top:0;width:1320px;height:1000px;border:0;transform-origin:0 0}
+.card .links{padding:10px 16px;display:flex;gap:16px;font-size:15px}
+.card a{color:#0b4fb3}
+table{border-collapse:collapse;width:100%;background:#fff;margin-top:22px;font-size:15px}
+th,td{border:1px solid #d3d7de;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#e8ebf0}
+td.k{font-weight:600;white-space:nowrap}
+.rec{margin-top:22px;background:#eaf1ff;border-left:5px solid #0b4fb3;padding:14px 18px;max-width:1100px}
+.rec h3{margin:0 0 6px}
+@media (max-width:1100px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Jarvis – Anzeige Ausbaustufe 1: drei Varianten</h1>
+  <p>MSDP P2, Schritt 6 „Designauswahl“. Die Wahl trifft der PO in <code>entscheidung.md</code>. Jede Variante ist ein klickbares Mockup im Fenster 1280×800 mit allen Zuständen; hier verkleinert nebeneinander. Mit den Szenen-Schaltern unten wechseln alle drei gleichzeitig.</p>
+</header>
+<main>
+  <div class="sync" role="group" aria-label="Szene für alle drei Varianten"><b>Szene für alle:</b>
+    <button data-p="normal" aria-pressed="true">Normal</button><button data-p="leer">Leer</button><button data-p="arbeiten">Arbeiten</button>
+    <button data-p="sprechen">Sprechen</button><button data-p="mute">Mute</button><button data-p="schritte">Schrittansicht</button>
+    <button data-p="gespraech">Gespräch</button><button data-p="verlauf">Verlauf</button><button data-p="hilfe">Hilfe</button>
+    <button data-p="debug">Debug</button><button data-p="offline">Offline</button><button data-p="warn">Guthaben-Warnung</button><button data-p="stop">Guthaben-Stopp</button>
+  </div>
+  <div class="cols">
+    <section class="card"><h2>A – „Reaktor-HUD“</h2><p>Leuchtender Ring als sichtbarer Kern, Inhalte in HUD-Panels auf dunklem Raster.</p>
+      <div class="frame"><iframe title="Variante A" data-v="a" src="variante-a/index.html#normal" tabindex="-1"></iframe></div>
+      <div class="links"><a href="variante-a/index.html">Mockup öffnen</a><a href="variante-a/README.md">README</a></div></section>
+    <section class="card"><h2>B – „Leseraum“</h2><p>Ruhige Lesespalte in Serifenschrift, schlichte große Statusleiste, Scrollen.</p>
+      <div class="frame"><iframe title="Variante B" data-v="b" src="variante-b/index.html#normal" tabindex="-1"></iframe></div>
+      <div class="links"><a href="variante-b/index.html">Mockup öffnen</a><a href="variante-b/README.md">README</a></div></section>
+    <section class="card"><h2>C – „Bühne“</h2><p>Heller Grund, Zustand als Farbband, Inhalt als nummerierte Folien ohne Scrollen.</p>
+      <div class="frame"><iframe title="Variante C" data-v="c" src="variante-c/index.html#normal" tabindex="-1"></iframe></div>
+      <div class="links"><a href="variante-c/index.html">Mockup öffnen</a><a href="variante-c/README.md">README</a></div></section>
+  </div>
+
+  <table>
+    <thead><tr><th>Kriterium</th><th>A – Reaktor-HUD</th><th>B – Leseraum</th><th>C – Bühne</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Leitidee</td><td>Sichtbarer „Kern“ (Ring) zeigt den Zustand; Inhalte als HUD-Panels</td><td>Ruhiges Dokument; Inhalt zuerst, Status schlicht und groß</td><td>Eine Folie zur Zeit, per Sprache adressiert; Zustand als Farbfläche</td></tr>
+      <tr><td class="k">Navigation</td><td>Scrollen im Panel</td><td>Scrollen in der Spalte („weiter runter“)</td><td>Blättern: „Folie 3“, „weiter“, „alles zeigen“</td></tr>
+      <tr><td class="k">Informationsdichte</td><td>mittel-hoch (Ring + Panel)</td><td>mittel (eine Spalte, ganzer Text)</td><td>niedrig (ein Abschnitt groß)</td></tr>
+      <tr><td class="k">Bildsprache</td><td>dunkel, Cyan, Raster, Leuchten</td><td>dunkel, warm, Serifenschrift</td><td>hell, Papier, große fette Typografie</td></tr>
+      <tr><td class="k">Zustand aus dem Augenwinkel</td><td>sehr gut (Ring, Farbe)</td><td>mittel (Punkt, Text; Mute: Leistenfarbe)</td><td>sehr gut (ganzes Band färbt sich)</td></tr>
+      <tr><td class="k">Lesbar auf Distanz</td><td>bis ca. 1,5 m</td><td>bis ca. 1,5 m</td><td>bis ca. 3 m</td></tr>
+      <tr><td class="k">Lange Antworten, Code, Tabellen</td><td>gut, aber 330 px schmaler</td><td>sehr gut</td><td>eingeschränkt (verteilt auf Folien)</td></tr>
+      <tr><td class="k">„Iron-Man“-Gefühl</td><td>hoch</td><td>gering</td><td>mittel</td></tr>
+      <tr><td class="k">Dauerbetrieb (Ruhe, Energie)</td><td>unruhiger, GPU-Last durch Animation</td><td>sehr ruhig</td><td>ruhig; heller Grund im dunklen Raum grell</td></tr>
+      <tr><td class="k">Kontrast (min. Text)</td><td>7,0:1</td><td>7,3:1</td><td>5,8:1</td></tr>
+      <tr><td class="k">Aufwand PySide6</td><td>hoch (QML, eigene Grafik)</td><td>gering (QTextBrowser, QWidgets)</td><td>mittel (Foliensplitter, Größenanpassung)</td></tr>
+      <tr><td class="k">Passt zu Stufe 2 (Arbeitsansicht, ANZ-06)</td><td>mittel</td><td>sehr gut</td><td>schwach (Dokumente brauchen Scrollen)</td></tr>
+      <tr><td class="k">Neue Anforderungen nötig</td><td>keine</td><td>keine</td><td>Befehle „Folie n“, „alles zeigen“; Folienregel für Langfassung</td></tr>
+    </tbody>
+  </table>
+
+  <div class="rec">
+    <h3>Empfehlung R4-UX (Vorschlag, die Wahl trifft der PO)</h3>
+    <p><b>Variante B als Basis</b>, mit zwei Übernahmen: das <b>Zustandsband aus C</b> (Statusleiste färbt sich je Zustand) und der <b>Reaktor-Ring aus A</b> klein als Zustandssymbol in der Statusleiste. Begründung siehe <a href="README.md">README.md</a>.</p>
+  </div>
+</main>
+<script>
+let n=0;
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{n++;
+  document.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('iframe[data-v]').forEach(f=>f.src='variante-'+f.dataset.v+'/index.html?r='+n+'#'+b.dataset.p);});
+function fit(){document.querySelectorAll('.frame').forEach(fr=>{fr.querySelector('iframe').style.transform='scale('+(fr.clientWidth/1320)+')';});}
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis – Variante B „Leseraum“</title>
+<style>
+/* ===== Mockup-Steuerung (gehört nicht zur App) ===== */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:#2b2f36;color:#111}
+.ctl{background:#eceef2;border-bottom:1px solid #c5cad3;padding:10px 16px;font-size:14px}
+.ctl h1{font-size:16px;margin:0 0 6px}
+.ctl h1 a{font-weight:400;margin-left:12px;color:#0b4fb3}
+.ctl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.ctl-row>b{min-width:110px}
+.ctl button{font:inherit;padding:4px 10px;border:1px solid #9aa3b0;background:#fff;border-radius:4px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#0b4fb3;color:#fff;border-color:#0b4fb3}
+.ctl button:focus-visible,.ctl select:focus-visible,.ctl input:focus-visible{outline:3px solid #f0a000;outline-offset:1px}
+.ctl label{display:inline-flex;gap:4px;align-items:center;margin-right:8px}
+.ctl select{font:inherit;padding:3px}
+.ctl small{color:#444}
+.holder{margin:16px auto;position:relative}
+.stage{width:1280px;height:800px;transform-origin:0 0;position:absolute;left:0;top:0}
+
+/* ===== App: Variante B – Leseraum ===== */
+.app{--bg:#16181c;--bg2:#1d2026;--text:#ece9e2;--muted:#aaa69d;--line:#33373f;--blue:#8db8ff;--amber:#e8b45a;--red:#ff8a80;--green:#8fd6a5;--amp:0;
+  width:1280px;height:800px;position:relative;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:"Noto Sans","DejaVu Sans",system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.serif{font-family:"Noto Serif","DejaVu Serif",Georgia,serif}
+.mono{font-family:"DejaVu Sans Mono","Noto Sans Mono",ui-monospace,monospace}
+.pulse{position:absolute;inset:0;background:#1c3466;opacity:0;pointer-events:none;transition:opacity .45s ease-in-out}
+.app[data-act=spricht] .pulse{opacity:calc(.18 + var(--amp)*.45)}
+.app[data-reduce=true][data-act=spricht] .pulse{opacity:.35;transition:none}
+
+/* Statusleiste: ruhig, große Schrift, keine Rahmen */
+.status{position:absolute;left:0;right:0;top:0;height:84px;display:flex;align-items:center;gap:36px;padding:0 40px;background:var(--bg2);border-bottom:1px solid var(--line);z-index:5}
+.st-state{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:600;flex:1 1 auto;white-space:nowrap}
+.st-state .dot{width:18px;height:18px;border-radius:50%;background:var(--green);flex:none}
+.app[data-act=arbeitet] .st-state .dot{background:var(--amber)}
+.app[data-act=spricht] .st-state .dot{background:var(--blue)}
+.app[data-act=mute] .status{background:#3a1f25}
+.app[data-act=mute] .st-state .dot{background:none;border:3px solid var(--red)}
+.st-item{font-size:17px;color:var(--muted);line-height:1.2;white-space:nowrap}
+.st-item b{display:block;color:var(--text);font-size:26px;font-weight:600}
+.st-mode b{color:var(--blue)}
+.st-rest{min-width:210px}
+.bar{height:6px;background:#30343b;border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);width:18%}
+.app[data-budget=warn] .bar i{background:var(--amber)}
+.app[data-budget=warn] .st-rest b{color:var(--amber)}
+.app[data-budget=stop] .bar i{background:var(--red)}
+.app[data-budget=stop] .st-rest b{color:var(--red)}
+.st-net{display:none;color:var(--amber);font-size:22px;font-weight:600}
+.app[data-offline=true] .st-net{display:block}
+
+/* Hinweisleiste unter Status (Debug, Offline, Guthaben) */
+.notes{position:absolute;left:0;right:0;top:84px;z-index:4}
+.note{display:none;padding:10px 40px;font-size:19px;border-bottom:1px solid var(--line);gap:12px;align-items:baseline}
+.note b{font-weight:600}
+.n-dbg{background:#1a1d22;color:#cfd8e3}
+.n-dbg .k{color:var(--muted);font-size:15px;letter-spacing:.06em}
+.n-off,.n-warn{background:#2e2716;color:#f6e2b8}
+.n-off b,.n-warn b{color:var(--amber)}
+.n-stop{background:#3a1f22;color:#ffdcd8}
+.n-stop b{color:var(--red)}
+.app[data-debug=true] .n-dbg,.app[data-offline=true] .n-off,.app[data-budget=warn] .n-warn,.app[data-budget=stop] .n-stop{display:flex}
+
+/* Lesespalte */
+.read{position:absolute;left:0;right:0;bottom:0;top:84px;overflow:auto;scrollbar-color:#4a4f58 transparent}
+.read:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+.col{max-width:780px;margin:0 auto;padding:40px 0 60px}
+.app[data-debug=true] .col{padding-top:80px}
+.app[data-offline=true] .col,.app[data-budget=warn] .col,.app[data-budget=stop] .col{padding-top:90px}
+.app[data-debug=true][data-offline=true] .col,.app[data-debug=true][data-budget=stop] .col,.app[data-debug=true][data-budget=warn] .col{padding-top:130px}
+.view{display:none}
+.app[data-view=lang] .v-lang,.app[data-view=schritte] .v-schritte,.app[data-view=hilfe] .v-hilfe,.app[data-view=gespraech] .v-gespraech,.app[data-view=leer] .v-leer,.app[data-view=laden] .v-laden{display:block}
+.ask{display:none;font-size:18px;color:var(--muted);margin:0 0 6px}
+.app[data-debug=true] .ask{display:block} /* Wortlaut nur im Debugmodus (SPR-03) */
+.said{font-size:24px;line-height:1.5;color:var(--text);border-left:3px solid var(--blue);padding:2px 0 2px 18px;margin:0 0 30px}
+.said small{display:block;font-size:15px;color:var(--muted);font-family:"Noto Sans","DejaVu Sans",sans-serif;letter-spacing:.04em}
+.doc{font-size:22px;line-height:1.6}
+.doc h2{font-size:34px;line-height:1.25;margin:0 0 12px;font-weight:700}
+.doc h3{font-size:25px;margin:30px 0 8px;font-weight:700;color:#f4efe4}
+.doc p{margin:8px 0}
+.doc ol,.doc ul{padding-left:32px;margin:8px 0}
+.doc li{margin:6px 0}
+.doc code{font-family:"DejaVu Sans Mono",ui-monospace,monospace;font-size:.84em;background:#25292f;padding:2px 6px;border-radius:4px}
+.doc pre{background:#0f1114;border:1px solid var(--line);border-radius:6px;padding:16px 18px;font-size:18px;line-height:1.5;overflow:auto}
+.doc pre code{background:none;padding:0;font-size:inherit}
+.doc table{border-collapse:collapse;font-size:20px;font-family:"Noto Sans","DejaVu Sans",sans-serif;margin:8px 0;width:100%}
+.doc th,.doc td{padding:8px 14px;border-bottom:1px solid var(--line);text-align:left}
+.doc th{color:var(--muted);font-weight:600;font-size:17px;letter-spacing:.04em}
+.pos{position:absolute;right:28px;bottom:20px;font-size:16px;color:var(--muted);background:var(--bg2);padding:6px 12px;border-radius:14px;z-index:3}
+.app[data-view=leer] .pos,.app[data-view=laden] .pos,.app[data-view=hilfe] .pos{display:none}
+
+/* Schritte: Checkliste, aktueller Schritt aufgeklappt */
+.steps{list-style:none;padding:0;margin:20px 0 0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:52px 1fr;gap:16px;padding:14px 16px;border-radius:8px;cursor:pointer;margin:4px 0}
+.steps .n{width:44px;height:44px;border-radius:50%;border:2px solid #555b65;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans","DejaVu Sans",sans-serif;font-weight:700;font-size:21px;color:var(--muted)}
+.steps .t{font-size:24px;font-weight:600;padding-top:4px}
+.steps .d{display:none;margin-top:8px;font-size:21px}
+.steps li.done .n{background:#2a3a30;border-color:var(--green);color:var(--green)}
+.steps li.done .n span{display:none}
+.steps li.done .n::before{content:"✓"}
+.steps li.done .t{color:var(--muted);text-decoration:line-through;text-decoration-color:#6a6f78;text-decoration-thickness:2px}
+.steps li.cur{background:#212a3a;box-shadow:inset 4px 0 0 var(--blue)}
+.steps li.cur .n{background:var(--blue);border-color:var(--blue);color:#0d1422}
+.steps li.cur .d{display:block}
+.steps li:focus-visible{outline:3px solid var(--amber)}
+.steps .now{display:none;font-size:15px;color:var(--blue);margin-left:10px;font-weight:600;letter-spacing:.06em}
+.steps li.cur .now{display:inline}
+
+/* Hilfe */
+.help{display:grid;grid-template-columns:1fr 1fr;gap:6px 40px;margin-top:16px}
+.help h3{grid-column:1/-1;margin:22px 0 2px!important;font-size:20px!important;color:var(--muted)!important;font-family:"Noto Sans","DejaVu Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.help div{font-size:21px;padding:6px 0;border-bottom:1px solid #2a2e35}
+.help div b{color:var(--blue);font-weight:600}
+
+/* Leer / Laden */
+.v-leer,.v-laden{text-align:center;padding-top:150px}
+.big{font-size:52px;font-weight:600;margin:0}
+.sub{font-size:24px;color:var(--muted);margin:16px 0}
+.clock{font-size:22px;color:var(--muted);margin-top:60px}
+.lines{max-width:560px;margin:40px auto 0}
+.lines i{display:block;height:16px;border-radius:8px;background:#262a31;margin:14px 0;animation:breathe 2.4s ease-in-out infinite}
+.app[data-reduce=true] .lines i{animation:none}
+@keyframes breathe{50%{background:#30353d}}
+.app[data-offline=true]:not([data-act=mute]) .v-leer .big::after{content:" – offline";color:var(--amber)}
+
+/* Verlauf: eigenes Fenster rechts */
+.win{display:none;position:absolute;right:30px;top:110px;bottom:30px;width:540px;z-index:8;background:#1f2228;border:1px solid #474c56;border-radius:6px;box-shadow:0 24px 70px rgba(0,0,0,.75);flex-direction:column}
+.app[data-verlauf=true] .win{display:flex}
+.wtag{position:absolute;top:-24px;left:0;font-size:13px;color:#aaa69d}
+.whead{display:flex;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);gap:10px}
+.whead b{font-size:24px}
+.whead span{color:var(--muted);font-size:17px}
+.x{margin-left:auto;background:none;border:1px solid #555b65;color:var(--text);border-radius:4px;font-size:20px;width:36px;height:36px;cursor:pointer}
+.x:focus-visible{outline:3px solid var(--amber)}
+.wbody{overflow:auto;padding:16px 22px;font-size:19px;line-height:1.5}
+.wbody:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+.wsum{font-size:20px;background:#262b33;border-radius:6px;padding:12px 16px;margin-bottom:12px}
+.day{font-size:15px;color:var(--muted);letter-spacing:.06em;margin:16px 0 4px;text-transform:uppercase}
+.e{padding:10px 0;border-bottom:1px solid #2c3037}
+.e .tm{color:var(--muted);font-size:15px}
+.e .u{font-weight:600}
+.e .j{color:#d9d5cc}
+.e .j::before{content:"Jarvis: ";color:var(--blue);font-weight:600}
+.e .u::before{content:"Du: ";color:var(--muted);font-weight:400}
+.whint{border-top:1px solid var(--line);padding:10px 20px;font-size:15px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="ctl" role="region" aria-label="Mockup-Steuerung">
+  <h1>Variante B – „Leseraum“ <small>(Mockup, Fenster 1280×800)</small><a href="../index.html">← Übersicht</a></h1>
+  <div class="ctl-row"><b>Szenen:</b>
+    <button data-preset="normal">Normal</button><button data-preset="leer">Leer</button><button data-preset="arbeiten">Arbeiten (Laden)</button>
+    <button data-preset="sprechen">Sprechen</button><button data-preset="mute">Mute</button><button data-preset="schritte">Schrittansicht</button>
+    <button data-preset="gespraech">Gespräch</button><button data-preset="verlauf">Verlauf</button><button data-preset="hilfe">Hilfe</button>
+    <button data-preset="debug">Debug</button><button data-preset="offline">Offline (Fehler)</button>
+    <button data-preset="warn">Guthaben-Warnung</button><button data-preset="stop">Guthaben-Stopp (keine Berechtigung)</button>
+  </div>
+  <div class="ctl-row"><b>Feinsteuerung:</b>
+    <label>Ansicht <select id="c-view"><option value="leer">Leer</option><option value="laden">Laden</option><option value="lang">Langfassung</option><option value="schritte">Schritte</option><option value="gespraech">Gespräch</option><option value="hilfe">Hilfe</option></select></label>
+    <label>Zustand <select id="c-act"><option value="hoert">hört zu</option><option value="arbeitet">arbeitet</option><option value="spricht">spricht</option><option value="mute">Mute</option></select></label>
+    <label>Guthaben <select id="c-budget"><option value="ok">normal (18 %)</option><option value="warn">Warnung (83 %)</option><option value="stop">aufgebraucht</option></select></label>
+    <label><input type="checkbox" id="c-debug">Debug</label><label><input type="checkbox" id="c-offline">Offline</label><label><input type="checkbox" id="c-verlauf">Verlaufsfenster</label>
+    <label><input type="checkbox" id="c-reduce">Bewegung reduzieren</label>
+    <span>Schritt: <button id="c-prev" aria-label="Schritt zurück">◀</button> <button id="c-next" aria-label="Schritt weiter">▶</button></span>
+  </div>
+</div>
+
+<div class="holder" id="holder"><div class="stage" id="stage">
+<div class="app" id="app" role="application" aria-label="Jarvis-Anzeige">
+  <div class="pulse" aria-hidden="true"></div>
+  <header class="status" role="status" aria-live="polite">
+    <div class="st-state"><span class="dot" aria-hidden="true"></span><span data-bind="act">Hört zu</span></div>
+    <div class="st-net">offline</div>
+    <div class="st-item st-mode">Modus<b data-bind="mode">kurz</b></div>
+    <div class="st-item">Heute<b data-bind="heute">0,42 $</b></div>
+    <div class="st-item">Monat<b data-bind="monat">18,40 $</b></div>
+    <div class="st-item st-rest">Rest von 100 $<b data-bind="rest">81,60 $</b><div class="bar" aria-hidden="true"><i id="bar"></i></div></div>
+  </header>
+
+  <div class="notes" aria-live="polite">
+    <div class="note n-dbg"><span class="k">ERKANNT</span><span class="mono" data-bind="dbg"></span><span class="k" style="margin-left:auto">lokal · 1,2 s · 14:31:52</span></div>
+    <div class="note n-off" role="alert"><b>Offline:</b> Das Sprachmodell ist nicht erreichbar. Befehle funktionieren weiter; neuer Versuch in 30 s.</div>
+    <div class="note n-warn" role="alert"><b>80 % des Monatsguthabens verbraucht.</b> Noch 16,90 $ bis zum 1. Januar – diese Warnung kommt einmal im Monat.</div>
+    <div class="note n-stop" role="alert"><b>Guthaben aufgebraucht.</b> Fragen an das Modell wieder ab 1. Januar. Befehle und Verlauf gehen weiter.</div>
+  </div>
+
+  <main class="read" tabindex="0" aria-label="Inhalt">
+    <div class="col">
+      <section class="view v-leer">
+        <p class="big serif" data-bind="leerbig">Ich höre zu.</p>
+        <p class="sub" data-bind="leersub">Frag einfach – oder sag „Hilfe“.</p>
+        <p class="clock">Mittwoch, 16. Dezember 2026 · 14:31</p>
+      </section>
+      <section class="view v-laden">
+        <p class="big serif" style="font-size:40px">Einen Moment …</p>
+        <p class="sub">Ich schreibe die Anleitung zum Cronjob-Backup.</p>
+        <div class="lines" aria-hidden="true"><i style="width:80%"></i><i></i><i style="width:65%"></i><i style="width:90%"></i></div>
+      </section>
+
+      <section class="view v-lang">
+        <p class="ask">Du, 14:31: „Wie richte ich ein tägliches Backup per Cronjob ein?“</p>
+        <p class="said serif"><small>GESAGT</small>Am einfachsten mit einem Cronjob um 2:30 Uhr. Die Anleitung steht auf dem Bildschirm.</p>
+        <article class="doc serif">
+          <h2>Tägliches Backup per Cronjob</h2>
+          <p>Ein Eintrag in deiner Crontab startet das Backup-Skript jede Nacht um 2:30 Uhr. Die Ausgabe landet in einer Logdatei.</p>
+          <h3>So gehst du vor</h3>
+          <ol><li>Crontab öffnen: <code>crontab -e</code></li><li>Die Zeile unten ans Ende einfügen und speichern.</li><li>Prüfen mit <code>crontab -l</code></li></ol>
+          <h3>Die fünf Zeitfelder</h3>
+          <table><thead><tr><th>Feld</th><th>Wert</th><th>Bedeutung</th></tr></thead>
+          <tbody><tr><td>Minute</td><td>30</td><td>zur halben Stunde</td></tr><tr><td>Stunde</td><td>2</td><td>um 2 Uhr nachts</td></tr><tr><td>Tag im Monat</td><td>*</td><td>jeden Tag</td></tr><tr><td>Monat</td><td>*</td><td>jeden Monat</td></tr><tr><td>Wochentag</td><td>*</td><td>jeder Wochentag</td></tr></tbody></table>
+          <h3>Eintrag</h3>
+          <pre><code>30 2 * * * /home/stefan/bin/backup.sh &gt;&gt; /home/stefan/logs/backup.log 2&gt;&amp;1</code></pre>
+          <h3>Hinweise</h3>
+          <ul><li>Pfade immer absolut angeben – Cron kennt deinen PATH nicht.</li><li>Das Log zeigt dir morgens, ob das Backup lief.</li></ul>
+        </article>
+      </section>
+
+      <section class="view v-schritte">
+        <p class="ask">Du, 10:47: „Erklär mir Schritt für Schritt, wie ich einen SSH-Schlüssel anlege.“</p>
+        <article class="doc serif">
+          <h2>SSH-Schlüssel anlegen</h2>
+          <ol class="steps">
+            <li data-step="1" tabindex="0"><span class="n"><span>1</span></span><div><div class="t">Terminal öffnen<span class="now">JETZT</span></div><div class="d">Mit <code>Strg + Alt + T</code>.</div></div></li>
+            <li data-step="2" tabindex="0"><span class="n"><span>2</span></span><div><div class="t">Schlüssel erzeugen<span class="now">JETZT</span></div><div class="d">Gib <code>ssh-keygen -t ed25519 -C "stefan@laptop"</code> ein und drück Enter.</div></div></li>
+            <li data-step="3" tabindex="0"><span class="n"><span>3</span></span><div><div class="t">Speicherort und Passphrase<span class="now">JETZT</span></div><div class="d">Mit Enter den Standardpfad <code>~/.ssh/id_ed25519</code> übernehmen. Dann eine Passphrase eingeben und wiederholen.</div></div></li>
+            <li data-step="4" tabindex="0"><span class="n"><span>4</span></span><div><div class="t">Schlüssel dem Agenten geben<span class="now">JETZT</span></div><div class="d"><code>ssh-add ~/.ssh/id_ed25519</code></div></div></li>
+            <li data-step="5" tabindex="0"><span class="n"><span>5</span></span><div><div class="t">Öffentlichen Schlüssel hinterlegen<span class="now">JETZT</span></div><div class="d"><code>cat ~/.ssh/id_ed25519.pub</code> kopieren und in GitLab unter Einstellungen → SSH-Schlüssel einfügen.</div></div></li>
+          </ol>
+        </article>
+      </section>
+
+      <section class="view v-gespraech">
+        <p class="ask">Du, 13:20: „Lass uns über ein Plugin-System für Jarvis reden.“</p>
+        <article class="doc serif">
+          <h2>Plugin-System für Jarvis</h2>
+          <p style="color:var(--muted)">Stichpunkte, die während des Gesprächs mitlaufen.</p>
+          <ul><li>Module melden ihre Befehle selbst an (BEF-05).</li><li>Jedes Modul läuft in einem eigenen Prozess – ein Absturz trifft nur das Modul.</li><li>Rechte je Modul statt global.</li></ul>
+          <h3>Offen</h3>
+          <ul><li>Wie erfährt die Anzeige von neuen Ansichtstypen?</li><li>Nächster Schritt: ADR-Entwurf „Modulschnittstelle“.</li></ul>
+        </article>
+      </section>
+
+      <section class="view v-hilfe">
+        <article class="doc">
+          <h2 class="serif">Was du sagen kannst</h2>
+          <div class="help">
+            <h3>Steuerung</h3>
+            <div><b>Mute</b> – ich höre nur noch auf „Jarvis weiter“</div><div><b>Jarvis weiter</b> – Dialog fortsetzen</div>
+            <div><b>Stopp</b> – Ausgabe und Anfrage abbrechen</div><div><b>Wiederholen</b> – letzte Antwort nochmal</div>
+            <div><b>Lauter</b> · <b>Leiser</b></div><div><b>Zurück</b> · <b>Anzeige schließen</b></div>
+            <h3>Antwortmodus</h3>
+            <div><b>Kürzer</b> · <b>Ausführlicher</b></div><div><b>Schritt für Schritt</b></div>
+            <h3>In der Schrittansicht</h3>
+            <div><b>Weiter</b> · <b>Zurück</b> · <b>Nochmal</b></div><div><b>Schritt 3</b> · <b>Beenden</b></div>
+            <h3>Verlauf und Anzeige</h3>
+            <div><b>Was haben wir heute besprochen?</b></div><div><b>Debug an</b> · <b>Debug aus</b> · <b>Hilfe</b></div>
+          </div>
+          <p style="color:var(--muted);font-size:18px;margin-top:20px">Einen Befehl zum Beenden gibt es nicht – Jarvis läuft immer.</p>
+        </article>
+      </section>
+    </div>
+  </main>
+  <div class="pos" data-bind="pos">Abschnitt 1 von 4 · „weiter runter“</div>
+
+  <aside class="win" role="dialog" aria-label="Verlauf (eigenes Fenster)">
+    <span class="wtag">Fenster 2 · rahmenlos</span>
+    <div class="whead"><b>Verlauf</b><span>heute</span><button class="x" id="w-close" aria-label="Verlauf schließen">×</button></div>
+    <div class="wbody" tabindex="0">
+      <div class="wsum serif">Heute ging es um Git rebase und merge, einen SSH-Schlüssel für GitLab, das Plugin-System für Jarvis und ein Backup per Cronjob.</div>
+      <div class="day">Mittwoch, 16. Dezember</div>
+      <div class="e"><div class="tm">09:12</div><div class="u">Was ist der Unterschied zwischen git rebase und git merge?</div><div class="j">Merge führt Zweige mit einem eigenen Commit zusammen, Rebase setzt deine Commits neu oben auf.</div></div>
+      <div class="e"><div class="tm">09:14</div><div class="u">Und was ist sicherer für einen geteilten Branch?</div><div class="j">Merge. Rebase schreibt die Historie um.</div></div>
+      <div class="e"><div class="tm">10:47</div><div class="u">Erklär mir Schritt für Schritt, wie ich einen SSH-Schlüssel anlege.</div><div class="j">Ich erkläre es Schritt für Schritt. Das sind fünf Schritte.</div></div>
+      <div class="e"><div class="tm">10:52</div><div class="u">Was heißt ed25519?</div><div class="j">Ein modernes, sicheres Schlüsselverfahren. Wir sind noch bei Schritt zwei.</div></div>
+      <div class="e"><div class="tm">11:05 – 11:40</div><div class="j">Mute.</div></div>
+      <div class="e"><div class="tm">13:20</div><div class="u">Lass uns über ein Plugin-System für Jarvis reden.</div><div class="j">Gern. Ich fange damit an, wie Module ihre Befehle anmelden.</div></div>
+      <div class="e"><div class="tm">13:41</div><div class="u">Fass das bitte zusammen.</div><div class="j">Eigene Prozesse, Rechte je Modul, Befehle melden sich selbst an.</div></div>
+      <div class="e"><div class="tm">14:31</div><div class="u">Wie richte ich ein tägliches Backup per Cronjob ein?</div><div class="j">Am einfachsten mit einem Cronjob um 2:30 Uhr.</div></div>
+    </div>
+    <div class="whint">„Weiter runter“ · „weiter hoch“ · Mausrad · „Anzeige schließen“</div>
+  </aside>
+</div>
+</div></div>
+
+<script>
+const app=document.getElementById('app');
+const D={
+  budget:{ok:{heute:'0,42 $',monat:'18,40 $',rest:'81,60 $',pct:18},warn:{heute:'2,15 $',monat:'83,10 $',rest:'16,90 $',pct:83},stop:{heute:'1,02 $',monat:'100,00 $',rest:'0,00 $',pct:100}},
+  dbg:{lang:'wie richte ich ein tägliches backup per cronjob ein',laden:'wie richte ich ein tägliches backup per cronjob ein',schritte:'weiter',hilfe:'hilfe',gespraech:'lass uns über ein plugin system für jarvis reden',leer:'jarvis weiter'},
+  topic:{lang:'Cronjob-Backup',laden:'Cronjob-Backup',schritte:'SSH-Anleitung',gespraech:'Plugin-System',hilfe:'Befehlsliste'},
+  pos:{lang:'Abschnitt 2 von 5 · „weiter runter“',schritte:'Schritt 3 von 5',gespraech:'Stichpunkte laufen mit'}
+};
+const DEF={view:'lang',act:'hoert',debug:false,offline:false,budget:'ok',verlauf:false,step:3};
+let S=Object.assign({},DEF,{reduce:matchMedia('(prefers-reduced-motion: reduce)').matches});
+let preset='normal';
+const PRESETS={normal:{},leer:{view:'leer'},arbeiten:{view:'laden',act:'arbeitet'},sprechen:{act:'spricht'},mute:{act:'mute'},
+  schritte:{view:'schritte'},gespraech:{view:'gespraech',act:'spricht'},verlauf:{verlauf:true},hilfe:{view:'hilfe'},debug:{debug:true},
+  offline:{view:'leer',offline:true},warn:{budget:'warn'},stop:{budget:'stop',view:'leer'}};
+function actText(){
+  if(S.act==='mute')return 'Mute – sag „Jarvis weiter“';
+  if(S.act==='arbeitet')return 'Arbeitet: '+(D.topic[S.view]||'Antwort');
+  if(S.act==='spricht')return 'Spricht';
+  return (S.offline||S.budget==='stop')?'Hört zu – nur Befehle':'Hört zu';
+}
+function modeText(){return S.view==='schritte'?'Schritt '+S.step+' von 5':S.view==='gespraech'?'Gespräch':'kurz';}
+function bind(k,v){document.querySelectorAll('[data-bind='+k+']').forEach(e=>e.textContent=v);}
+function render(){
+  for(const k of ['view','act','debug','offline','budget','verlauf','reduce'])app.dataset[k]=S[k];
+  const b=D.budget[S.budget];
+  bind('act',actText());bind('mode',modeText());bind('heute',b.heute);bind('monat',b.monat);bind('rest',b.rest);
+  document.getElementById('bar').style.width=b.pct+'%';
+  bind('dbg','„'+(D.dbg[S.view]||'')+'“');
+  bind('pos',S.view==='schritte'?'Schritt '+S.step+' von 5 · „weiter“':(D.pos[S.view]||''));
+  bind('leerbig',S.act==='mute'?'Mute.':S.budget==='stop'?'Guthaben aufgebraucht.':'Ich höre zu.');
+  bind('leersub',S.act==='mute'?'Mute: Ich reagiere nur auf „Jarvis weiter“.':S.offline?'Das Sprachmodell ist nicht erreichbar. Befehle gehen weiter.':S.budget==='stop'?'Fragen wieder ab 1. Januar. Befehle gehen weiter.':'Frag einfach – oder sag „Hilfe“.');
+  document.querySelectorAll('[data-step]').forEach(li=>{const n=+li.dataset.step;li.classList.toggle('done',n<S.step);li.classList.toggle('cur',n===S.step);
+    if(n===S.step)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});
+  document.getElementById('c-view').value=S.view;document.getElementById('c-act').value=S.act;document.getElementById('c-budget').value=S.budget;
+  for(const k of ['debug','offline','verlauf','reduce'])document.getElementById('c-'+k).checked=S[k];
+  document.querySelectorAll('[data-preset]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.preset===preset));
+}
+document.querySelectorAll('[data-preset]').forEach(x=>x.onclick=()=>{preset=x.dataset.preset;S=Object.assign({},DEF,{reduce:S.reduce},PRESETS[preset]);render();});
+['view','act','budget'].forEach(k=>document.getElementById('c-'+k).onchange=e=>{S[k]=e.target.value;preset='';render();});
+['debug','offline','verlauf','reduce'].forEach(k=>document.getElementById('c-'+k).onchange=e=>{S[k]=e.target.checked;preset='';render();});
+document.getElementById('c-prev').onclick=()=>{S.step=Math.max(1,S.step-1);render();};
+document.getElementById('c-next').onclick=()=>{S.step=Math.min(5,S.step+1);render();};
+document.getElementById('w-close').onclick=()=>{S.verlauf=false;preset='';render();};
+document.querySelectorAll('[data-step]').forEach(li=>{li.onclick=()=>{S.step=+li.dataset.step;render();};li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();li.click();}};});
+// Lautstärke-Simulation: höchstens ein Wechsel je 450 ms (< 3/s, WCAG 2.3.1), weicher Übergang, geringe Helligkeitsdifferenz
+let amp=.5;setInterval(()=>{if(S.act!=='spricht'||S.reduce)return;amp=.55*amp+.45*Math.random();app.style.setProperty('--amp',amp.toFixed(2));},450);
+function fit(){const s=Math.min(1,(innerWidth-24)/1280);document.getElementById('stage').style.transform='scale('+s+')';
+  const h=document.getElementById('holder');h.style.width=1280*s+'px';h.style.height=800*s+'px';}
+// Szene per Adresse wählbar, z. B. index.html#schritte
+const h0=decodeURIComponent(location.hash.slice(1));if(PRESETS[h0]){preset=h0;Object.assign(S,PRESETS[h0]);}
+addEventListener('resize',fit);fit();render();
+</script>
+</body>
+</html>

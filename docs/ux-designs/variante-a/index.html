@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis – Variante A „Reaktor-HUD“</title>
+<style>
+/* ===== Mockup-Steuerung (gehört nicht zur App) ===== */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:#2b2f36;color:#111}
+.ctl{background:#eceef2;border-bottom:1px solid #c5cad3;padding:10px 16px;font-size:14px}
+.ctl h1{font-size:16px;margin:0 0 6px}
+.ctl h1 a{font-weight:400;margin-left:12px;color:#0b4fb3}
+.ctl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.ctl-row>b{min-width:110px}
+.ctl button{font:inherit;padding:4px 10px;border:1px solid #9aa3b0;background:#fff;border-radius:4px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#0b4fb3;color:#fff;border-color:#0b4fb3}
+.ctl button:focus-visible,.ctl select:focus-visible,.ctl input:focus-visible{outline:3px solid #f0a000;outline-offset:1px}
+.ctl label{display:inline-flex;gap:4px;align-items:center;margin-right:8px}
+.ctl select{font:inherit;padding:3px}
+.ctl small{color:#444}
+.holder{margin:16px auto;position:relative}
+.stage{width:1280px;height:800px;transform-origin:0 0;position:absolute;left:0;top:0}
+
+/* ===== App: Variante A – Reaktor-HUD ===== */
+.app{--bg:#050b14;--panel:rgba(10,28,46,.78);--line:#1f5574;--cyan:#4fd8ff;--text:#e3f7ff;--muted:#93b8cc;--amber:#ffb547;--red:#ff7070;--green:#5ef0a6;--amp:0;
+  width:1280px;height:800px;position:relative;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:"DejaVu Sans","Noto Sans",system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.app .grid{position:absolute;inset:0;background:
+  repeating-linear-gradient(0deg,rgba(79,216,255,.05) 0 1px,transparent 1px 40px),
+  repeating-linear-gradient(90deg,rgba(79,216,255,.05) 0 1px,transparent 1px 40px);pointer-events:none}
+.app .pulse{position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 70% 80% at 22% 55%,rgba(30,110,255,.55),rgba(30,110,255,.12) 55%,transparent 80%);
+  transition:opacity .45s ease-in-out}
+.app[data-act=spricht] .pulse{opacity:calc(.25 + var(--amp)*.6)}
+.app[data-reduce=true][data-act=spricht] .pulse{opacity:.45;transition:none}
+.mono{font-family:"DejaVu Sans Mono","Noto Sans Mono",ui-monospace,monospace}
+
+/* Statusleiste */
+.status{position:absolute;left:0;right:0;top:0;height:96px;display:flex;align-items:stretch;gap:14px;padding:12px 18px;
+  background:linear-gradient(180deg,rgba(8,26,44,.96),rgba(8,26,44,.85));border-bottom:2px solid var(--line);z-index:5}
+.seg{position:relative;border:1px solid var(--line);padding:6px 16px;display:flex;flex-direction:column;justify-content:center;background:rgba(5,16,28,.6)}
+.seg::before,.seg::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--cyan)}
+.seg::before{left:-2px;top:-2px;border-right:0;border-bottom:0}
+.seg::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+.seg{flex:none}
+.seg .lbl{white-space:nowrap;font-size:14px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.seg .val{font-size:30px;font-weight:700;line-height:1.15;white-space:nowrap}
+.seg.state>div{min-width:0}
+.seg.state .val{overflow:hidden;text-overflow:ellipsis}
+.seg.state{min-width:0;flex:1 1 auto;flex-direction:row;align-items:center;gap:14px;justify-content:flex-start}
+.dot{width:22px;height:22px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan);flex:none}
+.app[data-act=arbeitet] .dot{background:var(--amber);box-shadow:0 0 14px var(--amber)}
+.app[data-act=spricht] .dot{background:#5aa0ff;box-shadow:0 0 18px #5aa0ff}
+.app[data-act=mute] .dot{background:transparent;border:3px solid var(--red);box-shadow:none;position:relative}
+.app[data-act=mute] .dot::after{content:"";position:absolute;left:-4px;right:-4px;top:7px;height:3px;background:var(--red);transform:rotate(-45deg)}
+.app[data-act=mute] .seg.state{border-color:var(--red)}
+.app[data-act=mute] .seg.state .val{color:#ffd0d0}
+.seg.mode .val{color:var(--cyan)}
+.seg.money{min-width:150px}
+.seg.rest{min-width:200px;flex-direction:row;align-items:center;gap:12px}
+.gauge{width:64px;height:64px;flex:none}
+.gauge .bg{stroke:#17384d}
+.gauge .fg{stroke:var(--cyan);transition:stroke-dashoffset .4s}
+.app[data-budget=warn] .gauge .fg{stroke:var(--amber)}
+.app[data-budget=stop] .gauge .fg{stroke:var(--red)}
+.app[data-budget=warn] .seg.rest{border-color:var(--amber)}
+.app[data-budget=warn] .seg.rest .val{color:var(--amber)}
+.app[data-budget=stop] .seg.rest{border-color:var(--red)}
+.app[data-budget=stop] .seg.rest .val{color:var(--red)}
+.seg.net{display:none}
+.app[data-offline=true] .seg.net{display:flex;border-color:var(--amber)}
+.app[data-offline=true] .seg.net .val{color:var(--amber);font-size:24px}
+
+/* Debug-Zeile */
+.debug{display:none;position:absolute;left:18px;right:18px;top:104px;height:44px;z-index:4;border:1px dashed #3c6f8c;background:rgba(5,16,28,.9);
+  padding:8px 14px;font-size:18px;color:#c9ecff;align-items:center;gap:12px}
+.app[data-debug=true] .debug{display:flex}
+.debug .tag{color:var(--amber);letter-spacing:.1em;font-size:14px}
+.debug .meta{margin-left:auto;color:var(--muted);font-size:15px}
+
+/* Layout Hauptfläche */
+.main{position:absolute;left:0;right:0;top:96px;bottom:0;display:grid;grid-template-columns:330px 1fr;gap:0}
+.app[data-debug=true] .main{top:152px}
+.kern{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
+.ring{width:230px;height:230px;position:relative}
+.ring svg{width:100%;height:100%;overflow:visible}
+.ring .r-out{fill:none;stroke:var(--cyan);stroke-width:2;stroke-dasharray:3 9;opacity:.8;transform-origin:120px 120px;animation:rot 24s linear infinite}
+.ring .r-arc{fill:none;stroke:var(--cyan);stroke-width:6;stroke-dasharray:120 260;stroke-linecap:round;transform-origin:120px 120px;animation:rot 9s linear infinite reverse}
+.ring .r-mid{fill:none;stroke:#2a6f93;stroke-width:2}
+.ring .r-core{fill:url(#coreG);transform-origin:120px 120px;transition:transform .45s ease-in-out}
+.ring .r-slash{stroke:var(--red);stroke-width:8;stroke-linecap:round;display:none}
+.app[data-act=arbeitet] .ring .r-arc{stroke:var(--amber);animation-duration:1.6s}
+.app[data-act=spricht] .ring .r-core{transform:scale(calc(.92 + var(--amp)*.22))}
+.app[data-act=mute] .ring .r-out,.app[data-act=mute] .ring .r-arc{stroke:#5c6b75;animation:none}
+.app[data-act=mute] .ring .r-core{fill:#2b333a}
+.app[data-act=mute] .ring .r-slash{display:block}
+.app[data-offline=true] .ring .r-arc{stroke:var(--amber);stroke-dasharray:20 30}
+.app[data-reduce=true] .ring *{animation:none!important;transition:none!important}
+@keyframes rot{to{transform:rotate(360deg)}}
+.kern .klabel{font-size:26px;font-weight:700;text-align:center}
+.kern .ksub{font-size:18px;color:var(--muted);text-align:center;max-width:280px;line-height:1.4}
+.kern .ctx{border-top:1px solid var(--line);padding-top:12px;width:260px;font-size:16px;color:var(--muted)}
+.kern .ctx b{display:block;color:var(--text);font-size:19px;margin-top:2px}
+
+/* Leer / Laden: Kern zentral */
+.app[data-view=leer] .main,.app[data-view=laden] .main{grid-template-columns:1fr}
+.app[data-view=leer] .panel,.app[data-view=laden] .panel{display:none}
+.app[data-view=leer] .ring,.app[data-view=laden] .ring{width:330px;height:330px}
+.app[data-view=leer] .kern .klabel,.app[data-view=laden] .kern .klabel{font-size:40px}
+.app[data-view=leer] .kern .ksub,.app[data-view=laden] .kern .ksub{font-size:22px;max-width:640px}
+.app[data-view=leer] .ctx,.app[data-view=laden] .ctx{display:none}
+
+/* Panel */
+.panel{position:relative;margin:22px 22px 22px 0;border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.panel::before,.panel::after{content:"";position:absolute;width:26px;height:26px;border:3px solid var(--cyan)}
+.panel::before{left:-3px;top:-3px;border-right:0;border-bottom:0}
+.panel::after{right:-3px;bottom:-3px;border-left:0;border-top:0}
+.phead{display:flex;align-items:center;gap:14px;padding:10px 22px;border-bottom:1px solid var(--line);font-size:15px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.phead .q{display:none;text-transform:none;letter-spacing:0;color:var(--text);font-size:18px}
+.phead .t{margin-left:auto}
+.app[data-debug=true] .phead .q{display:inline} /* Wortlaut nur im Debugmodus (SPR-03) */
+.pbody{overflow:auto;padding:18px 30px 26px;font-size:21px;line-height:1.5;min-height:0;scrollbar-color:#2a6f93 transparent}
+.pbody:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+.view{display:none}
+.app[data-view=lang] .v-lang,.app[data-view=schritte] .v-schritte,.app[data-view=hilfe] .v-hilfe,.app[data-view=gespraech] .v-gespraech{display:block}
+.pbody h2{font-size:30px;margin:4px 0 10px;color:#fff}
+.pbody h3{font-size:22px;margin:22px 0 8px;color:var(--cyan);letter-spacing:.04em}
+.pbody .lead{color:#cfe9f7;border-left:4px solid var(--cyan);padding-left:14px;margin:0 0 6px}
+.pbody ol,.pbody ul{margin:6px 0;padding-left:30px}
+.pbody li{margin:4px 0}
+.pbody code{font-family:"DejaVu Sans Mono",ui-monospace,monospace;font-size:.88em;background:#0b2436;border:1px solid #1f4a63;padding:1px 6px;border-radius:3px}
+.pbody pre{background:#020810;border:1px solid #1f4a63;border-left:4px solid var(--cyan);padding:14px 16px;font-size:19px;overflow:auto;margin:8px 0}
+.pbody pre code{background:none;border:0;padding:0}
+.pbody table{border-collapse:collapse;font-size:19px;margin:6px 0}
+.pbody th,.pbody td{border:1px solid #1f4a63;padding:6px 16px;text-align:left}
+.pbody th{background:#0b2436;color:var(--cyan);font-weight:600}
+
+/* Schritte */
+.steps{list-style:none;padding:0;margin:8px 0 0;position:relative}
+.steps::before{content:"";position:absolute;left:27px;top:20px;bottom:20px;width:2px;background:var(--line)}
+.steps li{position:relative;display:grid;grid-template-columns:56px 1fr;gap:16px;padding:10px 12px 10px 0;margin:6px 0;cursor:pointer;border:1px solid transparent}
+.steps .n{width:56px;height:56px;border-radius:50%;border:2px solid #2a6f93;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;position:relative;z-index:1}
+.steps .st{font-size:22px;font-weight:700}
+.steps .sd{font-size:19px;color:var(--muted);margin-top:4px}
+.steps li.done .n{background:#0c3a2a;border-color:var(--green);color:var(--green)}
+.steps li.done .n::after{content:"✓";position:absolute;right:-6px;bottom:-6px;font-size:18px;background:var(--green);color:#03140c;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center}
+.steps li.done .st{color:#b9dccb}
+.steps li.cur{border-color:var(--cyan);background:rgba(79,216,255,.08);box-shadow:0 0 22px rgba(79,216,255,.18) inset}
+.steps li.cur .n{background:var(--cyan);color:#021018;border-color:var(--cyan);box-shadow:0 0 18px var(--cyan)}
+.steps li.cur .sd{color:var(--text)}
+.steps li:focus-visible{outline:3px solid var(--amber)}
+.steps .badge{display:none;font-size:14px;letter-spacing:.1em;color:var(--cyan);margin-left:10px}
+.steps li.cur .badge{display:inline}
+
+/* Hilfe */
+.cmds{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+.cmd{border:1px solid var(--line);padding:12px 14px;background:rgba(5,16,28,.6)}
+.cmd h4{margin:0 0 8px;font-size:15px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.cmd p{margin:6px 0;font-size:19px}
+.cmd p b{color:var(--cyan)}
+
+/* Gespräch */
+.notes li{margin:10px 0}
+.notes .open{color:var(--amber)}
+
+/* Hinweise / Banner */
+.banners{position:absolute;right:22px;left:352px;top:22px;z-index:3;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.app[data-view=leer] .banners,.app[data-view=laden] .banners{left:22px}
+.banner{display:none;border:2px solid var(--amber);background:rgba(40,26,4,.94);color:#ffe6bf;padding:12px 18px;font-size:20px;gap:14px;align-items:center;pointer-events:auto}
+.banner b{color:var(--amber)}
+.banner.red{border-color:var(--red);background:rgba(44,8,8,.95);color:#ffdede}
+.banner.red b{color:var(--red)}
+.app[data-offline=true] .b-off,.app[data-budget=warn] .b-warn,.app[data-budget=stop] .b-stop{display:flex}
+.app[data-offline=true] .panel,.app[data-budget=warn] .panel,.app[data-budget=stop] .panel{margin-top:100px}
+.app[data-offline=true][data-budget=warn] .panel,.app[data-offline=true][data-budget=stop] .panel{margin-top:170px}
+.ico{font-size:26px;flex:none}
+
+/* Verlaufsfenster (eigenes rahmenloses Fenster) */
+.win{display:none;position:absolute;right:40px;top:120px;width:560px;height:640px;z-index:8;background:#06121f;border:1px solid var(--cyan);
+  box-shadow:0 0 0 1px #000,0 20px 60px rgba(0,0,0,.8),0 0 30px rgba(79,216,255,.25);flex-direction:column}
+.app[data-verlauf=true] .win{display:flex}
+.win .whead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.win .whead b{color:var(--text);font-size:20px;letter-spacing:0;text-transform:none}
+.win .x{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);font-size:20px;width:36px;height:36px;cursor:pointer}
+.win .x:focus-visible{outline:3px solid var(--amber)}
+.win .wbody{overflow:auto;padding:14px 18px;font-size:18px;line-height:1.45}
+.win .sum{border-left:4px solid var(--cyan);padding:6px 12px;background:rgba(79,216,255,.07);margin-bottom:12px}
+.win .e{border-bottom:1px solid #12324a;padding:8px 0}
+.win .e .tm{font-size:14px;color:var(--muted);letter-spacing:.08em}
+.win .e .u{color:#ffffff}
+.win .e .j{color:#bfe6f8}
+.win .e .u::before{content:"Du: ";color:var(--muted)}
+.win .e .j::before{content:"Jarvis: ";color:var(--cyan)}
+.win .hint{font-size:15px;color:var(--muted);padding:8px 16px;border-top:1px solid var(--line)}
+.wtag{position:absolute;top:-26px;left:0;font-size:13px;color:#93b8cc;letter-spacing:.08em}
+
+/* Laden: Skelett */
+.skel{display:none}
+.app[data-view=laden] .skel{display:block;width:520px}
+.skel i{display:block;height:14px;margin:10px 0;background:linear-gradient(90deg,#0f2b40,#1b4864,#0f2b40);background-size:200% 100%;animation:sh 2.4s ease-in-out infinite}
+.app[data-reduce=true] .skel i{animation:none}
+@keyframes sh{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.app *{animation-duration:0s!important}}
+</style>
+</head>
+<body>
+<div class="ctl" role="region" aria-label="Mockup-Steuerung">
+  <h1>Variante A – „Reaktor-HUD“ <small>(Mockup, Fenster 1280×800)</small><a href="../index.html">← Übersicht</a></h1>
+  <div class="ctl-row" id="presets"><b>Szenen:</b>
+    <button data-preset="normal">Normal</button><button data-preset="leer">Leer</button><button data-preset="arbeiten">Arbeiten (Laden)</button>
+    <button data-preset="sprechen">Sprechen</button><button data-preset="mute">Mute</button><button data-preset="schritte">Schrittansicht</button>
+    <button data-preset="gespraech">Gespräch</button><button data-preset="verlauf">Verlauf</button><button data-preset="hilfe">Hilfe</button>
+    <button data-preset="debug">Debug</button><button data-preset="offline">Offline (Fehler)</button>
+    <button data-preset="warn">Guthaben-Warnung</button><button data-preset="stop">Guthaben-Stopp (keine Berechtigung)</button>
+  </div>
+  <div class="ctl-row"><b>Feinsteuerung:</b>
+    <label>Ansicht <select id="c-view"><option value="leer">Leer</option><option value="laden">Laden</option><option value="lang">Langfassung</option><option value="schritte">Schritte</option><option value="gespraech">Gespräch</option><option value="hilfe">Hilfe</option></select></label>
+    <label>Zustand <select id="c-act"><option value="hoert">hört zu</option><option value="arbeitet">arbeitet</option><option value="spricht">spricht</option><option value="mute">Mute</option></select></label>
+    <label>Guthaben <select id="c-budget"><option value="ok">normal (18 %)</option><option value="warn">Warnung (83 %)</option><option value="stop">aufgebraucht</option></select></label>
+    <label><input type="checkbox" id="c-debug">Debug</label><label><input type="checkbox" id="c-offline">Offline</label><label><input type="checkbox" id="c-verlauf">Verlaufsfenster</label>
+    <label><input type="checkbox" id="c-reduce">Bewegung reduzieren</label>
+    <span>Schritt: <button id="c-prev" aria-label="Schritt zurück">◀</button> <button id="c-next" aria-label="Schritt weiter">▶</button></span>
+  </div>
+</div>
+
+<div class="holder" id="holder"><div class="stage" id="stage">
+<div class="app" id="app" role="application" aria-label="Jarvis-Anzeige">
+  <div class="grid"></div><div class="pulse" aria-hidden="true"></div>
+
+  <header class="status" role="status" aria-live="polite">
+    <div class="seg state"><span class="dot" aria-hidden="true"></span><div><div class="lbl">Jarvis</div><div class="val" data-bind="act">hört zu</div></div></div>
+    <div class="seg mode"><div class="lbl">Modus</div><div class="val" data-bind="mode">kurz</div></div>
+    <div class="seg net"><div class="lbl">Verbindung</div><div class="val">offline</div></div>
+    <div class="seg money"><div class="lbl">Heute</div><div class="val mono" data-bind="heute">0,42 $</div></div>
+    <div class="seg money"><div class="lbl">Monat</div><div class="val mono" data-bind="monat">18,40 $</div></div>
+    <div class="seg rest">
+      <svg class="gauge" viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="26" fill="none" stroke-width="7"/><circle class="fg" id="gfg" cx="32" cy="32" r="26" fill="none" stroke-width="7" stroke-dasharray="163.4" stroke-dashoffset="134" transform="rotate(-90 32 32)"/></svg>
+      <div><div class="lbl">Rest von 100 $</div><div class="val mono" data-bind="rest">81,60 $</div></div>
+    </div>
+  </header>
+
+  <div class="debug" aria-live="polite"><span class="tag mono">ERKANNT</span><span class="mono" data-bind="dbg">„wie richte ich ein tägliches backup per cronjob ein“</span><span class="meta mono" data-bind="dbgmeta">lokal · 1,2 s · 14:31:52</span></div>
+
+  <div class="main">
+    <section class="kern" aria-label="Zustand">
+      <div class="ring">
+        <svg viewBox="0 0 240 240" aria-hidden="true">
+          <defs><radialGradient id="coreG"><stop offset="0" stop-color="#d9f6ff"/><stop offset=".35" stop-color="#4fd8ff"/><stop offset="1" stop-color="#0a3550"/></radialGradient></defs>
+          <circle class="r-out" cx="120" cy="120" r="114"/>
+          <circle class="r-mid" cx="120" cy="120" r="96"/>
+          <circle class="r-arc" cx="120" cy="120" r="84"/>
+          <circle class="r-core" cx="120" cy="120" r="58"/>
+          <line class="r-slash" x1="50" y1="190" x2="190" y2="50"/>
+        </svg>
+      </div>
+      <div class="klabel" data-bind="klabel">Ich höre zu.</div>
+      <div class="ksub" data-bind="ksub">Sag „Hilfe“, um alle Befehle zu sehen.</div>
+      <div class="skel" aria-hidden="true"><i style="width:90%"></i><i style="width:70%"></i><i style="width:80%"></i></div>
+      <div class="ctx">Thema<b data-bind="topic">Backup per Cronjob</b></div>
+    </section>
+
+    <section class="panel" aria-label="Inhalt">
+      <div class="phead"><span data-bind="ptype">Langfassung</span><span class="q" data-bind="pq">„Wie richte ich ein tägliches Backup per Cronjob ein?“</span><span class="t mono">14:31</span></div>
+      <div class="pbody" tabindex="0">
+        <div class="view v-lang">
+          <h2>Tägliches Backup per Cronjob</h2>
+          <p class="lead">Ein Eintrag in deiner Crontab startet das Backup-Skript jede Nacht um 2:30 Uhr. Die Ausgabe landet in einer Logdatei.</p>
+          <h3>So gehst du vor</h3>
+          <ol><li>Crontab öffnen: <code>crontab -e</code></li><li>Die Zeile unten ans Ende einfügen und speichern.</li><li>Prüfen mit <code>crontab -l</code></li></ol>
+          <h3>Die fünf Zeitfelder</h3>
+          <table><thead><tr><th>Feld</th><th>Wert</th><th>Bedeutung</th></tr></thead>
+          <tbody><tr><td>Minute</td><td>30</td><td>zur halben Stunde</td></tr><tr><td>Stunde</td><td>2</td><td>um 2 Uhr nachts</td></tr><tr><td>Tag im Monat</td><td>*</td><td>jeden Tag</td></tr><tr><td>Monat</td><td>*</td><td>jeden Monat</td></tr><tr><td>Wochentag</td><td>*</td><td>jeder Wochentag</td></tr></tbody></table>
+          <h3>Eintrag</h3>
+          <pre><code>30 2 * * * /home/stefan/bin/backup.sh &gt;&gt; /home/stefan/logs/backup.log 2&gt;&amp;1</code></pre>
+          <h3>Hinweise</h3>
+          <ul><li>Pfade immer absolut angeben – Cron kennt deinen PATH nicht.</li><li>Das Log zeigt dir morgens, ob das Backup lief.</li></ul>
+        </div>
+
+        <div class="view v-schritte">
+          <h2>SSH-Schlüssel anlegen</h2>
+          <ol class="steps" id="steps">
+            <li data-step="1" tabindex="0"><span class="n">1</span><div><div class="st">Terminal öffnen<span class="badge mono">AKTUELL</span></div><div class="sd">Mit <code>Strg + Alt + T</code></div></div></li>
+            <li data-step="2" tabindex="0"><span class="n">2</span><div><div class="st">Schlüssel erzeugen<span class="badge mono">AKTUELL</span></div><div class="sd"><code>ssh-keygen -t ed25519 -C "stefan@laptop"</code></div></div></li>
+            <li data-step="3" tabindex="0"><span class="n">3</span><div><div class="st">Speicherort und Passphrase<span class="badge mono">AKTUELL</span></div><div class="sd">Enter für <code>~/.ssh/id_ed25519</code>, dann eine Passphrase vergeben und wiederholen.</div></div></li>
+            <li data-step="4" tabindex="0"><span class="n">4</span><div><div class="st">Schlüssel dem Agenten geben<span class="badge mono">AKTUELL</span></div><div class="sd"><code>ssh-add ~/.ssh/id_ed25519</code></div></div></li>
+            <li data-step="5" tabindex="0"><span class="n">5</span><div><div class="st">Öffentlichen Schlüssel hinterlegen<span class="badge mono">AKTUELL</span></div><div class="sd"><code>cat ~/.ssh/id_ed25519.pub</code> kopieren und in GitLab unter Einstellungen → SSH-Schlüssel einfügen.</div></div></li>
+          </ol>
+        </div>
+
+        <div class="view v-gespraech">
+          <h2>Gespräch: Plugin-System für Jarvis</h2>
+          <p class="lead">Mitlaufende Stichpunkte – Jarvis ergänzt sie, während ihr sprecht.</p>
+          <ul class="notes">
+            <li>Module melden ihre Befehle selbst an (BEF-05).</li>
+            <li>Jedes Modul läuft in einem eigenen Prozess – Absturz trifft nur das Modul.</li>
+            <li>Rechte je Modul statt global.</li>
+            <li class="open">Offen: Wie erfährt die Anzeige von neuen Ansichtstypen?</li>
+            <li class="open">Nächster Schritt: ADR-Entwurf „Modulschnittstelle“.</li>
+          </ul>
+        </div>
+
+        <div class="view v-hilfe">
+          <h2>Befehle</h2>
+          <div class="cmds">
+            <div class="cmd"><h4>Steuerung</h4><p><b>„Mute“</b> – nur noch „Jarvis weiter“</p><p><b>„Jarvis weiter“</b> – Dialog fortsetzen</p><p><b>„Stopp“</b> – Ausgabe abbrechen</p></div>
+            <div class="cmd"><h4>Ausgabe</h4><p><b>„Wiederholen“</b></p><p><b>„Lauter“</b> · <b>„Leiser“</b></p><p><b>„Zurück“</b> · <b>„Anzeige schließen“</b></p></div>
+            <div class="cmd"><h4>Antwortmodus</h4><p><b>„Kürzer“</b></p><p><b>„Ausführlicher“</b></p><p><b>„Schritt für Schritt“</b></p></div>
+            <div class="cmd"><h4>In Schritten</h4><p><b>„Weiter“</b> · <b>„Zurück“</b></p><p><b>„Nochmal“</b> · <b>„Schritt 3“</b></p><p><b>„Beenden“</b></p></div>
+            <div class="cmd"><h4>Verlauf</h4><p><b>„Was haben wir heute besprochen?“</b></p><p><b>„Zeig den Verlauf“</b> – ich frage nach dem Zeitraum</p></div>
+            <div class="cmd"><h4>Anzeige</h4><p><b>„Debug an“</b> · <b>„Debug aus“</b></p><p><b>„Hilfe“</b> – diese Liste</p><p style="color:var(--muted)">Einen Befehl zum Beenden gibt es nicht.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="banners" aria-live="assertive">
+      <div class="banner b-off" role="alert"><span class="ico" aria-hidden="true">⚠</span><div><b>Keine Verbindung zum Sprachmodell.</b> Befehle funktionieren weiter. Neuer Versuch in 30 s.</div></div>
+      <div class="banner b-warn" role="alert"><span class="ico" aria-hidden="true">⚠</span><div><b>80 % des Monatsguthabens verbraucht.</b> Noch 16,90 $ bis zum 1. Januar. (Diese Warnung kommt einmal im Monat.)</div></div>
+      <div class="banner red b-stop" role="alert"><span class="ico" aria-hidden="true">⛔</span><div><b>Guthaben aufgebraucht.</b> Fragen an das Modell wieder ab 1. Januar. Befehle und Verlauf funktionieren weiter.</div></div>
+    </div>
+  </div>
+
+  <aside class="win" role="dialog" aria-label="Verlauf (eigenes Fenster)">
+    <span class="wtag mono">FENSTER 2 · RAHMENLOS</span>
+    <div class="whead">Verlauf <b>Heute, Mittwoch 16. Dezember</b><button class="x" id="w-close" aria-label="Verlauf schließen">×</button></div>
+    <div class="wbody" tabindex="0">
+      <div class="sum">Heute drei Themen: Git rebase und merge, SSH-Schlüssel für GitLab, Plugin-System für Jarvis, dazu Backup per Cronjob.</div>
+      <div class="e"><div class="tm mono">09:12</div><div class="u">Was ist der Unterschied zwischen git rebase und git merge?</div><div class="j">Merge führt Zweige mit einem eigenen Commit zusammen, Rebase setzt deine Commits neu oben auf. Details stehen auf dem Bildschirm.</div></div>
+      <div class="e"><div class="tm mono">09:14</div><div class="u">Und was ist sicherer für einen geteilten Branch?</div><div class="j">Merge. Rebase schreibt die Historie um – bei geteilten Branches führt das zu Konflikten bei den anderen.</div></div>
+      <div class="e"><div class="tm mono">10:47</div><div class="u">Erklär mir Schritt für Schritt, wie ich einen SSH-Schlüssel anlege.</div><div class="j">Ich erkläre es Schritt für Schritt. Das sind fünf Schritte. Erstens: Öffne ein Terminal.</div></div>
+      <div class="e"><div class="tm mono">10:52</div><div class="u">Was heißt ed25519?</div><div class="j">Das ist ein modernes, sicheres Schlüsselverfahren. Wir sind noch bei Schritt zwei.</div></div>
+      <div class="e"><div class="tm mono">11:05</div><div class="j">Mute bis 11:40.</div></div>
+      <div class="e"><div class="tm mono">13:20</div><div class="u">Lass uns über ein Plugin-System für Jarvis reden.</div><div class="j">Gern. Ich fange mit der Frage an, wie Module ihre Befehle anmelden …</div></div>
+      <div class="e"><div class="tm mono">13:41</div><div class="u">Fass das bitte zusammen.</div><div class="j">Drei Punkte: eigene Prozesse, Rechte je Modul, Befehle melden sich selbst an. Offen ist die Anzeige neuer Ansichtstypen.</div></div>
+      <div class="e"><div class="tm mono">14:31</div><div class="u">Wie richte ich ein tägliches Backup per Cronjob ein?</div><div class="j">Am einfachsten mit einem Cronjob um 2:30 Uhr. Die Anleitung steht auf dem Bildschirm.</div></div>
+    </div>
+    <div class="hint">„Weiter runter“, „weiter hoch“ oder Mausrad · „Anzeige schließen“</div>
+  </aside>
+</div>
+</div></div>
+
+<script>
+const app=document.getElementById('app');
+const D={
+  budget:{ok:{heute:'0,42 $',monat:'18,40 $',rest:'81,60 $',pct:18},warn:{heute:'2,15 $',monat:'83,10 $',rest:'16,90 $',pct:83},stop:{heute:'1,02 $',monat:'100,00 $',rest:'0,00 $',pct:100}},
+  dbg:{lang:'wie richte ich ein tägliches backup per cronjob ein',laden:'wie richte ich ein tägliches backup per cronjob ein',schritte:'weiter',hilfe:'hilfe',gespraech:'lass uns über ein plugin system für jarvis reden',leer:'jarvis weiter'},
+  topic:{lang:'Backup per Cronjob',laden:'Backup per Cronjob',schritte:'SSH-Schlüssel anlegen',gespraech:'Plugin-System',hilfe:'Befehlsliste',leer:'–'},
+  q:{lang:'„Wie richte ich ein tägliches Backup per Cronjob ein?“',schritte:'„Erklär mir Schritt für Schritt, wie ich einen SSH-Schlüssel anlege.“',gespraech:'„Lass uns über ein Plugin-System für Jarvis reden.“',hilfe:'„Hilfe“'},
+  ptype:{lang:'Langfassung',schritte:'Schrittansicht',gespraech:'Gespräch',hilfe:'Hilfe'}
+};
+const DEF={view:'lang',act:'hoert',debug:false,offline:false,budget:'ok',verlauf:false,step:3};
+let S=Object.assign({},DEF,{reduce:matchMedia('(prefers-reduced-motion: reduce)').matches});
+let preset='normal';
+const PRESETS={normal:{},leer:{view:'leer'},arbeiten:{view:'laden',act:'arbeitet'},sprechen:{act:'spricht'},mute:{act:'mute'},
+  schritte:{view:'schritte'},gespraech:{view:'gespraech',act:'spricht'},verlauf:{verlauf:true},hilfe:{view:'hilfe'},debug:{debug:true},
+  offline:{view:'leer',offline:true},warn:{budget:'warn'},stop:{budget:'stop',view:'leer'}};
+
+function actText(){
+  if(S.act==='mute')return 'Mute – sag „Jarvis weiter“';
+  if(S.act==='arbeitet')return 'arbeitet: '+(D.topic[S.view]&&D.topic[S.view]!=='–'?D.topic[S.view]:'Antwort');
+  if(S.act==='spricht')return 'spricht';
+  return (S.offline||S.budget==='stop')?'hört zu – nur Befehle':'hört zu';
+}
+function modeText(){return S.view==='schritte'?'Schritt '+S.step+' von 5':S.view==='gespraech'?'Gespräch':'kurz';}
+function kText(){
+  if(S.act==='mute')return['Mute','Ich reagiere nur auf „Jarvis weiter“.'];
+  if(S.view==='laden'||S.act==='arbeitet')return['Ich arbeite …','Antwort zu „'+((D.topic[S.view]&&D.topic[S.view]!=='–')?D.topic[S.view]:'deiner Frage')+'“ entsteht.'];
+  if(S.offline&&S.view==='leer')return['Offline','Kein Sprachmodell erreichbar. Befehle wie „Mute“, „Hilfe“ und „Verlauf“ gehen weiter.'];
+  if(S.budget==='stop'&&S.view==='leer')return['Guthaben aufgebraucht','Fragen wieder ab 1. Januar. Befehle gehen weiter.'];
+  if(S.act==='spricht')return['Ich spreche …','„Sag Stopp“ unterbricht mich.'];
+  if(S.view==='leer')return['Ich höre zu.','Mittwoch, 16. Dezember · 14:31 – sag „Hilfe“, um alle Befehle zu sehen.'];
+  return['Ich höre zu.','Sag „Stopp“, „Wiederholen“ oder stell die nächste Frage.'];
+}
+function bind(k,v){document.querySelectorAll('[data-bind='+k+']').forEach(e=>e.textContent=v);}
+function render(){
+  for(const k of ['view','act','debug','offline','budget','verlauf','reduce'])app.dataset[k]=S[k];
+  const b=D.budget[S.budget];
+  bind('act',actText());bind('mode',modeText());bind('heute',b.heute);bind('monat',b.monat);bind('rest',b.rest);
+  document.getElementById('gfg').setAttribute('stroke-dashoffset',(163.4*(1-b.pct/100)).toFixed(1));
+  bind('dbg','„'+(D.dbg[S.view]||'')+'“');bind('dbgmeta','lokal · 1,2 s · 14:31:52');
+  bind('topic',D.topic[S.view]||'–');bind('pq',D.q[S.view]||'');bind('ptype',D.ptype[S.view]||'');
+  const kt=kText();bind('klabel',kt[0]);bind('ksub',kt[1]);
+  document.querySelectorAll('[data-step]').forEach(li=>{const n=+li.dataset.step;li.classList.toggle('done',n<S.step);li.classList.toggle('cur',n===S.step);
+    if(n===S.step)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});
+  document.getElementById('c-view').value=S.view;document.getElementById('c-act').value=S.act;document.getElementById('c-budget').value=S.budget;
+  for(const k of ['debug','offline','verlauf','reduce'])document.getElementById('c-'+k).checked=S[k];
+  document.querySelectorAll('[data-preset]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.preset===preset));
+}
+document.querySelectorAll('[data-preset]').forEach(x=>x.onclick=()=>{preset=x.dataset.preset;S=Object.assign({},DEF,{reduce:S.reduce},PRESETS[preset]);render();});
+['view','act','budget'].forEach(k=>document.getElementById('c-'+k).onchange=e=>{S[k]=e.target.value;preset='';render();});
+['debug','offline','verlauf','reduce'].forEach(k=>document.getElementById('c-'+k).onchange=e=>{S[k]=e.target.checked;preset='';render();});
+document.getElementById('c-prev').onclick=()=>{S.step=Math.max(1,S.step-1);render();};
+document.getElementById('c-next').onclick=()=>{S.step=Math.min(5,S.step+1);render();};
+document.getElementById('w-close').onclick=()=>{S.verlauf=false;preset='';render();};
+document.querySelectorAll('[data-step]').forEach(li=>{li.onclick=()=>{S.step=+li.dataset.step;render();};li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();li.click();}};});
+// Lautstärke-Simulation: höchstens ein Helligkeitswechsel je 450 ms (< 3/s, WCAG 2.3.1), weiche Übergänge
+let amp=.5;setInterval(()=>{if(S.act!=='spricht'||S.reduce)return;amp=.55*amp+.45*Math.random();app.style.setProperty('--amp',amp.toFixed(2));},450);
+// Skalierung auf Fensterbreite
+function fit(){const s=Math.min(1,(innerWidth-24)/1280);const st=document.getElementById('stage');st.style.transform='scale('+s+')';
+  const h=document.getElementById('holder');h.style.width=1280*s+'px';h.style.height=800*s+'px';}
+// Szene per Adresse wählbar, z. B. index.html#schritte
+const h0=decodeURIComponent(location.hash.slice(1));if(PRESETS[h0]){preset=h0;Object.assign(S,PRESETS[h0]);}
+addEventListener('resize',fit);fit();render();
+</script>
+</body>
+</html>
