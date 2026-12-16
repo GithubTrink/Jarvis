@@ -192,7 +192,7 @@ def _meta(datei: Path, daten: dict) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("geraete").set_defaults(fn=cmd_geraete)
     s = sub.add_parser("saetze")
     s.add_argument("--mikro")
@@ -203,6 +203,12 @@ def main() -> None:
     e.add_argument("--lautsprecher")
     e.set_defaults(fn=cmd_echo)
     args = ap.parse_args()
+    if not args.cmd:  # ohne Unterbefehl: Auswahlmenü
+        print("SPIKE-003 Aufnahme\n  1  Geräte anzeigen\n  2  20 Sätze aufnehmen\n  3  Echo-Test\n  q  beenden")
+        wahl = input("Auswahl: ").strip()
+        if wahl not in ("1", "2", "3"):
+            return
+        args = ap.parse_args([{"1": "geraete", "2": "saetze", "3": "echo"}[wahl]])
     try:
         args.fn(args)
     except KeyboardInterrupt:
