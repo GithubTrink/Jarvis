@@ -10,7 +10,7 @@ release: null                  # "X.Y.Z" – Release, dem das Ticket zugeordnet 
 timebox_days: 3                # nur SPIKE
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation         # Spalten-ID (docs/05 §2 „Board-Spalten“; Stufe L: tickets/_config/board.yaml)
+status: done                   # Spalten-ID (docs/05 §2 „Board-Spalten“; Stufe L: tickets/_config/board.yaml)
 owner: R3                     # aktuell zuständige Rolle oder Person
 priority: null                 # 1 = höchste, gesetzt durch PO
 estimate: null                 # Einheit laut workflow.estimation
@@ -33,7 +33,7 @@ requirements:
 # ── Architektur ────────────────────────────────────────────────
 architecture:
   components: []
-  adr: []
+  adr: [ARCH-001]
   interfaces: []
 
 # ── Implementierung ────────────────────────────────────────────
@@ -80,6 +80,7 @@ history:
   - { ts: 2026-12-16T15:31:50Z, by: R1, event: created, to: backlog }
   - { ts: 2026-12-16T16:08:48Z, by: PO, event: status, to: ready }
   - { ts: 2026-12-16T16:15:39Z, by: R3, event: status, to: implementation }
+  - { ts: 2026-12-16T17:04:54Z, by: PO, event: status, to: done, note: "Cloud gestrichen, ARCH-001 C′ freigegeben" }
 ---
 
 ## Beschreibung
@@ -94,7 +95,7 @@ history:
 - **Abhängigkeiten / Risiken:** neue Python-Abhängigkeiten nur in einer Spike-Umgebung; Kosten des Cloud-Vergleichs ≤ 1 USD.
 
 ## Akzeptanzkriterien
-- [ ] Je Variante 20 Messungen mit Latenz, Fehlerrate, CPU- und RAM-Last dokumentiert
+- [x] Je Variante 20 Messungen mit Latenz, Fehlerrate, CPU- und RAM-Last dokumentiert
 - [x] Echo-Test mit und ohne echo-cancel dokumentiert
 - [x] Empfehlung mit Begründung als ADR-Entwurf
 - [x] Timebox 3 Tage eingehalten oder Abbruch begründet
@@ -111,3 +112,4 @@ Bestimmt die Reaktionszeit (Erfolgskriterium 7) und den Datenschutz (lokal vs. C
 - 2026-12-16 R3: Echo-Test ausgewertet (`docs/spikes/SPIKE-003-echo.md`, USB-Mikrofon CMEDIA, HDMI-Lautsprecher): ohne Echo-Unterdrückung hält die Spracherkennung die ganze Jarvis-Rede für Sprache (14,5 s) und „Stopp“ geht unter; mit WebRTC-echo-cancel sinkt der Echo-Pegel um ~22 dB (−26 → −48 dBFS), „Stopp“ wird erkannt; Rest-Fehlauslösung nur 0,7–2,1 s direkt nach dem Laden des Moduls (Einschwingen) → Modul dauerhaft laden. Satzaufnahmen fehlen noch (alle 20 übersprungen).
 - 2026-12-16 R3: Messung der Aufnahmen (`docs/spikes/SPIKE-003-messung-aufnahmen.md`), Bericht `docs/spikes/SPIKE-003-stt.md`, ADR-Entwurf `docs/adr/ARCH-001-spracherkennung.md` (Empfehlung C′: whisper-base mit Vorgabe, Unterbrechen per VAD, Vosk nur für „Jarvis weiter“ im Mute, echo-cancel dauerhaft).
 - 2026-12-16 Kritiker: zurück an Umsetzung (`docs/reviews/REVIEW-2026-12-16-spike-003.md`); einziger Blocker F-01 Cloud-Variante fehlt → Entscheidung PO. F-02–F-07 in Bericht und ADR eingearbeitet; dabei neu: Vosk erkennt „Stopp“ auf der echo-bereinigten Aufnahme nicht → Empfehlung von C auf C′ geändert.
+- 2026-12-16 PO: Cloud-Variante gestrichen (AK 1 damit für die lokalen Varianten erfüllt); ARCH-001 mit Option C′ freigegeben. Kritiker-Blocker F-01 aufgelöst. Spike abgeschlossen.

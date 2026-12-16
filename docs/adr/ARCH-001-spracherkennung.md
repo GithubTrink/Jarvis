@@ -1,6 +1,6 @@
 # ARCH-001 Spracherkennung und Echo-Unterdrückung für Stufe 1
 
-- Status: **Entwurf**
+- Status: **entschieden**
 - Datum: 2026-12-16
 - Ticket: SPIKE-003
 - Grundlage: `docs/spikes/SPIKE-003-stt.md` (mit Rohdaten), `docs/discovery/konzept.md` §4.1, §13; Anforderungen NFA-01, RB-06, SPR-*, BEF-01–04
@@ -55,7 +55,7 @@ Nicht getestet: Cloud-Dienst, Gesamtlatenz mit Sprachmodell und Piper, Wartezeit
 | 1a | Echo-Test mit ≥ 10 Läufen je Bedingung (Pausen, Lautstärkewechsel): Fehlauslösungen und Erkennung „Stopp“ | offen |
 | 2 | Vosk mit fester Grammatik für Steuerworte (weniger Fehlauslösungen bei Gesprächen) | offen |
 | 3 | Erkennung während der Äußerung (Teilergebnisse), um small doch nutzen zu können | offen, optional |
-| 4 | Cloud-Vergleich, falls der PO einen Anbieter freigibt | offen, optional |
+| 4 | Cloud-Vergleich | gestrichen (PO 2026-12-16) |
 
 ## Alternativen, nicht weiterverfolgt
 - Vosk groß (1,9 GB): Vosk klein trifft die Steuerworte bereits; für freie Sätze ist Vosk bei Fachbegriffen deutlich schwächer als Whisper.
@@ -68,4 +68,4 @@ Nicht getestet: Cloud-Dienst, Gesamtlatenz mit Sprachmodell und Piper, Wartezeit
 - Rückweg: Wechsel auf small oder Cloud nur im Adapter.
 
 ## Entscheidung
-Tech Lead: ______ · Datum: ______ · Entscheidung: A / B / C / D / weitere Prüfung
+Tech Lead: Stefan Trinkert · Datum: 2026-12-16 · Entscheidung: **C′**. Cloud-Vergleich für diesen Spike gestrichen; Cloud bleibt dokumentierter Ausweg (Option D). Offene Prüfpunkte 1–3 werden in der Umsetzung geklärt.

@@ -2,7 +2,7 @@
 
 - Ticket: `tickets/SPIKE-003.md` · Datum: 2026-12-16 · Code: `spikes/SPIKE-003/`
 - Rohdaten: [Messung Aufnahmen](SPIKE-003-messung-aufnahmen.md) (+ `.csv`), [Probelauf Piper](SPIKE-003-messung-synth.md), [Echo-Test](SPIKE-003-echo.md)
-- Ergebnis als Entscheidungsvorlage: `docs/adr/ARCH-001-spracherkennung.md`
+- Entscheidung: `docs/adr/ARCH-001-spracherkennung.md` – Option C′, freigegeben 2026-12-16
 
 ## Aufbau
 - Rechner: Intel i7-8565U (4 Kerne/8 Threads), 31 GB RAM, keine GPU; Python 3.12.
@@ -41,7 +41,7 @@ Beobachtungen:
 - **Vosk auf den Echo-Aufnahmen:** ohne echo-cancel schreibt Vosk Jarvis' eigene Rede mit; mit echo-cancel liefert es im stillen Lauf nichts (gut), erkennt das „Stopp“ aber **nicht** („ja da“). whisper-base erkennt es. Vosk ist damit für das Unterbrechen während Jarvis spricht nicht belegt (N = 1).
 
 ## Nicht gemessen
-- **Cloud-Dienst** – kein Konto/Schlüssel; Entscheidung des PO offen.
+- **Cloud-Dienst** – vom PO am 2026-12-16 gestrichen; bleibt Ausweg (ARCH-001, Option D).
 - Gesamtlatenz bis zum ersten gesprochenen Wort (Sprachmodell + Piper) – folgt mit dem Durchstich.
 - Erkennung während der Äußerung (Teilergebnisse), Vosk mit fester Grammatik für Steuerworte, Vosk groß, Nebengeräusche/weitere Sprecher.
 - Nur ein Sprecher, ein Raum, eine Sitzung; N = 20 je Variante; Echo-Test nur ein Lauf je Bedingung.
