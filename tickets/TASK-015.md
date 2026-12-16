@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4-BE
 priority: null
 estimate: null
@@ -77,6 +77,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+  - { ts: 2026-12-16T20:08:16Z, by: PO, event: status, from: backlog, to: ready }
 ---
 
 ## Beschreibung
