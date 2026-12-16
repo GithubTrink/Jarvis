@@ -95,6 +95,29 @@ def p90(werte):
     return w[max(0, math.ceil(0.9 * len(w)) - 1)]
 
 
+def inkrementell(e: "Erkenner", rede) -> tuple[str, float, float, list[float], list[str]]:
+    """Teildurchläufe je TEIL_ABSTAND_S während der Äußerung, dann Schlussdurchlauf mit stabilem Präfix.
+
+    Rückgabe: (Text, Dauer Schlussdurchlauf, Start des Schlussdurchlaufs relativ zum Sprechende,
+    Dauern der Teildurchläufe, stabiler Wortanfang). Zeitachse simuliert: ein noch laufender
+    Teildurchlauf verzögert den nächsten bzw. den Schlussdurchlauf.
+    """
+    dauer = len(rede) / RATE
+    teile, t_teile, letzter_ende, k = [], [], 0.0, 1
+    while k * TEIL_ABSTAND_S < dauer:
+        start = max(k * TEIL_ABSTAND_S, letzter_ende)
+        if start >= dauer:
+            break
+        txt, d = gemessen(lambda n=int(start * RATE): e.kurz(rede[:n]))
+        teile.append(txt)
+        t_teile.append(d)
+        letzter_ende = start + d
+        k += 1
+    stabil = gemeinsamer_anfang(teile[-2], teile[-1]) if len(teile) >= 2 else []
+    txt, t_ink = gemessen(lambda p=" ".join(stabil[:-1]): e.kurz(rede, p))
+    return txt, t_ink, max(dauer + PAUSE_ERKANNT_S, letzter_ende) - dauer, t_teile, stabil
+
+
 def main() -> None:
     from messung import lade_audio
 
@@ -112,29 +135,14 @@ def main() -> None:
         dauer = len(rede) / RATE
         ref_txt, t_ref = gemessen(lambda r=rede: e.referenz(r))
         kurz_txt, t_kurz = gemessen(lambda r=rede: e.kurz(r))
-        # Teildurchläufe während der Äußerung (Zeitachse relativ zum Sprechbeginn)
-        teile, t_teile, letzter_ende = [], [], 0.0
-        k = 1
-        while k * TEIL_ABSTAND_S < dauer:
-            start = max(k * TEIL_ABSTAND_S, letzter_ende)     # läuft der vorige noch, wartet der nächste
-            if start >= dauer:
-                break
-            txt, d = gemessen(lambda r=rede, n=int(start * RATE): e.kurz(r[:n]))
-            teile.append(txt)
-            t_teile.append(d)
-            letzter_ende = start + d
-            k += 1
-        stabil = gemeinsamer_anfang(teile[-2], teile[-1]) if len(teile) >= 2 else []
-        praefix = " ".join(stabil[:-1])
-        ink_txt, t_ink = gemessen(lambda r=rede, p=praefix: e.kurz(r, p))
-        start_schluss = max(dauer + PAUSE_ERKANNT_S, letzter_ende) - dauer   # relativ zum Sprechende
+        ink_txt, t_ink, start_schluss, t_teile, stabil = inkrementell(e, rede)
         bestaetigt = NACHLAUF_S + VAD_BLOCK_S
         nach = float(z["t_erster_satz"]) + float(z["t_tts"]) + AUSGABE_PUFFER_S
         ref = saetze[nr].text
         erg.append({
             "nr": nr, "dauer_s": round(dauer, 2),
             "t_referenz": t_ref, "t_kurz": t_kurz, "t_inkr_schluss": t_ink,
-            "t_teil_max": max(t_teile, default=0.0), "teile": len(teile), "praefix_woerter": len(stabil[:-1]) if stabil else 0,
+            "t_teil_max": max(t_teile, default=0.0), "teile": len(t_teile), "praefix_woerter": len(stabil[:-1]) if stabil else 0,
             "wer_referenz": wortfehler(ref, ref_txt), "wer_kurz": wortfehler(ref, kurz_txt),
             "wer_inkr": wortfehler(ref, ink_txt),
             "gesamt_referenz": bestaetigt + t_ref + nach,

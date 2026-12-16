@@ -38,7 +38,15 @@ $PY spikes/SPIKE-014/durchstich.py probe
 # 3) Echo-Test, 10 Läufe: Jarvis spricht über die Monitorlautsprecher, du bleibst still
 $PY spikes/SPIKE-014/durchstich.py echo-aufnehmen
 $PY spikes/SPIKE-014/durchstich.py echo-auswerten
+
+# 4) Stufe 2 (SPIKE-041): Erkennung während der Äußerung + kurzer Einstiegssatz
+$PY spikes/SPIKE-014/durchstich.py probe-stufe2          # optional, ohne Netz und Kosten
+( set -a; . ./.env; set +a; $PY spikes/SPIKE-014/durchstich.py messen-stufe2 )
 ```
+
+Stufe 2 vergleicht im selben Lauf die bisherige Antwortvorgabe (`haiku-lang`) mit dem kurzen Einstiegssatz
+(`haiku-kurz`): 2 × 20 Anfragen plus 2 zum Aufwärmen, erwartete Kosten ≈ 0,03 USD (Grenze 1 USD). Ergebnis:
+`docs/spikes/SPIKE-041-messung.md/.csv/-kosten.csv`. Für saubere Zeiten möglichst ohne laufende VM messen.
 
 Die Klammern in Schritt 2 sorgen dafür, dass der Schlüssel nur in dieser Unter-Shell gesetzt ist. Das Skript gibt
 ihn nie aus.
