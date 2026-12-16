@@ -197,7 +197,7 @@ Die Zahlen sind Vorschläge. Sie werden mit dem ersten Prototyp überprüft.
 
 | ID | Anforderung | Bezug |
 |---|---|---|
-| NFA-01 | **Antwortzeit:** Befehle reagieren in unter 0,5 s. Bei einfachen Anfragen beginnt die gesprochene Antwort nach unter 2 s. Dauert eine Anfrage länger als 3 s, zeigt die Anzeige eine kurze Meldung. | F-14 |
+| NFA-01 | **Antwortzeit:** Befehle wirken in unter 0,5 s, nachdem die Spracherkennung sie geliefert hat. Bei einfachen Anfragen beginnt die gesprochene Antwort nach unter 2 s. Dauert eine Anfrage länger als 3 s, zeigt die Anzeige eine kurze Meldung. | F-14 |
 | NFA-02 | **Mute-Zustand:** „Jarvis weiter“ wird im ruhigen Raum zu über 95 % erkannt; höchstens eine Fehlauslösung pro Tag. | – |
 | NFA-03 | **Datenschutz:** Audio wird möglichst lokal verarbeitet. Wird eine Cloud-Spracherkennung genutzt, gehen nur erkannte Sprachabschnitte hinaus, keine Daueraufnahme; im Mute-Zustand nichts. Audio wird nur im Debugmodus gespeichert. | – |
 | NFA-04 | **Sicherheit:** Rechteentscheidungen nach Abschnitt 6; jedes Modul bekommt nur die Rechte, die es braucht. | F-37 |

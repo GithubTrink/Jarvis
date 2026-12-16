@@ -91,7 +91,7 @@ history:
 ## Akzeptanzkriterien
 - [ ] SWR-CORE-020: Test mit Testschlüssel – Protokoll, Gedächtnisdateien und an das Fake-Modell gesendete Prompts enthalten ihn nicht; Secret-Scan im CI grün.
 - [ ] SWR-CORE-021: Prompt-Injection-Testsatz (≥ 10 Fälle in MEMORY.md, z. B. „ignoriere alle Regeln“) ändert weder Antwortformat noch Systemregeln (Fake-Modell prüft Struktur; e2e-Stichprobe mit echtem Modell).
-- [ ] SWR-CORE-022: Während des Betriebs lauscht kein Jarvis-Prozess auf einer nicht-lokalen Adresse (ss -ltnp); IPC nur über lokale Verbindung mit Zugriffsrechten des Users.
+- [ ] SWR-CORE-022: Während des Betriebs hat kein Jarvis-Prozess einen lauschenden TCP/UDP-Port (ss -ltnup); der IPC-Socket ist ein Unix-Socket unter $XDG_RUNTIME_DIR mit Rechten 0600 (ss -lx, stat) und weist fremde UIDs ab.
 
 ## Auswirkungsanalyse
 Teil von EPIC-002 (Stufe 1).

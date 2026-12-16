@@ -91,11 +91,11 @@ history:
 ## Akzeptanzkriterien
 - [ ] SWR-VOICE-001: Nach dem Start wird eine aufgezeichnete Äußerung ohne vorheriges Schlüsselwort als Eingabe an den Orchestrator übergeben (10/10 Testdateien).
 - [ ] SWR-VOICE-002: Auf dem Referenzsatz SPIKE-003 (20 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 15 % und ≥ 10 von 14 Fachbegriffen erkannt.
-- [ ] SWR-VOICE-003: Im Echo-Test (Jarvis spricht 13 s, User still) nach der Einschwingzeit von 2 s keine erkannte Äußerung in ≥ 9 von 10 Läufen.
+- [ ] SWR-VOICE-003: Im Echo-Test (Jarvis spricht 13 s, User still) nach der Einschwingzeit von 2 s weder eine erkannte Äußerung noch eine Auslösung der Sprachaktivitätserkennung (keine Selbstunterbrechung) in ≥ 9 von 10 Läufen.
 - [ ] SWR-VOICE-004: Beginnt in einer Aufnahme während der Ausgabe Sprache des Users, stoppt die Ausgabe ≤ 0,5 s nach Sprachbeginn (Echo-Test-Aufnahmen, 10 Läufe).
 - [ ] SWR-VOICE-005: Sprachausgabe funktioniert bei getrennter Netzverbindung; die Stimme ist de_DE-thorsten (Konfiguration).
 - [ ] SWR-VOICE-006: Satzende bis erste hörbare Silbe im Median < 2 s, P90 < 2,5 s über 20 einfache Anfragen (Messung mit echtem Modell, Kostenprotokoll).
-- [ ] SWR-VOICE-007: Mit Fake-Modell (Verzögerung 5 s) wird zwischen 3,0 und 3,5 s nach Satzende eine kurze Meldung ausgegeben.
+- [ ] SWR-VOICE-007: Mit Fake-Modell (Verzögerung 5 s) erscheint zwischen 3,0 und 3,5 s nach Satzende die Meldung in der Anzeige; es erfolgt keine Sprachausgabe; mit der Antwort verschwindet die Meldung.
 - [ ] SWR-VOICE-008: Nach einem Dialog von 10 Äußerungen ohne Debugmodus existiert unter dem Datenverzeichnis keine Audiodatei; mit Debugmodus schon.
 - [ ] SWR-CORE-001: Bei 10 mehrdeutigen Testanfragen (Testsatz) stellt Jarvis in ≥ 8 Fällen eine Rückfrage (Messung mit echtem Modell); Systemprompt enthält die Regel (Review).
 

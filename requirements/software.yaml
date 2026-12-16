@@ -27,7 +27,7 @@ requirements:
     parent: SYS-REQ-DLG-001
     title: Echo-Unterdrückung
     text: Die Audioeingabe muss über eine Echo-Unterdrückung laufen, damit Jarvis' eigene Ausgabe nicht als Eingabe erkannt wird.
-    acceptance: Im Echo-Test (Jarvis spricht 13 s, User still) nach der Einschwingzeit von 2 s keine erkannte Äußerung in ≥ 9 von 10 Läufen.
+    acceptance: Im Echo-Test (Jarvis spricht 13 s, User still) nach der Einschwingzeit von 2 s weder eine erkannte Äußerung noch eine Auslösung der Sprachaktivitätserkennung (keine Selbstunterbrechung) in ≥ 9 von 10 Läufen.
     verification: [e2e, analysis]
     source: [SPR-08, ARCH-001]
   - id: SWR-VOICE-004
@@ -115,7 +115,7 @@ requirements:
     parent: SYS-REQ-DLG-003
     title: Befehle ohne Sprachmodell
     text: Befehle müssen lokal ohne Sprachmodell erkannt und ausgeführt werden.
-    acceptance: Alle Befehle der Befehlsliste funktionieren mit getrenntem Netz und ohne Modellaufruf; Reaktion ≤ 0,5 s nach Erkennung des Befehls.
+    acceptance: Alle Befehle der Befehlsliste funktionieren mit getrenntem Netz und ohne Modellaufruf; Wirkung ≤ 0,5 s nachdem die Erkennung den Befehl geliefert hat (Bezugspunkt ist das Erkennungsergebnis, nicht das Satzende).
     verification: [unit, integration]
     source: [BEF-04, NFA-01, NFA-06]
   - id: SWR-CORE-008
@@ -315,7 +315,7 @@ requirements:
   - id: SWR-CORE-020
     parent: SYS-REQ-SEC-001
     title: Schlüssel geschützt
-    text: Der API-Schlüssel darf nur aus der Umgebung bzw. .env gelesen werden und nie in Protokoll, Anzeige, Gedächtnis oder Prompt erscheinen.
+    text: Der API-Schlüssel darf in Stufe 1 nur aus der Umgebung bzw. .env gelesen werden (ab Stufe 2 aus KeePassXC, MEM-06) und nie in Protokoll, Anzeige, Gedächtnis oder Prompt erscheinen.
     acceptance: Test mit Testschlüssel – Protokoll, Gedächtnisdateien und an das Fake-Modell gesendete Prompts enthalten ihn nicht; Secret-Scan im CI grün.
     verification: [unit, review]
     source: [NFA-04, "process/docs/06 S1"]
@@ -330,6 +330,6 @@ requirements:
     parent: SYS-REQ-SEC-001
     title: Kein offener Netzwerkport
     text: Die Verbindung zwischen Kern und Anzeige darf nur lokal erreichbar sein (kein offener Port nach außen).
-    acceptance: Während des Betriebs lauscht kein Jarvis-Prozess auf einer nicht-lokalen Adresse (ss -ltnp); IPC nur über lokale Verbindung mit Zugriffsrechten des Users.
+    acceptance: Während des Betriebs hat kein Jarvis-Prozess einen lauschenden TCP/UDP-Port (ss -ltnup); der IPC-Socket ist ein Unix-Socket unter $XDG_RUNTIME_DIR mit Rechten 0600 (ss -lx, stat) und weist fremde UIDs ab.
     verification: [integration, review]
     source: ["process/docs/06 A6", ANZ-09]

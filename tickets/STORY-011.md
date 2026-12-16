@@ -89,7 +89,7 @@ history:
 - **Abhängigkeiten / Risiken:** G1 (Baseline) und G2 (Architektur) vor der Umsetzung.
 
 ## Akzeptanzkriterien
-- [ ] SWR-MEM-001: Die zweite Anfrage an das Fake-Modell enthält Frage und Antwort der ersten; der Kontext übersteigt nicht das konfigurierte Token-Budget.
+- [ ] SWR-MEM-001: Die zweite Anfrage an das Fake-Modell enthält Frage und Antwort der ersten; bei Überschreiten der Grenze wird verdichtet, danach liegt der Kontext unter dem Token-Budget und die letzten 4 Beiträge sind wörtlich enthalten.
 - [ ] SWR-MEM-002: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; Dateien liegen unter ~/.local/share/jarvis/.
 - [ ] SWR-MEM-003: Mit simulierter Uhr läuft das Aufräumen genau einmal nach 10:00 min Pause; danach ist der Kontext kleiner, die Zusammenfassung gespeichert, der Dialog geht weiter.
 - [ ] SWR-MEM-004: Mit simulierter Uhr ist der Wortlaut nach Tag 8 gelöscht, die Tageszusammenfassung vorhanden; „gestern“ liefert die Zusammenfassung des Vortags.
