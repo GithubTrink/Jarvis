@@ -1,6 +1,6 @@
 # UX-Designauswahl – Jarvis (Anzeige, Ausbaustufe 1)
 
-Status: gewählt          <!-- offen | gewählt | final -->
+Status: final            <!-- offen | gewählt | final -->
 Datum der Wahl: 2026-12-16
 Gewählt von: PO (Stefan Trinkert)
 
@@ -21,7 +21,14 @@ Gewählte Variante: **A – Reaktor-HUD** (PO: „Variante A ist der Hammer“)
 
 ## Änderungen an der gewählten Variante
 
-- keine Änderungen genannt; R4-UX finalisiert A unverändert und beachtet die in der README genannten Schwächen (Inhaltsbreite, Ruhe im Dauerbetrieb, Last auf Intel UHD 620, „Bewegung reduzieren“)
+- [x] keine Änderungen genannt; R4-UX finalisiert A unverändert und beachtet die in der README genannten Schwächen (Inhaltsbreite, Ruhe im Dauerbetrieb, Last auf Intel UHD 620, „Bewegung reduzieren“) – umgesetzt in `final/` (Liste Ä1–Ä17 in `final/spezifikation.md` §1):
+  - [x] Inhaltsbreite: Kern-Spalte 21 % statt 26 %, Fließtext ≤ 1120 px, Code/Tabellen volle Breite, Code bricht um (Ä2, Ä3)
+  - [x] Ruhe im Dauerbetrieb: langsamere Grundbewegung, Ruhemodus nach 5 min (Ä4, Ä5)
+  - [x] Last auf Intel UHD 620: nur vorgerenderte Grafik, Deckkraft/Drehung, max. zwei Animationen (Ä7, Spezifikation §7)
+  - [x] „Bewegung reduzieren“ als Einstellung (Ä6, Spezifikation §6)
+- [x] Angleichung an geänderte Anforderungen: SWR-VOICE-007 „Ich denke …“ (Ä10), SWR-CORE-009 „Jarvis stopp“ (Ä11), SWR-CORE-015 Kosten „geschätzt“ (Ä12), SWR-CORE-016 Ausweichzugang/Sperre in der Statusleiste (Ä13)
+- [x] Angleichung an IPC v1 und ARCH-004: Zustände startet/erkennen/Kern nicht verbunden, Hilfe als Zusatzfenster, Debugzeile in der Statusleiste, Meldungsbanner, Puls aus Pegel (Ä8, Ä9, Ä14–Ä17)
+- [x] Referenzauflösung 1920×1080, Design-Tokens `design/tokens.json` (Ä1)
 
 ## Freigabe der finalen Fassung
 
