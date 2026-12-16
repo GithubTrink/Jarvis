@@ -1,0 +1,14 @@
+#!/bin/sh
+# .githooks/pre-commit – MSDP: vor jedem Commit die lokale Prüfung (docs/10 §3 ci/local) und ein Secret-Scan.
+# Aktivieren: git config core.hooksPath .githooks   (gilt für jede Laufzeit, auch OpenCode; docs/10 §5)
+# Übersprungen wird nie (--no-verify ist durch Hook/Regel gesperrt, docs/06 A9).
+set -e
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --no-banner >/dev/null 2>&1 || { echo "pre-commit: Secret-Scan (gitleaks) meldet einen Fund – Commit abgebrochen (S1)." >&2; exit 1; }
+fi
+if [ -f ci/local ]; then
+  sh ci/local >/dev/null 2>&1 || { echo "pre-commit: ci/local ist rot – Commit abgebrochen (G5)." >&2; exit 1; }
+fi
+exit 0

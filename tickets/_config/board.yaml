@@ -1,0 +1,26 @@
+# tickets/_config/board.yaml – Spalten, erlaubte Wechsel, Berechtigungen (v3.5 Kap. 12.5). Stufe M/L.
+# WIP-Limits kommen aus process-profile.yaml (workflow.wip_limits).
+columns:                               # Reihenfolge = Ablauf
+  - { id: backlog,        name: Backlog,       owner: PO }
+  - { id: ready,          name: Ready,         owner: PO }
+  - { id: requirements,   name: Anforderungen, owner: R2, gate: G1 }
+  - { id: architecture,   name: Architektur,   owner: R3, gate: G2 }
+  - { id: implementation, name: In Umsetzung,  owner: R4 }
+  - { id: test,           name: Test,          owner: R5, gate: G3 }
+  - { id: documentation,  name: Dokumentation, owner: R6 }
+  - { id: review,         name: Review,        owner: R7, gate: G4 }
+  - { id: qa,             name: QA,            owner: R8, gate: G5 }
+  - { id: merge-request,  name: Merge Request, owner: R9, gate: G6 }
+  - { id: acceptance,     name: Abnahme,       owner: Kritiker, gate: G7 }
+  - { id: done,           name: Done }
+  - { id: cancelled,      name: Verworfen }
+
+transitions:
+  forward: next                        # vorwärts nur in die nächste Spalte, Gate bestanden
+  skip_if_gate_skipped: [requirements, architecture]
+  backward_on: gate_failed             # zurück in die Spalte der zurückweisenden Adresse
+  cancel_by: [PO]                      # jederzeit nach "cancelled", mit Begründung
+  movers:                              # wer darf aus welcher Spalte heraus verschieben
+    backlog: [PO]
+    acceptance: [PO]
+    default: [R1]

@@ -1,0 +1,12 @@
+#!/bin/sh
+# .githooks/prepare-commit-msg – MSDP: Ticket-ID aus dem Branchnamen (<typ>/<ID>-<kurztitel>, docs/05 §3) als
+# Betreffanfang vorbelegen, wenn die Nachricht noch keine ID trägt. Bei Merge/Squash/Amend nichts tun.
+MSG_FILE=$1; SOURCE=${2:-}
+case "$SOURCE" in merge|squash|commit) exit 0 ;; esac
+BRANCH=$(git branch --show-current 2>/dev/null)
+ID=$(printf '%s' "$BRANCH" | grep -Eo '(T|F|B|S|D|TASK|STORY|BUG|SPIKE|EPIC)-[0-9]+' | head -1)
+[ -n "$ID" ] || exit 0
+if ! head -1 "$MSG_FILE" | grep -Eq '^(T|F|B|S|D|TASK|STORY|BUG|SPIKE|EPIC)-[0-9]+'; then
+  TMP=$(mktemp) && { printf '%s ' "$ID"; cat "$MSG_FILE"; } > "$TMP" && mv "$TMP" "$MSG_FILE"
+fi
+exit 0

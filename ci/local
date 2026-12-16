@@ -1,0 +1,23 @@
+#!/bin/sh
+# ci/local – lokale Gesamtprüfung von Jarvis (Pflicht vor jedem Commit, MSDP docs/10 §3).
+# Schritte: Secret-Scan · Lint (ruff, sobald src/ existiert) · Tests (pytest, sobald tests/ existiert).
+# Rückgabewert 0 = grün, sonst rot.
+set -e
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cd "$ROOT"
+
+echo "ci/local: Secret-Scan"
+python3 -I ci/tools/secret_scan.py "$ROOT"
+
+if [ -d src ]; then
+  echo "ci/local: Lint"
+  if command -v ruff >/dev/null 2>&1; then ruff check src tests
+  else python3 -m ruff check src tests; fi
+fi
+
+if [ -d tests ]; then
+  echo "ci/local: Tests"
+  python3 -m pytest -q
+fi
+
+echo "ci/local: grün"

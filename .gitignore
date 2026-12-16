@@ -1,0 +1,22 @@
+# Geheimnisse – nie einchecken
+.env
+.env.*
+!.env.example
+*.kdbx
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Laufzeitdaten von Jarvis
+*.sqlite
+.pytest_cache/
+.ruff_cache/
+
+# MSDP: Prozesskopie und erzeugte Dateien (process/docs/16 §5)
+process/
+.msdp/
+docs/dashboard.html
+docs/tickets/
+docs/store/index.html

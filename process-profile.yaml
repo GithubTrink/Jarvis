@@ -1,0 +1,159 @@
+# process-profile.yaml – MSDP-Projektprofil, Stufe M/L (Vorlage; Stufe S: process-profile-S.yaml)
+# Einzige Stelle für Prozessparameter. Änderungen per Merge Request, Freigabe R1 + Tech Lead.
+# Angelegt 2026-12-16 (Bootstrap TASK-001). G0 wird nach Freigabe datiert unter project.g0 eingetragen.
+
+profile_version: 2
+process: MSDP
+
+project:
+  name: "Jarvis"
+  mode: new                            # new | existing (Bestandsmodus: Vorhandenes hat Vorrang)
+  stage: M                             # S | M | L (Prozessstufe, docs/01_Prozessueberblick.md)
+  lifecycle: prototyp                  # idee | prototyp | aktiv | wartung | eingestellt | archiviert
+  modules: [CORE, VOICE, UI, MEM, TOOL]  # zulässige <MOD>-Kürzel für IDs
+  unit_definition: "Funktion/Methode"  # was in diesem Projekt als Unit gilt
+
+domain:
+  packs: [agent-system, desktop]       # web | android | desktop | plugin | cli-tool | combined | embedded | cad-3d | agent-system | library (kombinierbar)
+
+discovery:                             # nur relevant, wenn P0 mit Ideen-Team genutzt wird
+  enabled: false
+  criteria:                            # Gewichte in Summe 100
+    automatisierbarkeit: 30
+    marktpotenzial: 20
+    anlaufkosten: 15
+    time_to_revenue: 15
+    skalierbarkeit: 10
+    rechtssicherheit: 10
+  go_score: 3.5                        # Skala 1–5
+
+workflow:
+  model: scrumban                      # scrum | kanban | scrumban
+  sprint_length_days: 14
+  cadence_days: 14                     # kanban: Rhythmus Refinement/Retro
+  tracker: files                       # files (führend) | gitlab | github (nur Spiegel)
+  tickets: files                       # files (tickets/<ID>.md) | table (nur Stufe S)
+  agent_runtime: claude-code           # claude-code | opencode | beide
+  wip_limits: { implementation: 3, review: 2, qa: 2 }
+  status_report: daily                 # daily | on_change
+  po_response_target_hours: 24
+  estimation: story_points             # story_points | t-shirt | none
+  people:
+    product_owner: "Stefan Trinkert"
+    tech_lead: "Stefan Trinkert"
+
+tailoring:
+  size: M                              # = project.stage (Rollenzuschnitt)
+  merged_roles: {}                     # z. B. { R6: R4 } bei Größe S
+  additional_roles: []                 # z. B. [R4-SEC] bei Größe L
+  security_auditor: R10                # bei Größe S: R7 + CI-Scans
+  human_approvals: [baseline, architecture, merge, production]   # Freigaben durch den Menschen nach docs/04 §1: G1, G2, G6 (MR), G9; G0/GA immer. G7 (Kritiker) und G8 (R10) laufen autark
+  loop_limit: 3
+
+engineering:
+  roles: [UX, FE, BE, INT, SEC]        # aktive Engineering-Rollen
+  merged: {}                           # z. B. { FE: BE } = Fullstack
+  domain_rules:
+    UX:   { design_tokens: "design/tokens.json" }
+    FE:   { accessibility: "Bedienung mit Maus und Tastatur, Kontrast nach WCAG 2.2 AA" }
+    BE:   { api_contract_tests: true }
+    EMB:  { coding_standard: "<z. B. MISRA C:2012>", dynamic_memory: false, budgets_ref: "<ARCH-ID>" }
+    ALG:  { reference_vectors: "tests/vectors/" }
+    DATA: { migrations_reversible: true }
+    SEC:  { threat_model_path: "docs/" }
+
+artifacts:
+  source_paths: [src/]
+  test_paths: [tests/]                 # Konvention z. B. tests/unit, tests/integration, tests/e2e
+  core_paths: [src/jarvis/core/]              # Kernlogik für Coverage-Schwellen
+  generated_paths: []
+  exclude: [third_party/]
+  interface_format: "Python-Typdefinitionen + JSON-Nachrichten (docs/ipc-api.md)"
+  test_naming: "test_<funktion>_<fall>  (pytest, tests/unit|integration|e2e)"
+
+requirements:
+  source: repo                         # repo | import
+  paths: [requirements/system.yaml, requirements/software.yaml]
+  import_adapter: null
+
+trace:
+  granularity: unit                    # unit | file
+  adapters:
+    - type: comment-scan
+      include: ["src/**", "tests/**"]
+      unit_detection: ctags            # ctags | regex | none
+      tag_window_lines: 15
+  junit_test_id: "{classname}.{name}"
+
+documentation:
+  standard: "Python-Docstrings (Google-Stil)"
+  scope: public                        # public | all
+  external_docs_on_release: false      # 13 Standarddokumente bei Release/Übergabe (P8)
+
+test_env:                          # docs/17 – UI-Tests ohne echten Desktop und ohne das Gerät des PO
+  ui: [xvfb]                       # leer = aus domain.packs ableiten: emulator | xvfb | headless-browser
+  android: {}                      # optional: api, screen "1080x2400", density 440, ram_mb, device pixel_7, image google_apis
+  desktop: { resolution: 1920x1080, record: on-failure }
+  web: { browser: chromium, channel: null }   # channel "chrome" = installiertes Chrome
+
+autonomy:                          # docs/16 §4.4 – selbständige Abarbeitung
+  auto_ready: [BUG, TASK]          # Typen, die die Fabrik bei erfüllter DoR selbst von backlog auf ready setzt;
+                                   # TASK nur, wenn die übergeordnete STORY schon ready ist (Features gibt der PO frei)
+  merge: none                      # none | local (nach grünem Lauf fast-forward in den Start-Branch, nur mit grünem ci/local, kein Push)
+  push: false                      # autarker Lauf pusht nie, solange false
+  max_tickets: 3                   # Tickets je autarkem Lauf und – ohne Anzahl – je Lauf im Automatikmodus (docs/04 §5, nur Stufe S und M)
+  budget_usd: 5                    # Kostengrenze je Ticket im autarken Lauf (Pflicht, A4); 0 = bewusst ohne Grenze
+                                   # Automatikmodus: kein Profilwert – der Mensch schaltet ihn je Projekt mit /msdp:automatic on|off (Zustand .msdp/automatic)
+
+release:                           # docs/02 P8 „Releases und Versionsnummer“
+  version_file: VERSION            # eine Quelle für MAJOR.MINOR.PATCH, z. B. app/build.gradle.kts, package.json
+  version_pattern: null            # Regex mit einer Gruppe, wenn version_file mehr als die Nummer enthält
+  version_code_pattern: null       # optional (Android): Regex mit einer Gruppe, wird bei jeder Änderung +1
+  auto_patch_on_bug: true          # erledigter Bug erhöht PATCH (msdp release bugfix <ID>)
+
+security:
+  secret_scan: true                    # blockierend, jeder Fund
+  dependency_scan: true
+  sast: true
+  audit_before_release: true           # G8, nicht abschaltbar
+  agent_daily_call_limit: 500          # nur agent-system: harte Obergrenze pro Tag
+  agent_daily_cost_limit: 3.00         # USD/Tag; Monatsguthaben 100 USD (Max 5x), kein Nachkauf
+
+reports:
+  junit: ["reports/junit/*.xml"]
+  coverage: "reports/coverage/cobertura.xml"
+  quality:
+    converter: "ruff"
+    quality_on_release: false
+
+thresholds:                            # Vorschlag M; Senkung nur per Profil-MR mit Begründung
+  line_coverage_core: 85
+  branch_coverage_core: 75
+  line_coverage_total: 70
+  static_findings_max: 0
+
+# docs/04 §2 G9 – Testabdeckung am Ende des Boards, alle Stufen
+coverage:
+  min: 95                              # Zeilenabdeckung in Prozent, bevor das letzte Ticket abgeschlossen ist
+  report: null                         # leer = reports.coverage bzw. Standardorte (docs/10 §6)
+  exception: null                      # nur der PO: "<Datum>, <Name>: <Begründung>, akzeptiert <x> %"
+
+existing_project:                      # nur bei mode: existing
+  baseline_commit: "<SHA>"
+  ratchet: true                        # keine Verschlechterung gegenüber Baseline
+  wave_thresholds:                     # Mindestwerte je Welle
+    wave_1: { line_coverage_total: 40 }
+    wave_2: { line_coverage_total: 55 }
+
+target_device: {}                      # optional: Zielhardware/Testgerät (Modell, SoC, RAM, OS)
+
+budget:
+  api_eur: 0                           # kein zusätzliches Geld: Entwicklung über das Claude-Abo, Jarvis selbst nur aus dem
+                                       # 100-USD-Monatsguthaben des Max-Plans (Nachkauf aus, Tagesgrenze security.agent_daily_cost_limit)
+  timebox: "2027-01-31"                # Stufe 1 (Unterhaltung) im täglichen Einsatz
+
+ci:                                    # docs/10 §3a
+  platform: github                     # gitlab | github | forgejo | local (nur ci/local)
+  pipeline: null                       # leer = noch nicht entschieden | aktiv | abgelehnt (msdp ci write/decline)
+  checked: null                        # Datum der letzten Erweiterungsprüfung (msdp ci checked)
+  skip: []                             # abgelehnte Bausteine, z. B. [ui, deploy]

@@ -1,0 +1,19 @@
+#!/bin/sh
+# .githooks/commit-msg – MSDP: Betreff beginnt mit der Ticket-ID (docs/05 §3). Stufe S: "<ID> <Titel>";
+# Stufe M/L zusätzlich Footer "Refs: <ID>". Verwaltungscommits "tickets: …" und Merge-/Revert-Commits sind erlaubt.
+MSG_FILE=$1
+SUBJECT=$(sed -n '1p' "$MSG_FILE")
+ID_RE='^(T|F|B|S|D|TASK|STORY|BUG|SPIKE|EPIC)-[0-9]+'
+case "$SUBJECT" in
+  Merge*|Revert*|tickets:*|fixup!*|squash!*) exit 0 ;;
+esac
+if ! printf '%s' "$SUBJECT" | grep -Eq "$ID_RE"; then
+  echo "commit-msg: Betreff muss mit der Ticket-ID beginnen (z. B. 'T-012 Titel' oder 'TASK-042 [R4-BE] Titel'): '$SUBJECT'" >&2
+  exit 1
+fi
+STAGE=$(sed -n 's/^ *stage: *\([SML]\).*/\1/p' process-profile.yaml process/process-profile.yaml 2>/dev/null | head -1)
+if [ "${STAGE:-S}" != "S" ] && ! grep -Eq '^Refs: *(T|F|B|S|D|TASK|STORY|BUG|SPIKE|EPIC)-[0-9]+' "$MSG_FILE"; then
+  echo "commit-msg: Stufe $STAGE verlangt einen Footer 'Refs: <Ticket-ID>'." >&2
+  exit 1
+fi
+exit 0

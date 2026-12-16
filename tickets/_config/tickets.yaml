@@ -1,0 +1,24 @@
+# tickets/_config/tickets.yaml – Tickettypen, Änderungsgründe, Pflichtfelder je Status (v3.5 Kap. 3.10). Stufe M/L.
+id_format: "{type}-{number:03d}"
+types: [EPIC, STORY, TASK, BUG, SPIKE]
+reasons: [new_feature, defect, improvement, refactoring,
+          technical_debt, security, regulatory, process]
+
+required:                      # Pflichtfelder ab dem genannten Status
+  all:
+    backlog: [id, type, title, status, change.reason, change.summary]
+  EPIC:
+    ready: [priority, requirements.sys_req]
+  STORY:
+    ready: [parent, priority, estimate, "section:Akzeptanzkriterien"]
+    acceptance: [requirements.swr, gates.G6]
+  TASK:
+    ready: [parent, owner]
+    implementation: [requirements.swr, architecture.components,
+                     implementation.domain, implementation.sw_components]
+    review: [implementation.units, verification.tests, links.branch]
+  BUG:
+    ready: [priority, impact.risk, "section:Reproduktion"]
+  SPIKE:
+    ready: [parent, timebox_days]
+    done: [architecture.adr]
