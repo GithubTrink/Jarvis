@@ -283,7 +283,7 @@ requirements:
   - id: SWR-MEM-005
     parent: SYS-REQ-MEM-001
     title: Nächtliche Sicherung
-    text: Gedächtnis und Verlauf sollen nächtlich auf das Netzlaufwerk gesichert werden; der Zielpfad ist Konfiguration (sicherung.ziel in jarvis.yaml, Vorgabe ~/NetworkDrives/Backup/Jarvis), in Stufe 1 unverschlüsselt.
+    text: Gedächtnis und Verlauf sollen nächtlich auf das Netzlaufwerk gesichert werden; der Zielpfad ist Konfiguration (sicherung.ziel in jarvis.yaml, Vorgabe ~/NetworkDrives/Projekte/Backup/Jarvis, zweite Platte im Laptop, kein Cloud-Ziel), in Stufe 1 unverschlüsselt.
     acceptance: Der Sicherungslauf kopiert alle Dateien in ein Zielverzeichnis und meldet Fehler im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
     verification: [unit, integration]
     source: [MEM-12]

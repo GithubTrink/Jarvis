@@ -148,4 +148,5 @@ Bezogen auf G8: nicht bestanden, weil es noch keinen Code gibt. Schwere der Befu
 
 ## Stand der Erledigung
 - G2-B1: erledigt (Dokumente nachgezogen, 2026-12-16).
-- G2-B2, G2-B3 und die PO-Punkte 1–7: offen, liegen dem PO vor.
+- G2-B2: Ziel festgelegt `~/NetworkDrives/Projekte/Backup/Jarvis` (zweite interne SATA-Platte, kein Cloud-Mount); offen: Wortlaut in der Sicherung.
+- G2-B3 und die PO-Punkte 2–7: offen, liegen dem PO vor.

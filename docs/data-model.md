@@ -121,7 +121,7 @@ Alle Zugriffe parametrisiert (S3). Migrationen nummeriert, umkehrbar (`PRAGMA us
 
 - Eigenständiger Prozess `jarvis-sicherung` per systemd-Timer 03:00, `Persistent=true` (ARCH-007).
 - Kopiert `memory/`, `verlauf/` (inkl. Wortlaut) und `zustand.sqlite` (über SQLite-Backup-API) in `<ziel>/<YYYY-MM-DD>/`; erst in ein Temporärverzeichnis, dann umbenennen.
-- Ziel aus `jarvis.yaml` (`sicherung.ziel`, Vorgabe `~/NetworkDrives/Backup/Jarvis`, PO 2026-12-16); fehlt es oder ist es nicht erreichbar → Fehler im Protokoll und `meldung` beim nächsten Kontakt mit der Anzeige; Kern unberührt.
+- Ziel aus `jarvis.yaml` (`sicherung.ziel`, Vorgabe `~/NetworkDrives/Projekte/Backup/Jarvis`, PO 2026-12-16; NTFS ohne wirksame Dateirechte); fehlt es oder ist es nicht erreichbar → Fehler im Protokoll und `meldung` beim nächsten Kontakt mit der Anzeige; Kern unberührt.
 - Wiederherstellung: Kopie zurück, `index.sqlite` löschen (Neuaufbau beim Start). Test der Wiederherstellung vor Abnahme Stufe 1.
 - Offen: Zielpfad, Verschlüsselung, Anzahl Stände (P-09).
 
