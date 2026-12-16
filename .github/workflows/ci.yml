@@ -1,0 +1,42 @@
+# .github/workflows/ci.yml – erzeugt von msdp ci write am 2026-12-16 (MSDP, docs/10 §3a).
+# Grundsatz: nur der Ausführungsvertrag ci/* wird aufgerufen. Erweiterungen prüft msdp ci.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secret-Scan (S1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  verify:
+    name: ci/local
+    runs-on: ubuntu-latest
+    needs: secrets
+    steps:
+      - uses: actions/checkout@v4
+      - run: chmod +x ci/* || true
+      - run: ./ci/local
+
+  workitem:
+    name: Ticket-ID in Branch und Commits
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: echo "${{ github.head_ref }}" | grep -Eq '^[a-z]+/[A-Z]+-[0-9]{3}-'
+      - run: |
+          git log --format=%s origin/${{ github.base_ref }}..HEAD | grep -Ev '^([A-Z]+-[0-9]{3}|tickets:)' && exit 1 || exit 0
