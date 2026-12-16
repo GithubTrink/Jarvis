@@ -41,3 +41,4 @@
 | TASK-037  | Netzsperre um DNS und UDP erweitern |
 | TASK-038  | CI-Lieferkette absichern |
 | TASK-039  | CI: Testberichte als Artefakt aufbewahren |
+| SPIKE-040 | Erkennung während der Äußerung: Prototyp und Messung |

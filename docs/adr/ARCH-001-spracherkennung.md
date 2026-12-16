@@ -54,7 +54,7 @@ Nicht getestet: Cloud-Dienst, Gesamtlatenz mit Sprachmodell und Piper, Wartezeit
 | 1 | Gesamtlatenz Satzende → erste gesprochene Silbe < 2 s im Durchstich (VAD-Wartezeit + Erkennung + Haiku + Piper) | gemessen 2026-12-16: 3,65 s Median / 4,17 s P90 – verfehlt; Maßnahmen und Zielwert: docs/spikes/SPIKE-014-durchstich.md, Entscheidung PO offen |
 | 1a | Echo-Test mit ≥ 10 Läufen je Bedingung (Pausen, Lautstärkewechsel): Fehlauslösungen und Erkennung „Stopp“ | erledigt – 10/10 ohne Fehlauslösung (docs/spikes/SPIKE-014-echo.md) |
 | 2 | Vosk mit fester Grammatik für Steuerworte (weniger Fehlauslösungen bei Gesprächen) | offen |
-| 3 | Erkennung während der Äußerung (Teilergebnisse), um small doch nutzen zu können | offen; spart laut Durchstich ≈ 0,8 s (Maßnahme M5) |
+| 3 | Erkennung während der Äußerung (Teilergebnisse), um small doch nutzen zu können | erledigt (SPIKE-040): 10-s-Fenster + Teildurchläufe, Erkennung nach Satzende 1,2 → ≈ 0,4 s, Wortfehler 16 → 18,6 % (docs/spikes/SPIKE-040-inkrementell.md) |
 | 4 | Cloud-Vergleich | gestrichen (PO 2026-12-16) |
 
 ## Alternativen, nicht weiterverfolgt
