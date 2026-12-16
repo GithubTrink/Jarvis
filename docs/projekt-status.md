@@ -8,7 +8,7 @@ category: PRG_DesktopTools
 **Kurzbeschreibung:**
 Privater Sprachassistent für den Arbeitsplatz: Dialog ohne Aktivierungswort, kurze gesprochene Antworten, Ausführliches in einer eigenen Anzeige, Werkzeuge als Module.
 
-**Status:** ⚪ Konzept
+**Status:** 🟠 WIP
 
 ---
 

@@ -10,7 +10,7 @@ release: null                  # "X.Y.Z" – Release, dem das Ticket zugeordnet 
 timebox_days: 3                # nur SPIKE
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready                  # Spalten-ID (docs/05 §2 „Board-Spalten“; Stufe L: tickets/_config/board.yaml)
+status: implementation         # Spalten-ID (docs/05 §2 „Board-Spalten“; Stufe L: tickets/_config/board.yaml)
 owner: R3                     # aktuell zuständige Rolle oder Person
 priority: null                 # 1 = höchste, gesetzt durch PO
 estimate: null                 # Einheit laut workflow.estimation
@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-16T15:31:50Z, by: R1, event: created, to: backlog }
   - { ts: 2026-12-16T16:08:48Z, by: PO, event: status, to: ready }
+  - { ts: 2026-12-16T16:15:39Z, by: R3, event: status, to: implementation }
 ---
 
 ## Beschreibung
@@ -103,3 +104,7 @@ Bestimmt die Reaktionszeit (Erfolgskriterium 7) und den Datenschutz (lokal vs. C
 
 ## Notizen & Entscheidungen
 - 2026-12-16 PO: freigegeben (backlog → ready).
+- 2026-12-16 R3: Sinnprüfung – stimmig bis auf den Cloud-Vergleich: Es gibt noch kein Konto und keinen Schlüssel für einen Cloud-Dienst. Vorbereitung ohne Cloud-Variante; Anbieter und Freigabe entscheidet der PO.
+- 2026-12-16 R3: Umgebung außerhalb des Repos unter `~/.local/share/jarvis-dev/spike-003/` (venv, Modelle, Aufnahmen). Aufnahmen enthalten die Stimme des PO und werden nicht eingecheckt.
+- 2026-12-16 R3: Vorbereitung fertig – `spikes/SPIKE-003/` (Aufnahme, Messung, Setup). Probelauf mit Piper-Sätzen (`docs/spikes/SPIKE-003-messung-synth.md`): whisper-base ~1,3 s, whisper-small ~3,9 s Median, Vosk klein ~0,05 s; ohne Vorgabewörter werden „Jarvis“ und „Mute“ kaum erkannt, mit `initial_prompt` whisper-small 5/5 Befehle. Synthetische Stimme ist nur Funktionsprobe, maßgeblich sind die Aufnahmen des PO.
+- 2026-12-16 R3: PyAV 15 passt nicht zu faster-whispers `decode_audio` → Audio über ffmpeg geladen (für die Umsetzung merken).

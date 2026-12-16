@@ -1,0 +1,5 @@
+# SPIKE-003 – nur für die Spike-Umgebung, nicht für Jarvis selbst
+faster-whisper>=1.1
+vosk>=0.3.45
+piper-tts>=1.3
+psutil>=5.9

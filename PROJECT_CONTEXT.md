@@ -47,10 +47,10 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** M · **Version:** – · **letztes Release:** –
-- **In Arbeit / Prüfung:** –
-- **Nächstes Ticket:** Nichts ready: 2 Ticket(s) im Backlog warten auf Freigabe (backlog → ready)
-- **Wartet auf dich:** 2 Ticket(s) im Backlog warten auf deine Freigabe (backlog → ready): EPIC-002, SPIKE-003; Pipeline erweiterbar um reports, release – Vorschlag: msdp ci
-- **Board:** Backlog 2 · Geplant 0 · In Arbeit 0 · Prüfung & Abnahme 0 · Erledigt 2 · Blockiert 0 · Verworfen 0
+- **In Arbeit / Prüfung:** SPIKE-003 – Spracherkennung und Echo auf dem Laptop messen (implementation)
+- **Nächstes Ticket:** SPIKE-003 – Spracherkennung und Echo auf dem Laptop messen
+- **Wartet auf dich:** Pipeline erweiterbar um reports, release – Vorschlag: msdp ci
+- **Board:** Backlog 0 · Geplant 1 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 2 · Blockiert 0 · Verworfen 0
 <!-- msdp:stand:end -->
 
 ## Verweise

@@ -1,0 +1,24 @@
+# SPIKE-003 – Testsätze (Referenztexte)
+# Eine Zeile = ein Satz, Nummer vorne. Englische Fachbegriffe stehen in *Sternchen*;
+# die Messung wertet ihre Trefferquote getrennt aus. Die Sternchen werden nicht mitgesprochen.
+# Kurze Befehle (01–05) prüfen die Reaktion auf Steuerworte, der Rest typische Fragen.
+01 Jarvis weiter
+02 Stopp
+03 Bitte kürzer
+04 Mute
+05 Erklär das ausführlicher
+06 Was haben wir heute besprochen?
+07 Wie funktioniert eigentlich ein *Transformer* in einem Sprachmodell?
+08 Erklär mir Schritt für Schritt, wie ich einen *Branch* in *Git* anlege.
+09 Wie spät ist es in Tokio, wenn es bei uns halb neun ist?
+10 Was ist der Unterschied zwischen einem *Pull Request* und einem *Merge*?
+11 Fasse mir bitte zusammen, was wir gestern zum *Backend* entschieden haben.
+12 Wie viel Guthaben habe ich diesen Monat noch übrig?
+13 Kannst du mir erklären, was ein *Docker Container* ist?
+14 Ich möchte morgen früh um sieben Uhr an die *Deadline* erinnert werden.
+15 Welche Vor- und Nachteile hat *Python* gegenüber *Kotlin* für eine *Desktop App*?
+16 Warum zeigt mein *Raspberry Pi* nach dem *Update* kein Bild mehr?
+17 Lass uns über die Architektur der Anzeige reden.
+18 Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus?
+19 Was bedeutet *Prompt Injection* und wie schützt man sich davor?
+20 Nein, das meinte ich nicht, ich meinte den zweiten Punkt.
