@@ -54,10 +54,10 @@ requirements:
   - id: SWR-VOICE-007
     parent: SYS-REQ-DLG-001
     title: Zwischenmeldung bei längerer Bearbeitung
-    text: Dauert die Bearbeitung einer Anfrage länger als 3 s, muss Jarvis kurz melden, dass er arbeitet.
-    acceptance: Mit Fake-Modell (Verzögerung 5 s) wird zwischen 3,0 und 3,5 s nach Satzende eine kurze Meldung ausgegeben.
+    text: Dauert die Bearbeitung einer Anfrage länger als 3 s, muss die Anzeige eine kurze Meldung wie „Ich denke …“ zeigen; gesprochen wird sie nicht.
+    acceptance: Mit Fake-Modell (Verzögerung 5 s) erscheint zwischen 3,0 und 3,5 s nach Satzende die Meldung in der Anzeige; es erfolgt keine Sprachausgabe; mit der Antwort verschwindet die Meldung.
     verification: [unit, integration]
-    source: [SPR-06, NFA-01]
+    source: [SPR-06, NFA-01, "PO 2026-12-16"]
   - id: SWR-VOICE-008
     parent: SYS-REQ-DLG-001
     title: Audio nicht speichern
@@ -127,9 +127,9 @@ requirements:
     source: [BEF-01, NFA-02, NFA-03]
   - id: SWR-CORE-009
     parent: SYS-REQ-DLG-003
-    title: Stopp
-    text: „Stopp“ muss die laufende Sprachausgabe beenden und eine laufende Modellanfrage abbrechen.
-    acceptance: Nach „Stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben.
+    title: Jarvis stopp
+    text: „Jarvis stopp“ muss die laufende Sprachausgabe beenden und eine laufende Modellanfrage abbrechen. Das bloße Wort „Stopp“ in einem Satz löst den Befehl nicht aus.
+    acceptance: Nach „Jarvis stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben; „Stopp“ allein oder „Wann muss ich stoppen?“ löst den Befehl nicht aus.
     verification: [unit, integration]
     source: [BEF-03]
   - id: SWR-CORE-010
@@ -225,15 +225,15 @@ requirements:
   - id: SWR-CORE-015
     parent: SYS-REQ-COST-001
     title: Kosten je Anfrage
-    text: Jarvis muss die Kosten jeder Modellanfrage aus Tokenverbrauch und Preistabelle berechnen und als Summe je Tag und Monat führen.
-    acceptance: Für eine Anfrage mit bekannten Tokenzahlen weicht der berechnete Betrag ≤ 1 % vom Sollwert ab; Summen stimmen nach Tages- und Monatswechsel.
+    text: Jarvis muss Verbrauch und Kosten direkt beim Modellanbieter abfragen (Verbrauchs-/Kostenschnittstelle bzw. Kostenangabe der Antwort). Nur wenn die direkte Abfrage nicht funktioniert, muss er die Kosten aus Tokenverbrauch und Preistabelle berechnen und das in Statusleiste und Protokoll als Schätzung kennzeichnen. Summen je Tag und Monat werden geführt.
+    acceptance: Mit Fake-Anbieter wird der gemeldete Betrag übernommen; bei Ausfall der Abfrage wird berechnet (Abweichung ≤ 1 % vom Sollwert) und als Schätzung markiert; Summen stimmen nach Tages- und Monatswechsel.
     verification: [unit]
     source: [ORC-05, NFA-07]
   - id: SWR-CORE-016
     parent: SYS-REQ-COST-001
     title: Warnung und Stopp beim Guthaben
-    text: Bei 80 % des Monatsguthabens muss Jarvis einmal warnen; bei 100 % muss er Modellaufrufe bis zum Monatswechsel verweigern, Befehle und Statusleiste laufen weiter.
-    acceptance: Bei 80 % genau eine Warnung je Monat; bei 100 % kein Modellaufruf mehr (Fake-Adapter zählt 0 Aufrufe), Befehle funktionieren; ab Monatswechsel wieder Aufrufe.
+    text: Bei 80 % des Monatsguthabens muss Jarvis einmal warnen. Bei 100 % muss er für Claude-Aufrufe bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang ausweichen (SWR-CORE-014) und den Wechsel ansagen; ist keiner konfiguriert, verweigert er Modellaufrufe. Befehle und Statusleiste laufen weiter.
+    acceptance: Bei 80 % genau eine Warnung je Monat; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab Monatswechsel wieder Claude.
     verification: [unit]
     source: [ORC-05]
 
@@ -241,8 +241,8 @@ requirements:
   - id: SWR-MEM-001
     parent: SYS-REQ-MEM-001
     title: Kurzzeitgedächtnis
-    text: Jarvis muss den bisherigen Dialog als Kontext mitgeben, damit Bezüge auf vorige Beiträge funktionieren.
-    acceptance: Die zweite Anfrage an das Fake-Modell enthält Frage und Antwort der ersten; der Kontext übersteigt nicht das konfigurierte Token-Budget.
+    text: Jarvis muss den bisherigen Dialog als Kontext mitgeben, damit Bezüge auf vorige Beiträge funktionieren. Erreicht der Kontext die konfigurierte Grenze, muss Jarvis ältere Teile auch ohne Pause zusammenfassen (verdichten); die letzten Beiträge bleiben im Wortlaut.
+    acceptance: Die zweite Anfrage an das Fake-Modell enthält Frage und Antwort der ersten; bei Überschreiten der Grenze wird verdichtet, danach liegt der Kontext unter dem Token-Budget und die letzten 4 Beiträge sind wörtlich enthalten.
     verification: [unit]
     source: [MEM-01]
   - id: SWR-MEM-002

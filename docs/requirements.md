@@ -62,7 +62,7 @@ Jarvis ist ein privater, persönlicher Assistent, den man über Sprache bedient.
 | SPR-03 | Im Debugmodus zeigt die Anzeige den erkannten Text. Im Normalbetrieb wird er nicht laufend angezeigt; der Verlauf ist auf Wunsch abrufbar (ANZ-13). | M | 1 | F-18 |
 | SPR-04 | **Antwortmodus „kurz“ (Standard):** Jarvis fasst jede Antwort gesprochen in 1–3 Sätzen zusammen. Die ausführliche Antwort erscheint aufbereitet auf der Anzeige (ANZ-02); die Sprachausgabe weist darauf hin. | M | 1 | – |
 | SPR-05 | Der Dialog ist jederzeit unterbrechbar: Spricht der User, während Jarvis spricht oder arbeitet, verstummt Jarvis und hört zu. | M | 1 | – |
-| SPR-06 | Dauert die Bearbeitung länger, meldet Jarvis kurz, dass er arbeitet. | S | 1 | – |
+| SPR-06 | Dauert die Bearbeitung länger, zeigt die Anzeige kurz, dass Jarvis arbeitet (z. B. „Ich denke …“); gesprochen wird das nicht. | S | 1 | – |
 | SPR-07 | Ist eine Anfrage unklar, fragt Jarvis kurz nach, statt zu raten. | M | 1 | – |
 | SPR-08 | Jarvis hält seine eigene Sprachausgabe nicht für eine Eingabe des Users (Echo-Unterdrückung). Das muss mit Raummikrofon und Monitorlautsprechern funktionieren. | M | 1 | F-06 |
 | SPR-09 | **Antwortmodus „Schritt für Schritt“:** Wünscht der User eine ausführliche Erklärung wie eine Schritt-für-Schritt-Anleitung, erklärt Jarvis wirklich schrittweise: Er spricht immer nur einen Schritt und wartet, bis der User weitergehen will („weiter“, „fertig“) oder eine Frage stellt. Die Anzeige zeigt alle Schritte, der aktuelle ist hervorgehoben (ANZ-12). | M | 1 | F-50 |
@@ -78,7 +78,7 @@ Befehle werden lokal und ohne Sprachmodell erkannt und sofort ausgeführt.
 |---|---|---|---|---|
 | BEF-01 | **Mute:** Jarvis hört nur noch auf „Jarvis weiter“ und setzt danach den Dialog fort. Der Mute-Zustand ist jederzeit sichtbar. | M | 1 | F-16 |
 | BEF-02 | *Entfallen:* Einen Diktatmodus gibt es nicht. Längere Eingaben sind über den unterbrechbaren Dialog (SPR-05) abgedeckt. | – | – | F-15 |
-| BEF-03 | **Stopp / Abbrechen:** beendet die laufende Sprachausgabe und bricht die laufende Aufgabe ab. | M | 1 | – |
+| BEF-03 | **„Jarvis stopp“:** beendet die laufende Sprachausgabe und bricht die laufende Aufgabe ab. | M | 1 | – |
 | BEF-04 | Weitere Befehle: Wiederholen, Lauter, Leiser, Zurück, Anzeige schließen, Debug an/aus, Hilfe. Einen Befehl zum Beenden von Jarvis gibt es nicht. | S | 1 | F-17 |
 | BEF-05 | Module können eigene Befehle anmelden. | S | 3 | – |
 | BEF-06 | Auf Nachfrage zeigt Jarvis die Liste der verfügbaren Befehle. | S | 1 | – |
@@ -110,7 +110,7 @@ Befehle werden lokal und ohne Sprachmodell erkannt und sofort ausgeführt.
 | ORC-02 | Einfache Anfragen bearbeitet Claude Haiku, komplexe ein größeres Modell. Die Kriterien dafür sind konfigurierbar. | M | 1 | F-10 |
 | ORC-03 | Ist sich das kleine Modell unsicher, gibt es an das größere weiter, statt zu raten. | M | 1 | – |
 | ORC-04 | Lange Aufgaben laufen im Hintergrund. Jarvis bleibt ansprechbar und meldet, wenn eine Aufgabe fertig ist. | S | 4 | – |
-| ORC-05 | Die Kosten jeder Anfrage werden erfasst und angezeigt (ANZ-01). Ab 80 % des Monatsguthabens warnt Jarvis einmal. Ist das Guthaben von 100 $ aufgebraucht, stoppt er die Modellaufrufe bis zum Monatswechsel; es gibt keinen Zukauf, auch nicht auf API-Seite (keine automatische Aufladung). Befehle und Statusleiste funktionieren weiter. | M | 1 | F-09 |
+| ORC-05 | Die Kosten jeder Anfrage werden erfasst – direkt beim Modellanbieter abgefragt, nur wenn das nicht geht berechnet und als Schätzung gekennzeichnet – und angezeigt (ANZ-01). Ab 80 % des Monatsguthabens warnt Jarvis einmal. Ist das Guthaben von 100 $ aufgebraucht, weicht er bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang aus (NFA-12); ohne Alternative stoppt er die Modellaufrufe. Claude-Guthaben wird nicht zugekauft (keine automatische Aufladung). Befehle und Statusleiste funktionieren weiter. | M | 1 | F-09 |
 | ORC-06 | Jede Antwort eines Modells besteht aus zwei Teilen: dem Sprechtext passend zum Antwortmodus und der aufbereiteten Langfassung für die Anzeige. | M | 1 | – |
 
 ### 4.5 Fähigkeiten (FAE)
@@ -151,7 +151,7 @@ Stufe 1 hat keine Werkzeuge (RB-07). Erstes Werkzeug ist E-Mail in Stufe 2.
 
 | ID | Anforderung | Prio | Stufe | Bezug |
 |---|---|---|---|---|
-| MEM-01 | **Kurzzeitgedächtnis:** Jarvis kennt den Verlauf des Dialogs. Bezüge wie „und was meinst du dazu?“ funktionieren. Der Dialog endet nie. | M | 1 | – |
+| MEM-01 | **Kurzzeitgedächtnis:** Jarvis kennt den Verlauf des Dialogs. Bezüge wie „und was meinst du dazu?“ funktionieren. Der Dialog endet nie. Wird der Kontext zu groß, verdichtet Jarvis ältere Teile auch zwischendurch. | M | 1 | – |
 | MEM-02 | **Langzeitgedächtnis** in lesbaren Markdown-Dateien (`MEMORY.md`) auf der lokalen SSD, die der User einsehen und ändern kann | M | 1 | F-33 |
 | MEM-03 | **Nutzerprofil** je User (`<user>.md`): Name, Vorlieben, wichtige Daten | M | 1 | – |
 | MEM-04 | Jarvis durchsucht Langzeitgedächtnis und Verlauf auch nach Bedeutung statt nur nach Wortlaut (lokaler Suchindex). | S | 4 | F-33 |
@@ -197,7 +197,7 @@ Die Zahlen sind Vorschläge. Sie werden mit dem ersten Prototyp überprüft.
 
 | ID | Anforderung | Bezug |
 |---|---|---|
-| NFA-01 | **Antwortzeit:** Befehle reagieren in unter 0,5 s. Bei einfachen Anfragen beginnt die gesprochene Antwort nach unter 2 s. Dauert eine Anfrage länger als 3 s, meldet sich Jarvis kurz. | F-14 |
+| NFA-01 | **Antwortzeit:** Befehle reagieren in unter 0,5 s. Bei einfachen Anfragen beginnt die gesprochene Antwort nach unter 2 s. Dauert eine Anfrage länger als 3 s, zeigt die Anzeige eine kurze Meldung. | F-14 |
 | NFA-02 | **Mute-Zustand:** „Jarvis weiter“ wird im ruhigen Raum zu über 95 % erkannt; höchstens eine Fehlauslösung pro Tag. | – |
 | NFA-03 | **Datenschutz:** Audio wird möglichst lokal verarbeitet. Wird eine Cloud-Spracherkennung genutzt, gehen nur erkannte Sprachabschnitte hinaus, keine Daueraufnahme; im Mute-Zustand nichts. Audio wird nur im Debugmodus gespeichert. | – |
 | NFA-04 | **Sicherheit:** Rechteentscheidungen nach Abschnitt 6; jedes Modul bekommt nur die Rechte, die es braucht. | F-37 |

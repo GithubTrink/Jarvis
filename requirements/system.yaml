@@ -29,7 +29,7 @@ requirements:
   - id: SYS-REQ-DLG-003
     title: Sprachbefehle
     text: >-
-      Jarvis versteht feste Befehle (Mute, Jarvis weiter, Stopp, Wiederholen, Lauter, Leiser, Zurück,
+      Jarvis versteht feste Befehle (Mute, Jarvis weiter, Jarvis stopp, Wiederholen, Lauter, Leiser, Zurück,
       Anzeige schließen, Debug an/aus, Hilfe sowie die Schrittbefehle) und führt sie ohne Sprachmodell aus.
     source: [BEF-01, BEF-03, BEF-04, BEF-06, BEF-07, NFA-01, NFA-02]
     epic: EPIC-002
@@ -59,8 +59,9 @@ requirements:
   - id: SYS-REQ-COST-001
     title: Kostenkontrolle
     text: >-
-      Jarvis erfasst die Kosten jeder Anfrage, zeigt Verbrauch und Restguthaben, warnt ab 80 % und stoppt
-      Modellaufrufe bei aufgebrauchtem Monatsguthaben; es wird nichts zugekauft.
+      Jarvis erfasst die Kosten jeder Anfrage (direkt beim Anbieter, sonst berechnet), zeigt Verbrauch und
+      Restguthaben, warnt ab 80 % und weicht bei aufgebrauchtem Monatsguthaben auf einen alternativen
+      Modellzugang aus bzw. stoppt Modellaufrufe; es wird kein Claude-Guthaben zugekauft.
     source: [ORC-05, NFA-07, DEC-001]
     epic: EPIC-002
     story: STORY-010
