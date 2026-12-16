@@ -69,3 +69,5 @@ Nicht getestet: Cloud-Dienst, Gesamtlatenz mit Sprachmodell und Piper, Wartezeit
 
 ## Entscheidung
 Tech Lead: Stefan Trinkert · Datum: 2026-12-16 · Entscheidung: **C′**. Cloud-Vergleich für diesen Spike gestrichen; Cloud bleibt dokumentierter Ausweg (Option D). Offene Prüfpunkte 1–3 werden in der Umsetzung geklärt.
+
+**Nachtrag 2026-12-16 (PO, nach SPIKE-040/041):** Erkennung schon während der Äußerung (Teildurchläufe, Schlussdurchlauf ab Pausenbeginn). Fenstergröße des Encoders einstellbar (`stt.fenster_s`), Start mit **10 s** (Antwortbeginn 1,54 / 1,78 s). Fenster und Grenze von SWR-VOICE-002 legt der PO nach der Messung auf 50 Aufnahmen fest (SPIKE-043).

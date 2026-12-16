@@ -13,6 +13,7 @@ Wegwerf-Code, nicht Teil von Jarvis. Alles Schwere (venv, Modelle, Aufnahmen) li
 | 3 Geräte prüfen | du | `python3 spikes/SPIKE-003/aufnahme.py geraete` |
 | 4 20 Sätze aufnehmen (~10 min) | du | `python3 spikes/SPIKE-003/aufnahme.py saetze` |
 | 5 Echo-Test (~3 min) | du | `python3 spikes/SPIKE-003/aufnahme.py echo` |
+| 6 30 weitere Sätze 21–50 (~15 min, SPIKE-043) | du | `python3 spikes/SPIKE-003/aufnahme.py saetze --datei saetze-2.txt` |
 | 6 Messen und auswerten | Agent | `messung.py stt` und `messung.py echo` |
 
 `…/venv` = `~/.local/share/jarvis-dev/spike-003/venv`. Die Aufnahme braucht keine venv.

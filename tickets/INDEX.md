@@ -44,3 +44,4 @@
 | SPIKE-040 | Erkennung während der Äußerung: Prototyp und Messung |
 | SPIKE-041 | Messlauf Stufe 2: neue Erkennung und kurzer Einstiegssatz |
 | TASK-042  | Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen |
+| SPIKE-043 | Erkennungsgüte auf 50 Aufnahmen: Fenstergröße und Grenze VOICE-002 |

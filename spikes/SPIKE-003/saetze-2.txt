@@ -1,0 +1,34 @@
+# SPIKE-043 – 30 weitere Testsätze (21–50) für die Erkennungsgüte (SWR-VOICE-002)
+# Format wie saetze.txt: Nummer, Text; englische Fachbegriffe in *Sternchen* (werden nicht mitgesprochen).
+# 21–25 Befehle, 26–45 typische Fragen, 46–48 Zahlensätze (zählen nicht zur Wortfehlerrate),
+# 49–50 lange Sätze über 10 s (prüfen, ob das Erkennungsfenster mitwächst).
+21 Zurück
+22 Anzeige schließen
+23 Scroll mal runter
+24 Jarvis stopp
+25 Nochmal von vorne
+26 Was ist ein *Merge Conflict* und wie löse ich ihn auf?
+27 Wie installiere ich ein Paket mit *pip* in einer virtuellen Umgebung?
+28 Warum bricht mein *Gradle Build* mit einem Fehler ab?
+29 Erklär mir den Unterschied zwischen einem *Thread* und einem Prozess.
+30 Welche Einstellungen im *Slicer* helfen gegen Fäden zwischen den Teilen?
+31 Wie lese ich mit dem *Arduino* einen Temperatursensor aus?
+32 Was macht eigentlich ein *Reverse Proxy*?
+33 Kannst du mir kurz erklären, wofür man *Kubernetes* braucht?
+34 Wie sagt man trotzdem auf Französisch?
+35 Ich verstehe die Fehlermeldung *Null Pointer Exception* nicht.
+36 Welche Vorteile hat *SQLite* gegenüber einer einfachen Textdatei?
+37 Merk dir bitte, dass ich Antworten lieber kurz und mit Beispiel mag.
+38 Was hatten wir letzte Woche zur Anzeige besprochen?
+39 Zeig mir das bitte noch einmal auf der Anzeige.
+40 Wie schreibe ich einen *Unit Test* mit *pytest*?
+41 Was ist der Unterschied zwischen *REST* und *GraphQL*?
+42 Warum ist mein *Laptop* so langsam, wenn die virtuelle Maschine läuft?
+43 Hilf mir, eine höfliche Absage für das Treffen am Freitag zu formulieren.
+44 Wie funktioniert eigentlich *Prompt Caching* bei Sprachmodellen?
+45 Erklär mir in einfachen Worten, was die *Garbage Collection* macht.
+46 Wie viel sind zwölf Prozent Rabatt auf neunundachtzig Euro?
+47 Stell einen Timer auf fünfzehn Minuten.
+48 Wie viele Tage sind es noch bis zum vierundzwanzigsten Dezember?
+49 Ich habe in meinem *Android* Projekt das Problem, dass die *App* nach dem Drehen des Bildschirms die eingegebenen Daten verliert, woran liegt das und wie behebe ich es?
+50 Lass uns heute Abend Schritt für Schritt durchgehen, wie ich die Anzeige für Jarvis aufbaue, angefangen beim Fenster bis zur Ausgabe der Antworten.

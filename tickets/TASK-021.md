@@ -89,6 +89,7 @@ history:
 
 ## Akzeptanzkriterien
 - [ ] SWR-VOICE-002: Auf dem Referenzsatz SPIKE-003 (20 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 15 % und ≥ 10 von 14 Fachbegriffen erkannt.
+- [ ] Fenstergröße des Encoders über `stt.fenster_s` einstellbar, Standard 10 s; Äußerungen länger als das Fenster vergrößern es (Test mit synthetischem Audio)
 
 ## Auswirkungsanalyse
 Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.

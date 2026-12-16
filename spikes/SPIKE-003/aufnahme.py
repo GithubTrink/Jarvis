@@ -4,7 +4,8 @@
 Nur Standardbibliothek und die PipeWire-Werkzeuge pw-record, pw-play und pactl.
 
   python3 aufnahme.py geraete                 Mikrofone und Lautsprecher anzeigen
-  python3 aufnahme.py saetze  [--mikro NAME]  die 20 Testsätze aufnehmen (fortsetzbar)
+  python3 aufnahme.py saetze  [--mikro NAME] [--datei saetze-2.txt]
+                                              Testsätze aufnehmen (fortsetzbar; Standard: die 20 aus saetze.txt)
   python3 aufnahme.py echo    [--mikro NAME] [--lautsprecher NAME]
                                               Echo-Test: Jarvis spricht über die Lautsprecher,
                                               einmal ohne, einmal mit Echo-Unterdrückung
@@ -92,8 +93,8 @@ def pegel_hinweis(datei: Path) -> str:
 
 def cmd_saetze(args) -> None:
     quelle = args.mikro or standard_mikro()
-    saetze = lade_saetze()
-    print(f"Mikrofon: {quelle}")
+    saetze = lade_saetze(Path(__file__).resolve().parent / args.datei) if args.datei else lade_saetze()
+    print(f"Mikrofon: {quelle} · {len(saetze)} Sätze")
     print("Sprich so, wie du später mit Jarvis sprichst – normal laut, vom Arbeitsplatz aus.")
     print("Englische Begriffe einfach normal aussprechen. Tasten: Enter = weiter, w = wiederholen,")
     print("s = überspringen, q = beenden. Vorhandene Aufnahmen werden übersprungen (fortsetzbar).\n")
@@ -103,7 +104,7 @@ def cmd_saetze(args) -> None:
             print(f"[{satz.nr}] schon aufgenommen – übersprungen")
             continue
         while True:
-            print(f"\n[{satz.nr}/{len(saetze):02d}]  »{satz.text}«")
+            print(f"\n[{satz.nr}]  »{satz.text}«")
             eingabe = input("   Enter = Aufnahme starten (s/q): ").strip().lower()
             if eingabe == "q":
                 return
@@ -197,6 +198,7 @@ def main() -> None:
     s = sub.add_parser("saetze")
     s.add_argument("--mikro")
     s.add_argument("--neu", action="store_true", help="vorhandene Aufnahmen neu aufnehmen")
+    s.add_argument("--datei", help="andere Satzdatei im Ordner SPIKE-003, z. B. saetze-2.txt")
     s.set_defaults(fn=cmd_saetze)
     e = sub.add_parser("echo")
     e.add_argument("--mikro")
@@ -206,11 +208,13 @@ def main() -> None:
     argv = [kurz.get(a, a) if i == 0 else a for i, a in enumerate(sys.argv[1:])]  # „aufnahme.py 2“ = saetze
     args = ap.parse_args(argv)
     if not args.cmd:  # ohne Unterbefehl: Auswahlmenü
-        print("SPIKE-003 Aufnahme\n  1  Geräte anzeigen\n  2  20 Sätze aufnehmen\n  3  Echo-Test\n  q  beenden")
+        print("SPIKE-003 Aufnahme\n  1  Geräte anzeigen\n  2  Sätze aufnehmen (20 oder weitere 30)\n  3  Echo-Test\n  q  beenden")
         wahl = input("Auswahl: ").strip()
         if wahl not in ("1", "2", "3"):
             return
         args = ap.parse_args([{"1": "geraete", "2": "saetze", "3": "echo"}[wahl]])
+        if wahl == "2" and input("Weitere 30 Sätze (21–50) statt der ersten 20? [j/N] ").strip().lower() == "j":
+            args.datei = "saetze-2.txt"
     try:
         args.fn(args)
     except KeyboardInterrupt:
