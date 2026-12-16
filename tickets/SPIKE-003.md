@@ -85,14 +85,14 @@ history:
 - **Ausgangslage:** Laptop ohne GPU (i7-8565U, 31 GB RAM); Raummikrofon und Monitorlautsprecher; Risiko „zu langsam“ und „Jarvis hört sich selbst“.
 - **Technischer Inhalt:**
   - Varianten: faster-whisper `small` und `base` (int8, CPU), Vosk (deutsches Modell), ein Cloud-Dienst als Vergleich.
-  - Messung je Variante N ≥ 10 deutsche Sätze (aufgezeichnet, gleiche Dateien für alle): Latenz Satzende→Text, Wortfehlerrate, CPU-Last, RAM.
+  - Messung je Variante mit 20 eigenen typischen Sätzen, über das Raummikrofon aufgenommen (gleiche Dateien für alle, konzept §4.1; Mindestmaß des Profils agent-system N ≥ 10): Latenz Satzende→Text, Wortfehlerrate, CPU-Last, RAM.
   - Echo: PipeWire-Modul echo-cancel + Silero VAD; Anteil der Selbstunterbrechungen, während Piper spricht.
   - Ergebnis in `docs/spikes/SPIKE-003-stt.md` mit Rohdaten; Empfehlung als ADR-Entwurf.
 - **Abgrenzung:** keine Produktivintegration; Cloud-Dienst nur mit Testaufnahmen, nie mit Live-Mikrofon im Raum.
 - **Abhängigkeiten / Risiken:** neue Python-Abhängigkeiten nur in einer Spike-Umgebung; Kosten des Cloud-Vergleichs ≤ 1 USD.
 
 ## Akzeptanzkriterien
-- [ ] Je Variante ≥ 10 Messungen mit Latenz, Fehlerrate, CPU- und RAM-Last dokumentiert
+- [ ] Je Variante 20 Messungen mit Latenz, Fehlerrate, CPU- und RAM-Last dokumentiert
 - [ ] Echo-Test mit und ohne echo-cancel dokumentiert
 - [ ] Empfehlung mit Begründung als ADR-Entwurf
 - [ ] Timebox 3 Tage eingehalten oder Abbruch begründet

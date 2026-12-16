@@ -83,12 +83,12 @@ history:
 ## Beschreibung
 - **Ziel:** Jarvis kann sich nach dem Start unterhalten – ohne Werkzeuge – und ist bis 2027-01-31 im täglichen Einsatz.
 - **Ausgangslage:** Konzept abgestimmt, Architektur (P3) und Roadmap (P4) stehen noch aus.
-- **Technischer Inhalt:** Sprachkette (Echo-Unterdrückung, VAD, STT, TTS), Orchestrator (Haiku) mit Modell-Adapter, drei Antwortmodi, Anzeige-App (PySide6) mit Statusleiste und Kostenanzeige, Tagesverlauf, Aufräumen nach 10 Minuten Pause.
-- **Abgrenzung:** keine Werkzeuge, kein Langzeitgedächtnis, keine Rechteprüfung (Stufe 2 ff.).
+- **Technischer Inhalt:** Sprachkette (Echo-Unterdrückung, VAD, STT, TTS), Orchestrator (Haiku) mit Modell-Adapter, drei Antwortmodi, Anzeige-App (PySide6) mit Statusleiste und Kostenanzeige, Gedächtnis (MEMORY.md, Nutzerprofil, Tageszusammenfassung, Sicherung), Aufräumen nach 10 Minuten Pause.
+- **Abgrenzung:** keine Werkzeuge, keine Suche nach Bedeutung, keine Rechteprüfung (Stufe 2 ff.).
 - **Abhängigkeiten / Risiken:** SPIKE-003 (Spracherkennung und Echo) vor der Architektur.
 
 ## Akzeptanzkriterien
-- [ ] Erfolgskriterien 1–8 aus `docs/discovery/goal.md` erfüllt
+- [ ] Erfolgskriterien 1–9 aus `docs/discovery/goal.md` erfüllt
 
 ## Auswirkungsanalyse
 Grundlage aller weiteren Stufen.
