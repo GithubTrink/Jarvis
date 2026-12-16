@@ -10,7 +10,7 @@ release: null                  # "X.Y.Z" – Release, dem das Ticket zugeordnet 
 timebox_days: 3                # nur SPIKE
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog                # Spalten-ID (docs/05 §2 „Board-Spalten“; Stufe L: tickets/_config/board.yaml)
+status: ready                  # Spalten-ID (docs/05 §2 „Board-Spalten“; Stufe L: tickets/_config/board.yaml)
 owner: R3                     # aktuell zuständige Rolle oder Person
 priority: null                 # 1 = höchste, gesetzt durch PO
 estimate: null                 # Einheit laut workflow.estimation
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-16T15:31:50Z, by: R1, event: created, to: backlog }
+  - { ts: 2026-12-16T16:08:48Z, by: PO, event: status, to: ready }
 ---
 
 ## Beschreibung
@@ -101,3 +102,4 @@ history:
 Bestimmt die Reaktionszeit (Erfolgskriterium 7) und den Datenschutz (lokal vs. Cloud).
 
 ## Notizen & Entscheidungen
+- 2026-12-16 PO: freigegeben (backlog → ready).
