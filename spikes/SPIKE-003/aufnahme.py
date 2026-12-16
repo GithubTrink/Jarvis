@@ -202,7 +202,9 @@ def main() -> None:
     e.add_argument("--mikro")
     e.add_argument("--lautsprecher")
     e.set_defaults(fn=cmd_echo)
-    args = ap.parse_args()
+    kurz = {"1": "geraete", "2": "saetze", "3": "echo"}
+    argv = [kurz.get(a, a) if i == 0 else a for i, a in enumerate(sys.argv[1:])]  # „aufnahme.py 2“ = saetze
+    args = ap.parse_args(argv)
     if not args.cmd:  # ohne Unterbefehl: Auswahlmenü
         print("SPIKE-003 Aufnahme\n  1  Geräte anzeigen\n  2  20 Sätze aufnehmen\n  3  Echo-Test\n  q  beenden")
         wahl = input("Auswahl: ").strip()
