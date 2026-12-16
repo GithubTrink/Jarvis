@@ -37,3 +37,6 @@
 | TASK-033  | Anzeige: Langfassung, Schrittansicht, Zusatzfenster, Debug, Scrollen |
 | TASK-034  | Anzeige: Reaktor-Ring, Puls und „Bewegung reduzieren“ |
 | TASK-035  | Prozessaufsicht mit systemd und Installation |
+| TASK-036  | Test-Leitplanken härten |
+| TASK-037  | Netzsperre um DNS und UDP erweitern |
+| TASK-038  | CI-Lieferkette absichern |

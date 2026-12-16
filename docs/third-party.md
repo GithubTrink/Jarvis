@@ -56,6 +56,7 @@ Ausweichzugang (SWR-CORE-016, P-15): Bibliothek und Lizenz werden mit der eigene
 | Mesa (OpenGL, llvmpipe) | Qt-Quick-Rendering, xvfb | MIT | System |
 | pytest, pytest-qt | Tests | MIT | Entwicklung |
 | ruff | Lint | MIT | Entwicklung |
+| pytest-cov (mit coverage.py, Apache-2.0) | Abdeckungsbericht `reports/coverage/cobertura.xml` (TASK-015) | MIT | Entwicklung |
 | gitleaks | Secret-Scan | MIT | Entwicklung/CI |
 | Xvfb | virtueller Desktop für UI-Tests | MIT/X11 | Entwicklung |
 

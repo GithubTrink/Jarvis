@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jarvis"
+version = "0.0.1"
+description = "Jarvis – privater Sprachassistent (Stufe 1)"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "pytest-cov>=6", "ruff>=0.17"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+markers = [
+    "netz: hebt die Netzsperre für diesen Test auf (nur Spikes und ausdrücklich begründete Fälle)",
+]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+# EXE: auf dem NTFS-Laufwerk sind alle Dateien ausführbar markiert, das ist kein Befund.
+ignore = ["EXE"]
+
+[tool.ruff.lint.per-file-ignores]
+# Die Leitplanken-Tests rufen open()/io.open() bewusst ohne with auf: der Wächter muss vorher werfen.
+"tests/test_leitplanken.py" = ["SIM115", "SIM117", "UP020"]

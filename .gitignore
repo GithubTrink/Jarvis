@@ -20,3 +20,7 @@ process/
 docs/dashboard.html
 docs/tickets/
 docs/store/index.html
+
+# Testabdeckung (erzeugt von ci/local)
+.coverage
+reports/coverage/
