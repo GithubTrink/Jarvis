@@ -157,4 +157,4 @@ ci:                                    # docs/10 §3a
   platform: github                     # gitlab | github | forgejo | local (nur ci/local)
   pipeline: aktiv                      # leer = noch nicht entschieden | aktiv | abgelehnt (msdp ci write/decline)
   checked: 2026-12-16                  # Datum der letzten Erweiterungsprüfung (msdp ci checked)
-  skip: []                             # abgelehnte Bausteine, z. B. [ui, deploy]
+  skip: [release]                      # abgelehnte Bausteine, z. B. [ui, deploy]

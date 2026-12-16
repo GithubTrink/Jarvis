@@ -40,3 +40,4 @@
 | TASK-036  | Test-Leitplanken härten |
 | TASK-037  | Netzsperre um DNS und UDP erweitern |
 | TASK-038  | CI-Lieferkette absichern |
+| TASK-039  | CI: Testberichte als Artefakt aufbewahren |

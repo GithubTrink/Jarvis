@@ -32,6 +32,14 @@ jobs:
       - run: python3 -m pip install -e ".[dev]"   # pytest, pytest-cov, ruff (TASK-015)
       - run: chmod +x ci/* || true
       - run: ./ci/local
+      - name: Testberichte aufbewahren (reports, TASK-039)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 30
 
   workitem:
     name: Ticket-ID in Branch und Commits
