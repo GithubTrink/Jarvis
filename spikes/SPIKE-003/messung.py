@@ -205,7 +205,7 @@ def cmd_echo(_args) -> None:
         sprache = [(s["start"] / RATE, s["end"] / RATE) for s in segmente]
         if lauf["stopp"]:
             j = lauf["jetzt_s"]
-            fremd = [s for s in sprache if s[1] > a and s[0] < b and not (s[0] < j + 3 and s[1] > j)]
+            fremd = [s for s in sprache if s[1] > a and s[0] < b and not (j - 0.5 <= s[0] <= j + 3)]  # Nutzer beginnt nach JETZT
             fenster = audio[int(max(0, j - 0.3) * RATE):int((j + 3) * RATE)]
             text, _ = stt.erkenne(fenster)
             erkannt = "ja" if "stopp" in text.lower() or "stop" in text.lower() else "nein"
@@ -217,6 +217,7 @@ def cmd_echo(_args) -> None:
             "Pegel während Rede dBFS": f"{pegel:.1f}",
             "Fehlauslösungen (VAD)": len(fremd),
             "Fehl-Sprache s": f"{sum(e - s for s, e in fremd):.1f}",
+            "Fehlabschnitte s": ", ".join(f"{s:.1f}–{e:.1f}" for s, e in fremd) or "–",
             "»Stopp« erkannt": erkannt,
             "Text im Stopp-Fenster": text,
         })
