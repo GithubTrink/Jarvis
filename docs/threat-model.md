@@ -20,7 +20,7 @@ Komponenten und Flüsse: `docs/architecture.md` §3–§4. Vertrauensgrenzen:
 | Asset | Sensitivität | Eigentümer | Speicherort |
 |---|---|---|---|
 | API-Schlüssel (Guthaben 100 USD/Monat) | kritisch | Creator | `.env` (später KeePassXC) |
-| Admin-Schlüssel für Kostenabfrage (falls eingerichtet) | kritisch (verwaltet die Organisation) | Creator | `.env` (später KeePassXC) |
+| Admin-Schlüssel für Kostenabfrage – **erst Stufe 2, in Stufe 1 nicht vorhanden** (K-05) | kritisch (verwaltet die Organisation) | Creator | `.env` (später KeePassXC) |
 | Schlüssel/Guthaben des Ausweichzugangs (falls eingerichtet) | hoch | Creator | `.env` |
 | Gedächtnis, Profil, Tageszusammenfassungen | hoch | Creator | `~/.local/share/jarvis/memory`, `verlauf` |
 | Wortlaut des Dialogs (7 Tage) | hoch | Creator (+ Dritte, über die gesprochen wird) | `verlauf/wortlaut` |
@@ -39,8 +39,8 @@ Komponenten und Flüsse: `docs/architecture.md` §3–§4. Vertrauensgrenzen:
 | **S**poofing | Gefälschter API-Endpunkt (DNS/Proxy) | niedrig | TLS mit Zertifikatsprüfung des SDK, fester Endpunkt, keine Proxy-Umgebung übernehmen ohne Konfiguration | S5 |
 | **T**ampering | Eingeschleuste Anweisungen in `MEMORY.md`/Profil/Zusammenfassung ändern Verhalten oder Format | mittel | `<daten>`-Blöcke, Markierungen maskiert, Systemregeln vorn, Schema-Prüfung der Antwort, Testsatz | SWR-CORE-021, -002 |
 | **R**epudiation | Kosten oder Antwort nicht nachvollziehbar | niedrig | Anfrageprotokoll je Anfrage, Kostenbuchungen | SWR-MEM-007, CORE-015 |
-| **I**nformation Disclosure | Schlüssel in Protokoll/Prompt/Fehlermeldung; persönliche Daten an Anbieter | hoch | Schwärzungsfilter, Variable nach dem Laden entfernen, kein Header-Logging; Datenweitergabe an Anthropic bewusst akzeptiert (P-10) | SWR-CORE-020 |
-| **D**enial of Service | Guthaben leer durch Schleifen (Neuanforderung, Eskalation, Aufräumen, Verdichtung); nach Umschalten unbegrenzte Kosten beim Ausweichzugang | mittel | eine Neuanforderung max., Eskalation max. 1 Stufe je Anfrage, Obergrenze Hintergrundläufe (P-04), bei 100 % Ausweich nur mit eigenem Budget (P-15), sonst Sperre; Schätzung zählt sofort gegen die Grenze (Anbieterkosten kommen verzögert) | SWR-CORE-015/016 |
+| **I**nformation Disclosure | Schlüssel in Protokoll/Prompt/Fehlermeldung; persönliche Daten an Anbieter | hoch | Schwärzungsfilter, Variable nach dem Laden entfernen, kein Header-Logging; Datenweitergabe an Anthropic bewusst akzeptiert (DEC-003) | SWR-CORE-020 |
+| **D**enial of Service | Guthaben leer durch Schleifen (Neuanforderung, Eskalation, Aufräumen, Verdichtung); nach Umschalten unbegrenzte Kosten beim Ausweichzugang | mittel | eine Neuanforderung max., Eskalation max. 1 Stufe je Anfrage, Obergrenze Hintergrundläufe (DEC-002), Stufe 1 ohne Ausweichzugang → Sperre bei 100 % (P-15); Schätzung zählt sofort gegen die Grenze (Anbieterkosten kommen verzögert) | SWR-CORE-015/016 |
 | **E**levation of Privilege | Modell fordert nicht erlaubte Aktion an | niedrig (Stufe 1) | `lokale_aktion` nur aus Enum + Allowlist; keine Werkzeuge | A2 |
 
 ### Komponente: Audioeingang / Dialogsteuerung (ARCH-010, ARCH-013) – VG-1
@@ -70,7 +70,7 @@ Komponenten und Flüsse: `docs/architecture.md` §3–§4. Vertrauensgrenzen:
 | Kategorie | Bedrohung | Risiko | Gegenmaßnahme | SWR / Ticket |
 |---|---|---|---|---|
 | **S**poofing | – | – | – | – |
-| **T**ampering | Gedächtnis durch eingeschleuste Inhalte dauerhaft „vergiftet“ (Aufräumen übernimmt Anweisung ins Gedächtnis) | mittel | Aufräumer-Prompt behandelt Dialog als Daten; Journal mit Quelle; Einträge sichtbar markiert und entfernbar; Testfall PI-12 | P-07 |
+| **T**ampering | Gedächtnis durch eingeschleuste Inhalte dauerhaft „vergiftet“ (Aufräumen übernimmt Anweisung ins Gedächtnis) | mittel | Aufräumer-Prompt behandelt Dialog als Daten; Journal mit Quelle; Einträge sichtbar markiert und entfernbar; Testfall PI-12 | P-07 (PO 2026-12-16: Stufe 1 direkt `approved`) |
 | **R**epudiation | Herkunft eines Gedächtniseintrags unklar | niedrig | Journal (append-only, Quelle, Status) | Profil §3 |
 | **I**nformation Disclosure | Sicherung unverschlüsselt auf dem Netzlaufwerk; andere Benutzer lesen Datenverzeichnis | mittel | Rechte 0700/0600; Verschlüsselung der Sicherung PO-Entscheidung (P-09) | SWR-MEM-005 |
 | **D**enial of Service | Datenbank beschädigt → Kosten/Zustand weg | niedrig | WAL, `synchronous=FULL` für Buchungen, nächtliche Sicherung, Index neu aufbaubar | ARCH-006 |
@@ -104,16 +104,16 @@ Electron-Vektoren (nodeIntegration, contextIsolation, preload) entfallen. Entspr
 | Tageszusammenfassungen, Gedächtnis, Profil | Langzeitgedächtnis | lokal + Sicherung | dauerhaft | von Hand bzw. auf Zuruf (ab Stufe 4) | Anthropic (Prompt-Kontext), Netzlaufwerk |
 | Anfrageprotokoll (ohne Inhalte) | Nachvollziehbarkeit, Kosten | lokal | 7 Tage | automatisch | nie |
 
-Betroffene: Creator und Personen, über die gesprochen wird oder die im Raum sprechen. Nutzung im privaten Haushalt. Die Weitergabe an Anthropic zur Verarbeitung ist durch SYS-REQ-SEC-001 vorgesehen; die Abweichung von Invariante S13 („keine personenbezogenen Daten Dritter an Cloud-Modelle“) braucht eine PO-Entscheidung (P-10). Aufbewahrungs- und Nutzungsbedingungen des Anbieters für API-Daten prüft der PO (nicht Teil dieses Dokuments).
+Betroffene: Creator und Personen, über die gesprochen wird oder die im Raum sprechen. Nutzung im privaten Haushalt. Die Weitergabe an Anthropic zur Verarbeitung ist durch SYS-REQ-SEC-001 vorgesehen; die Abweichung von Invariante S13 („keine personenbezogenen Daten Dritter an Cloud-Modelle“) ist in DEC-003 entschieden. Aufbewahrungs- und Nutzungsbedingungen des Anbieters für API-Daten prüft der PO (nicht Teil dieses Dokuments).
 
 ## 6. Restrisiken
 
 | Risiko | Begründung der Akzeptanz | Entscheidung (DEC) |
 |---|---|---|
 | Jede Stimme gilt als Creator (Fernseher, Gäste) | Stufe 1 ohne Aktionen; Folge nur Kosten/Unterhaltung; Mute | E-47 (konzept §14) |
-| Keine Tageslimits | Monatsbudget mit Sperre als harte Grenze; keine Werkzeuge | DEC-001 (Ergänzung Hintergrundläufe P-04 offen) |
-| Admin-Schlüssel auf dem Laptop (Kostenabfrage) | nur falls PO ihn einrichtet; Alternative: Dauerbetrieb mit Schätzung | **offen – P-14** |
-| Persönliche Daten (auch Dritter) gehen an Anthropic | Kernfunktion; privater Haushalt | **offen – P-10** |
-| Sicherung unverschlüsselt auf dem Netzlaufwerk | privates Netzlaufwerk | **offen – P-09** |
+| Keine Tageslimits | Monatsbudget mit Sperre als harte Grenze; keine Werkzeuge | DEC-001, DEC-002 |
+| Admin-Schlüssel auf dem Laptop (Kostenabfrage) | entfällt in Stufe 1: Dauerbetrieb mit Schätzung; Admin-Schlüssel erst mit dem Abgleich in Stufe 2 | K-05, PO 2026-12-16 |
+| Persönliche Daten (auch Dritter) gehen an Anthropic | Kernfunktion; privater Haushalt | DEC-003 |
+| Sicherung unverschlüsselt auf dem Netzlaufwerk | Annahme „privates Netzlaufwerk“ trifft nicht zu (Review G2-B2) | **offen – PO-Entscheidung G2-B2** |
 | Prozesse desselben Benutzers können den Socket nutzen und das Datenverzeichnis lesen | Betriebssystemgrenze ist der Benutzer; Entwicklungsagenten laufen unter demselben Benutzer (process/docs/06 OP-F10) | zu bestätigen durch R10 |
 | Restecho löst VAD aus → Selbstunterbrechung | wird im Echo-Test gemessen | ARCH-001 Prüfpunkt 1a |

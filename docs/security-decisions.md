@@ -17,7 +17,7 @@
 | Geheimnis | Ablage Stufe 1 | Zugriff | Später |
 |---|---|---|---|
 | Anthropic-API-Schlüssel | `.env` im Projektstamm (nicht versioniert, `.gitignore`), Vorlage `.env.example` | systemd `EnvironmentFile=` setzt `ANTHROPIC_API_KEY` für den Kern; nur ARCH-024 liest die Variable und gibt sie nur an den Anthropic-Adapter | KeePassXC über Secret Service (MEM-06, Stufe 2) |
-| Admin-/organisationsweiter Schlüssel für die Kostenabfrage (nur falls vom PO eingerichtet, P-14) | wie oben, eigene Variable (z. B. `ANTHROPIC_ADMIN_KEY`) | nur ARCH-024 → Kostenquelle; nur lesende Endpunkte werden aufgerufen; **höchste Schutzstufe**: ein Admin-Schlüssel kann die Organisation verwalten. Wenn möglich Schlüssel mit minimalen Rechten; Rotation wie unten | KeePassXC |
+| Admin-/organisationsweiter Schlüssel für die Kostenabfrage – **Stufe 2, in Stufe 1 nicht vorhanden** (K-05, P-14) | wie oben, eigene Variable (z. B. `ANTHROPIC_ADMIN_KEY`) | nur ARCH-024 → Kostenquelle; nur lesende Endpunkte werden aufgerufen; **höchste Schutzstufe**: ein Admin-Schlüssel kann die Organisation verwalten. Wenn möglich Schlüssel mit minimalen Rechten; Rotation wie unten | KeePassXC |
 | Schlüssel des Ausweichzugangs (falls konfiguriert, P-15) | wie oben, eigene Variable | nur ARCH-024 → Ausweich-Adapter | KeePassXC |
 
 Regeln:
@@ -37,7 +37,7 @@ Regeln:
 | **intern** | Anfrageprotokoll (ohne Inhalte), Kosten, Konfiguration | lokal | Kosten nein; Konfiguration nein | Schwärzung, keine Inhalte |
 | **öffentlich** | Code, Doku, Standardkonfiguration | Repo | ja (GitHub) | Secret-Scan |
 
-Personenbezogene Daten Dritter (Gespräche über Familie, Kollegen) können im Dialog vorkommen und gehen dann an Anthropic. Das berührt Invariante S13 – Entscheidung durch den PO nötig (architecture.md P-10). Zweck, Speicherort, Aufbewahrung und Löschung: `docs/data-model.md` §5; Übermittlung an Dritte: nur Anthropic (Modellverarbeitung) und das eigene Netzlaufwerk.
+Personenbezogene Daten Dritter (Gespräche über Familie, Kollegen) können im Dialog vorkommen und gehen dann an Anthropic. Das berührt Invariante S13 – vom PO entschieden in DEC-003. Zweck, Speicherort, Aufbewahrung und Löschung: `docs/data-model.md` §5; Übermittlung an Dritte: nur Anthropic (Modellverarbeitung) und das eigene Netzlaufwerk.
 
 ## 4 Authentisierungs- und Autorisierungskonzept
 
@@ -80,8 +80,8 @@ Stufe 1 kennt nur `stefan`/Creator. Werkzeug-Spalten je konkretem Werkzeug (E-Ma
 |---|---|---|---|
 | A1 | Externe Inhalte sind Daten | Dateiinhalte (MEMORY.md, Profil, Zusammenfassungen, Verlaufsauszüge) im Prompt in `<daten>`-Blöcken, Markierungen maskiert, Regel im Systemprompt; keine Mails/Webseiten in Stufe 1 | SWR-CORE-021, Testsatz `tests/fixtures/prompt_injection/cases.yaml` |
 | A2 | Rechte im Backend | keine Werkzeuge; lokale Aktionen über Allowlist im Kern (ARCH-041) | Unit-Test: unbekannte `lokale_aktion` wird abgewiesen (Schema + Allowlist) |
-| A3 | Schreiben ohne Aufsicht nur als Entwurf | einzige unbeaufsichtigte Schreibaktion: Übernahme ins Gedächtnis beim Aufräumen → Journal mit Status; Stufe 1 direkt `approved` (eigener Dialog als Quelle) – **PO-Bestätigung nötig** (P-07) | Journal-Test |
-| A4 | Harte Tageslimits | **Abweichung per DEC-001**: keine Tageslimits; harte Obergrenze Monatsbudget mit Umschalten auf Ausweichzugang bzw. Sperre (SWR-CORE-016). Achtung: mit Ausweichzugang gibt es für dessen Kosten keine Obergrenze, solange der PO kein Budget festlegt (P-15). Ergänzung vorgeschlagen: Obergrenze für Hintergrundläufe je Tag (P-04) | DEC-001, SWR-CORE-016 |
+| A3 | Schreiben ohne Aufsicht nur als Entwurf | einzige unbeaufsichtigte Schreibaktion: Übernahme ins Gedächtnis beim Aufräumen → Journal mit Status; Stufe 1 direkt `approved` (eigener Dialog als Quelle) – vom PO bestätigt 2026-12-16 (P-07) | Journal-Test |
+| A4 | Harte Tageslimits | **Abweichung per DEC-001**: keine Tageslimits; harte Obergrenze Monatsbudget mit Umschalten auf Ausweichzugang bzw. Sperre (SWR-CORE-016). Stufe 1 ohne Ausweichzugang (= Sperre, P-15); ein späterer Ausweichzugang braucht ein Pflicht-Budget (Auflage A-6). Obergrenze für Hintergrundläufe je Tag: DEC-002 | DEC-001, DEC-002, SWR-CORE-016 |
 | A5 | Audit-Log | keine ausgeführten Aktionen außer lokalen Anzeigeaktionen; Anfrageprotokoll je Anfrage mit Weg/Modell/Kosten, 7 Tage (SWR-MEM-007); Gedächtnisjournal dauerhaft | SWR-MEM-007 |
 | A6 | Kein offener Port | Unix-Socket 0600, kein TCP/UDP-Listener; Modelle offline (`HF_HUB_OFFLINE=1`) | SWR-CORE-022 |
 | A7 | Prompt-Injection-Testsatz | 14 Fälle als Entwurf | `tests/fixtures/prompt_injection/cases.yaml` |
@@ -100,4 +100,4 @@ Stufe 1 kennt nur `stefan`/Creator. Werkzeug-Spalten je konkretem Werkzeug (E-Ma
 
 ## 7 Für die Freigabe offen
 
-P-04 (Hintergrund-Obergrenze / DEC-001-Ergänzung), P-07 (Gedächtnisübernahme), P-08 (Debug-Audio), P-09 (Sicherung unverschlüsselt?), P-10 (S13-Abweichung für Produktbetrieb) – siehe `docs/architecture.md` §10.
+Entschieden am 2026-12-16: P-04 → DEC-002, P-07 (Stufe 1 direkt `approved`), P-08 (höchstens 24 h), P-10 → DEC-003. Offen: Sicherungsziel und Verschlüsselung (Review G2-B2), Auflagen A-1 bis A-9 aus `docs/reviews/REVIEW-2026-12-16-security-g2.md`.

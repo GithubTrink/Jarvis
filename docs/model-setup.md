@@ -103,7 +103,7 @@ modelle:
 ```yaml
 # config/default/budget.yaml (Entwurf)
 monatsbudget_usd: 100
-stichtag: 1                 # Tag des Monatswechsels (P-06)
+stichtag: 11                # Tag des Monatswechsels (P-06, PO 2026-12-16)
 warnung_ab_prozent: 80
 sperre_ab_prozent: 100
 korrekturen: []             # Fremdverbrauch, z. B. { monat: "2026-12", usd: 3.20, grund: "SPIKE-Kosten" } (P-05)

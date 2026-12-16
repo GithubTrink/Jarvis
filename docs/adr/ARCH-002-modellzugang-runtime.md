@@ -56,7 +56,7 @@ Was dagegen spricht: Ab Stufe 2 muss die Werkzeugschleife selbst gebaut werden; 
 - Das Gateway kennt **Zugänge**: `haupt` (Anthropic) und optional `ausweich` (eigener Adapter, gleicher Port, eigene Ebenen-Zuordnung in `modelle.yaml`, eigener Schlüssel über ARCH-024). Der Orchestrator wählt den Zugang, nicht der Adapter.
 - Bei ≥ 100 % des Monatsguthabens (bestätigt + geschätzt) schaltet der Orchestrator für alle Ebenen auf `ausweich`, sagt den Wechsel einmal an und meldet ihn an die Anzeige; ist kein Ausweichzugang konfiguriert → `gesperrt` (keine Modellaufrufe, feste Meldung). Am Stichtag zurück auf `haupt`.
 - Hintergrundaufträge (Aufräumen, Verdichtung, Tageszusammenfassung) folgen derselben Regel; im Zustand `gesperrt` werden sie aufgeschoben, der Wortlaut bleibt erhalten.
-- Kandidaten (Entscheidung offen, architecture.md P-15): OpenRouter (Cloud, eigener Schlüssel und eigenes Guthaben – Kosten außerhalb des Claude-Guthabens), lokales Modell **im Prozess** (kein lokaler TCP-Server wegen A6). Vor Inbetriebnahme eigene ADR mit Messung von Formattreue (ARCH-003) und Latenz.
+- Stufe 1: kein Ausweichzugang (PO 2026-12-16). Kandidaten für später (eigene ADR mit Pflicht-Budget, Auflage A-6; Datenweitergabe an weitere Empfänger braucht eine eigene DEC): OpenRouter (Cloud, eigener Schlüssel und eigenes Guthaben – Kosten außerhalb des Claude-Guthabens), lokales Modell **im Prozess** (kein lokaler TCP-Server wegen A6). Vor Inbetriebnahme eigene ADR mit Messung von Formattreue (ARCH-003) und Latenz.
 - Kosten des Ausweichzugangs werden in eigener Kategorie `ausweich` gebucht, mit eigener Preistabelle; die Grenzen des Claude-Guthabens gelten dafür nicht – ein eigenes Budget legt der PO fest.
 
 ## Kostenerfassung beim Anbieter (SWR-CORE-015)
@@ -86,11 +86,11 @@ Offen (architecture.md P-14, K-05): ob die mit dem Max-Abo verknüpfte Organisat
 
 | # | Prüfpunkt | Stand |
 |---|---|---|
-| 1 | Tech Lead bestätigt Abweichung von konzept §4 (Agent SDK als erste Umsetzung) | offen |
+| 1 | Tech Lead bestätigt Abweichung von konzept §4 (Agent SDK als erste Umsetzung) | erledigt – PO 2026-12-16 |
 | 2 | Durchstich misst Zeit bis erster Satz Sprechtext mit Haiku (N ≥ 10, Kostenprotokoll) | offen (Umsetzung) |
 | 3 | Aktuelle Modell-IDs und Preise für Haiku/Sonnet/Opus in `config/modelle.yaml`/`preise.yaml` eintragen und belegen | offen (vor Umsetzung) |
-| 4 | PO klärt Admin-/organisationsweiten Schlüssel für die Kostenabfrage (P-14); sonst Dauerbetrieb mit Schätzung | offen |
-| 5 | PO wählt Ausweichzugang und dessen Budget oder bestätigt „keiner = Sperre“ für Stufe 1 (P-15) | offen |
+| 4 | PO klärt Admin-/organisationsweiten Schlüssel für die Kostenabfrage (P-14); sonst Dauerbetrieb mit Schätzung | erledigt – Stufe 1 ohne Admin-Schlüssel, Abgleich ab Stufe 2 (K-05) |
+| 5 | PO wählt Ausweichzugang und dessen Budget oder bestätigt „keiner = Sperre“ für Stufe 1 (P-15) | erledigt – keiner = Sperre |
 
 ## Alternativen, nicht weiterverfolgt
 - OpenRouter als erster Zugang: zusätzliche Partei, kein Max-Guthaben – später als Adapter (NFA-12).

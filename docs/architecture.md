@@ -4,10 +4,10 @@
 |---|---|
 | Status | **Entwurf** (P3, R3) – wartet auf G2 (Freigabe Mensch bzw. Auto-Kritiker, Bestätigung Sicherheitsdesign durch R10) |
 | Stand | 2026-12-16 |
-| Grundlage | `requirements/system.yaml`, `requirements/software.yaml` (Baseline Stufe 1, 44 SWR, Status draft – G1 steht aus; Stand nach PO-Durchsicht, Commit 14ed785: „Jarvis stopp“, Zwischenmeldung nur in der Anzeige, Kosten beim Anbieter, Ausweichmodell, Verdichtung), `docs/discovery/konzept.md`, `docs/adr/ARCH-001-spracherkennung.md` |
+| Grundlage | `requirements/system.yaml`, `requirements/software.yaml` (Baseline Stufe 1, 46 SWR, **G1 freigegeben 2026-12-16**, Status approved), `docs/discovery/konzept.md`, `docs/adr/ARCH-001-spracherkennung.md` |
 | Zugehörig | ADRs `docs/adr/ARCH-001` … `ARCH-009`, `docs/ipc-api.md`, `docs/schemas/`, `docs/threat-model.md`, `docs/security-decisions.md`, `docs/data-model.md`, `docs/model-setup.md`, `docs/third-party.md`, `tests/fixtures/prompt_injection/cases.yaml` |
 
-> Hinweis: Die SWR stehen noch auf `draft`. Diese Architektur baut auf dem Entwurf auf; ändert G1 eine SWR, wird die Zuordnung in §6 nachgezogen.
+> Hinweis: Neu mit G1 sind SWR-UI-008 (Scrollen per Sprache) und SWR-UI-009 (Meldungsbanner), in die Zuordnungstabelle §6 eingetragen; SWR-CORE-015 ist reiner Schätzbetrieb.
 
 ## 1 Leitlinien
 
@@ -274,6 +274,8 @@ Alle 44 SWR aus `requirements/software.yaml`. Erstgenannte Komponente ist verant
 | SWR-UI-005 | Schrittansicht | ARCH-026 | |
 | SWR-UI-006 | Verlaufsfenster | ARCH-020, ARCH-015, ARCH-026 | §5.3 |
 | SWR-UI-007 | Debugmodus erkannter Text | ARCH-026, ARCH-013 | |
+| SWR-UI-008 | Scrollen per Sprache | ARCH-014, ARCH-026 | Befehl ohne Modellaufruf |
+| SWR-UI-009 | Meldungsbanner 60 s | ARCH-026 | |
 | SWR-CORE-012 | Absicht erkennen, weiterleiten | ARCH-015, ARCH-014 | |
 | SWR-CORE-013 | Gestufte Modellwahl | ARCH-015, ARCH-023 | Kriterien in `modelle.yaml` |
 | SWR-CORE-014 | Austauschbarer Modellzugang | ARCH-017 | ARCH-002; statische Importprüfung im CI |
