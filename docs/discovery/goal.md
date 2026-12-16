@@ -20,7 +20,7 @@ Bis **31.01.2027** läuft Jarvis in **Ausbaustufe 1 („Unterhaltung“)** auf d
 6. Nach 10 Minuten Pause wird aufgeräumt; „Was haben wir heute besprochen?“ zeigt den Verlauf.
 7. Reaktionszeit (NFA-01): Befehle unter 0,5 s; bei einfachen Anfragen beginnt die gesprochene Antwort nach unter 2 s; dauert es länger als 3 s, meldet sich Jarvis kurz.
 8. Gedächtnis: `MEMORY.md` und Nutzerprofil werden geführt; je Tag entsteht eine dauerhafte Tageszusammenfassung; „Was haben wir gestern besprochen?“ funktioniert; nächtliche Sicherung auf das Netzlaufwerk.
-9. Kosten: kein API-Verbrauch über die Tagesgrenze (`security.agent_daily_cost_limit`); Warnung ab 80 % des Monatsguthabens; keine Aufladung.
+9. Kosten: Verbrauch und Restguthaben sichtbar; Warnung ab 80 % des Monatsguthabens; Stopp der Modellaufrufe bei leerem Guthaben; keine Aufladung.
 
 ## Risiken und Spike-Bedarf
 | Risiko | Spike / Maßnahme |

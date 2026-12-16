@@ -116,8 +116,8 @@ security:
   dependency_scan: true
   sast: true
   audit_before_release: true           # G8, nicht abschaltbar
-  agent_daily_call_limit: 500          # nur agent-system: harte Obergrenze pro Tag
-  agent_daily_cost_limit: 3.00         # USD/Tag; Monatsguthaben 100 USD (Max 5x), kein Nachkauf
+  agent_daily_call_limit: null         # zu Beginn bewusst kein Tageslimit (PO 2026-12-16, Abweichung von A4 – docs/decisions/DEC-001-tageslimits.md)
+  agent_daily_cost_limit: null         # dto.; harte Grenze bleibt das Monatsguthaben von 100 USD (kein Nachkauf, Stopp bei leerem Guthaben)
 
 reports:
   junit: ["reports/junit/*.xml"]
@@ -149,7 +149,7 @@ target_device: {}                      # optional: Zielhardware/Testgerät (Mode
 
 budget:
   api_eur: 0                           # kein zusätzliches Geld: Entwicklung über das Claude-Abo, Jarvis selbst nur aus dem
-                                       # 100-USD-Monatsguthaben des Max-Plans (Nachkauf aus, Tagesgrenze security.agent_daily_cost_limit)
+                                       # 100-USD-Monatsguthaben des Max-Plans (Nachkauf aus, Stopp bei leerem Guthaben)
   timebox: "2027-01-31"                # Stufe 1 (Unterhaltung) im täglichen Einsatz
 
 ci:                                    # docs/10 §3a
