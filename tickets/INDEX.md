@@ -68,3 +68,5 @@
 | TASK-064  | Antwortzeit und Antwortlänge: Thinking aus, Effort low, kurzer Einstiegssatz, Langfassungs-Hinweis lokal |
 | TASK-065  | Restlatenz Erkennung und Piper: Satzende bis hörbar Median < 2 s |
 | TASK-066  | Startskript spikes/echt-messen für Spike-Messläufe mit echtem Modell |
+| TASK-067  | Antwortvorgabe: lokale Aktionen von der Regel „nur nach Werkzeugergebnis bestätigen“ ausnehmen |
+| TASK-068  | Steuerblock: Zeitzone zur Zeile „Jetzt“ ergänzen |
