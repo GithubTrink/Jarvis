@@ -4,6 +4,8 @@
   python durchstich.py messen [--n 20]          # echte Messung mit Claude Haiku (braucht ANTHROPIC_API_KEY)
   python durchstich.py probe-stufe2             # Stufe 2 (SPIKE-041) mit Fake-Modell, ohne Netz und Kosten
   python durchstich.py messen-stufe2 [--n 20]   # Stufe 2 echt: neue Erkennung + kurzer Einstiegssatz
+  python durchstich.py probe-erkenner          # Stufe 2 je Spracherkenner (SPIKE-045), Fake-Modell, ohne Kosten
+  python durchstich.py messen-erkenner [--n 20] [--erkenner base,parakeet-v3,parakeet-de]   # echt, kurzer Einstieg
   python durchstich.py echo-aufnehmen [--laeufe 10]   # Echo-Test: Jarvis spricht, du bleibst still
   python durchstich.py echo-auswerten
 
@@ -389,6 +391,104 @@ def bericht_stufe2(daten: list[dict], zeilen: list[dict], summe: float, stempel:
         print(f"Geschrieben: {ERGEBNISSE}/SPIKE-041-messung.md, -messung.csv, -kosten.csv")
 
 
+# ── Stufe 2 je Erkenner (SPIKE-045): whisper-base gegen Parakeet TDT ───────────
+
+ERKENNER = ["base", "parakeet-v3", "parakeet-de"]
+
+
+def lauf_erkenner(modell: object, erkenner: list[str], n: int, echt: bool) -> None:
+    """Wie Stufe 2 mit kurzem Einstiegssatz, aber je Spracherkenner (SPIKE-044). Jede Äußerung läuft durch alle
+    Erkenner direkt nacheinander, damit Lastschwankungen alle gleich treffen. Erkennung bereit = Satzende bestätigt
+    (Nachlauf 300 ms) und Text fertig; das Sprachmodell bekommt den Text des jeweiligen Erkenners."""
+    import alternativen as al
+    import inkrementell as ik
+    from gemeinsam import wortfehler
+
+    saetze = {s.nr: s for s in lade_saetze(SPIKE_DIR.parent / "SPIKE-003" / "saetze.txt")}
+    liste = (ABFRAGEN + WIEDERHOLT)[:n]
+    erk = {}
+    for name in erkenner:
+        print(f"Lade Erkenner {name} …", flush=True)
+        erk[name] = al.VARIANTEN[name][1]()
+    daten = []
+    for nr in liste:
+        audio = lade_audio(AUFNAHMEN / f"s{nr}.wav")
+        s0, s1 = ik.sprachbereich(audio)
+        for name in erkenner:
+            roh, warten, _ = erk[name].lauf(audio[s0:s1])
+            text = al.steuerwort_abgleich(roh)
+            bereit = max(ik.NACHLAUF_S + ik.VAD_BLOCK_S, warten)
+            daten.append({"erkenner": name, "nr": nr, "erkannt": text, "t_stt_bereit": bereit,
+                          "wer": wortfehler(saetze[nr].text, text)})
+            print(f"  s{nr} {name:12s} bereit {bereit:.2f} s · {text}", flush=True)
+    sprecher = Sprecher()
+    sprecher.erster_ton("Aufwärmen.")
+    zeilen, summe = [], 0.0
+    stempel = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    if echt:  # Aufwärmen: Verbindung und Cache, zählt in die Kosten, nicht in die Messung
+        summe += kosten(modell.frage("Sag nur: bereit.", True)["usage"])
+    print(f"\nSprachmodell {modell.name}", flush=True)
+    for d in daten:   # verschränkt: s06 base, s06 parakeet …, s07 base …
+        if summe > KOSTEN_GRENZE_USD:
+            sys.exit(f"Kostengrenze {KOSTEN_GRENZE_USD} USD erreicht – Abbruch.")
+        r = modell.frage(d["erkannt"], True)
+        k = kosten(r["usage"])
+        summe += k
+        t_tts = sprecher.erster_ton(r["satz"])[0] if r["satz"] else float("nan")
+        z = {"variante": d["erkenner"], "nr": d["nr"], "t_stt_bereit": d["t_stt_bereit"],
+             "t_erstes_token": r["t_erstes_token"], "t_erster_satz": r["t_erster_satz"] or float("nan"),
+             "t_tts": t_tts, "woerter_erster_satz": len((r["satz"] or "").split()),
+             "input": r["usage"]["input"], "cache_write": r["usage"]["cache_write"],
+             "cache_read": r["usage"]["cache_read"], "output": r["usage"]["output"], "kosten_usd": k,
+             "erkannt": d["erkannt"], "satz": r["satz"] or ""}
+        z["gesamt"] = d["t_stt_bereit"] + z["t_erster_satz"] + t_tts + AUSGABE_PUFFER_S
+        zeilen.append(z)
+        print(f"  s{d['nr']} {d['erkenner']:12s} Satz {z['t_erster_satz']:.2f} s · TTS {t_tts:.2f} s · "
+              f"gesamt {z['gesamt']:.2f} s · {z['satz']}", flush=True)
+    bericht_erkenner(daten, zeilen, summe, stempel, echt)
+
+
+def bericht_erkenner(daten: list[dict], zeilen: list[dict], summe: float, stempel: str, echt: bool) -> None:
+    import os
+    md = [f"# SPIKE-045 – Stufe 2 je Spracherkenner {'(echt, ' + MODELL + ')' if echt else '(PROBE mit Fake-Modell)'}",
+          "", f"Lauf {stempel} · N = {len({d['nr'] for d in daten})} Äußerungen je Erkenner · "
+          f"Kosten gesamt {summe:.4f} USD · Load am Ende {os.getloadavg()[0]:.1f}", "",
+          ("Kurzer Einstiegssatz (SPIKE-041), Nachlauf 300 ms, Stille am Anfang abgeschnitten. Zeiten in s, "
+           "Median / P90. „gesamt“ = Erkennung bereit + bis erster Satz + Piper erster Satz "
+           f"+ {AUSGABE_PUFFER_S} s Ausgabepuffer (Annahme). Wortfehler auf den Anfragen 06–20."), "",
+          "| Erkenner | Wortfehler | Erkennung bereit | erster Satz | Piper | gesamt | < 2 s | P90 < 2,5 s |",
+          "|---|---|---|---|---|---|---|---|"]
+    for v in dict.fromkeys(z["variante"] for z in zeilen):
+        zz = [z for z in zeilen if z["variante"] == v]
+        dd = [d for d in daten if d["erkenner"] == v]
+        f, w = sum(d["wer"][0] for d in dd), sum(d["wer"][1] for d in dd)
+        ges = sorted(z["gesamt"] for z in zz if not math.isnan(z["gesamt"]))
+        p90 = ges[max(0, math.ceil(0.9 * len(ges)) - 1)] if ges else float("nan")
+        md.append(f"| {v} | {100 * f / w:.1f} % ({f}/{w}) | {kennzahl([z['t_stt_bereit'] for z in zz])} | "
+                  f"{kennzahl([z['t_erster_satz'] for z in zz])} | {kennzahl([z['t_tts'] for z in zz])} | "
+                  f"{kennzahl([z['gesamt'] for z in zz])} | {sum(1 for x in ges if x < 2.0)} von {len(zz)} | "
+                  f"{'ja' if p90 < 2.5 else 'nein'} |")
+    md += ["", "## Erkannte Texte und erste Sätze", "",
+           "| Satz | Erkenner | erkannt | erster Satz |", "|---|---|---|---|"]
+    md += [f"| s{z['nr']} | {z['variante']} | {z['erkannt']} | {z['satz']} |" for z in zeilen]
+    text = "\n".join(md) + "\n"
+    print("\n" + text)
+    if echt:
+        ERGEBNISSE.mkdir(parents=True, exist_ok=True)
+        (ERGEBNISSE / "SPIKE-045-messung.md").write_text(text, encoding="utf-8")
+        felder = [k for k in zeilen[0] if k not in ("satz", "erkannt")]
+        with open(ERGEBNISSE / "SPIKE-045-messung.csv", "w", newline="", encoding="utf-8") as fh:
+            cw = csv.DictWriter(fh, fieldnames=felder, extrasaction="ignore")
+            cw.writeheader()
+            cw.writerows(zeilen)
+        with open(ERGEBNISSE / "SPIKE-045-kosten.csv", "w", newline="", encoding="utf-8") as fh:
+            cw = csv.writer(fh)
+            cw.writerow(["zeit", "modell", "anfragen", "input", "cache_write", "cache_read", "output", "kosten_usd"])
+            cw.writerow([stempel, MODELL, len(zeilen) + 1] + [sum(z[k] for z in zeilen) for k in
+                        ("input", "cache_write", "cache_read", "output")] + [f"{summe:.4f}"])
+        print(f"Geschrieben: {ERGEBNISSE}/SPIKE-045-messung.md, -messung.csv, -kosten.csv")
+
+
 # ── Echo-Test (ARCH-001 Prüfpunkt 1a) ───────────────────────────────────────
 def cmd_echo_aufnehmen(args) -> None:
     import aufnahme as a
@@ -447,6 +547,10 @@ def main() -> None:
     m.add_argument("--n", type=int, default=20)
     sub.add_parser("probe-stufe2").add_argument("--n", type=int, default=3)
     sub.add_parser("messen-stufe2").add_argument("--n", type=int, default=20)
+    for name, n in [("probe-erkenner", 3), ("messen-erkenner", 20)]:
+        pe = sub.add_parser(name)
+        pe.add_argument("--n", type=int, default=n)
+        pe.add_argument("--erkenner", default=",".join(ERKENNER))
     e = sub.add_parser("echo-aufnehmen")
     e.add_argument("--laeufe", type=int, default=10)
     sub.add_parser("echo-auswerten")
@@ -465,6 +569,13 @@ def main() -> None:
         if not os.environ.get("ANTHROPIC_API_KEY"):
             sys.exit("ANTHROPIC_API_KEY ist nicht gesetzt – siehe README (Schlüssel aus .env in die Umgebung laden).")
         lauf_stufe2([Haiku(True, SYSTEM, "haiku-lang"), Haiku(True, SYSTEM_KURZ, "haiku-kurz")], args.n, echt=True)
+    elif args.cmd == "probe-erkenner":
+        lauf_erkenner(FakeModell("fake-kurz", kurz=True), args.erkenner.split(","), args.n, echt=False)
+    elif args.cmd == "messen-erkenner":
+        import os
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            sys.exit("ANTHROPIC_API_KEY ist nicht gesetzt – siehe README (Schlüssel nur für diesen Befehl laden).")
+        lauf_erkenner(Haiku(True, SYSTEM_KURZ, "haiku-kurz"), args.erkenner.split(","), args.n, echt=True)
     elif args.cmd == "echo-aufnehmen":
         cmd_echo_aufnehmen(args)
     else:

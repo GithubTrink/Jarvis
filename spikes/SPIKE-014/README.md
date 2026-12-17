@@ -64,6 +64,21 @@ $PY spikes/SPIKE-014/alternativen.py messen
 Ergebnis: `docs/spikes/SPIKE-044-alternativen.md/.csv`, Bewertung in `docs/spikes/SPIKE-044-bericht.md`.
 Nimmt s21–s50 automatisch mit, sobald sie aufgenommen sind.
 
+## Stufe 2 je Spracherkenner (SPIKE-045)
+
+Voraussetzung: Modelle aus SPIKE-044 vorbereitet (`alternativen.py vorbereiten`).
+
+```bash
+$PY spikes/SPIKE-014/durchstich.py probe-erkenner        # optional, ohne Netz und Kosten
+# echt: Schlüssel wie in Schritt 2 nur für diesen Befehl laden, dann
+#   $PY spikes/SPIKE-014/durchstich.py messen-erkenner
+```
+
+Gleicher Ablauf wie Stufe 2 mit kurzem Einstiegssatz, aber je Erkenner (whisper-base, Parakeet v3, Parakeet deutsch).
+Jede Äußerung läuft durch alle drei Erkenner direkt nacheinander; das Sprachmodell bekommt den jeweils erkannten
+Text. 3 × 20 Anfragen plus eine zum Aufwärmen, erwartete Kosten ≈ 0,02 USD (Grenze 1 USD). Ergebnis:
+`docs/spikes/SPIKE-045-messung.md/.csv/-kosten.csv`. Möglichst ohne laufende VM messen.
+
 ## Ergebnisse
 - `docs/spikes/SPIKE-014-messung.md` und `.csv`: Messwerte je Variante und Nachlauf
 - `docs/spikes/SPIKE-014-kosten.csv`: Kostenprotokoll
