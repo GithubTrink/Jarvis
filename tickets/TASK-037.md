@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R4-SEC
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_leitplanken_netz.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -79,6 +79,7 @@ history:
   - { ts: 2026-12-16T20:28:12Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-17T18:00:00Z, by: R4, event: status, from: ready, to: implementation, note: "parallel in eigener Worktree" }
+  - { ts: 2026-12-17T18:40:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -87,8 +88,8 @@ history:
 - **Technischer Inhalt:** `socket.getaddrinfo` für andere Namen als localhost sperren, `sendto`/`sendmsg` für AF_INET/AF_INET6 sperren. Unterprozesse bleiben außerhalb der Reichweite (dokumentieren).
 
 ## Akzeptanzkriterien
-- [ ] `socket.getaddrinfo("example.com", 80)` wirft NetzGesperrtFehler, `localhost` bleibt erlaubt (Test)
-- [ ] UDP-`sendto` an 127.0.0.1 wirft NetzGesperrtFehler (Test)
+- [x] `socket.getaddrinfo("example.com", 80)` wirft NetzGesperrtFehler, `localhost` bleibt erlaubt (Test)
+- [x] UDP-`sendto` an 127.0.0.1 wirft NetzGesperrtFehler (Test)
 
 ## Auswirkungsanalyse
 Folgeticket aus docs/reviews/REVIEW-2026-12-16-task-015.md, docs/security/security-audit-report-2026-12-16-task-015.md.
@@ -96,3 +97,4 @@ Folgeticket aus docs/reviews/REVIEW-2026-12-16-task-015.md, docs/security/securi
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17: Umsetzung parallel in eigener Git-Worktree (Wunsch PO); Zusammenführen, Kritiker und Abschluss in der Hauptsitzung.
+- 2026-12-17: umgesetzt in Worktree (Commits 5dd7a33 TASK-036, dfec8c2 TASK-037), auf main zusammengeführt; 202 Tests grün. Kritiker bestanden (`docs/reviews/REVIEW-2026-12-17-task-036-037.md`). Grenzen: Unterprozesse und C-Erweiterungen sind nicht abgedeckt, `os.stat` ohne Audit-Ereignis, Testlaufzeit durch Symlink-Auflösung etwa verdoppelt. Funde F-01 bis F-03 → TASK-052.

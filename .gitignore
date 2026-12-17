@@ -25,3 +25,4 @@ docs/store/index.html
 .coverage
 reports/coverage/
 *.egg-info/
+.claude/worktrees/

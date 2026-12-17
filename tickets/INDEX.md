@@ -53,3 +53,4 @@
 | TASK-049  | Konfigurationsschema an ARCH-008 und Architektur angleichen, Preise belegen |
 | TASK-050  | Schwärzung vollständig: Zusatzfelder, Absturz-Hooks, alle Handler |
 | TASK-051  | Schlüssel nicht in der Prozessumgebung: systemd-Credentials, Startprüfung genauer |
+| TASK-052  | Testwächter vervollständigen: weitere Audit-Ereignisse, kodierte SQLite-URIs, Namensauflösung |
