@@ -58,3 +58,5 @@
 | TASK-054  | IPC-Server härten: Zeilengröße beim Senden, zweite Instanz, Drosselung |
 | TASK-055  | Modell-Gateway härten: Parser-Grenzen, Schema im Paket, Überlastung im Strom |
 | TASK-056  | Sprachausgabe: Fehlerpfad, Pegel-Ende, Stopp vor Start, Satzpause |
+| TASK-057  | Audioeingang härten: Quellbindung, Debug-Löschung über Neustart, Fehlerereignis |
+| TASK-058  | Modelle bereitstellen: Silero-VAD und Parakeet v3 in der Einrichtung |

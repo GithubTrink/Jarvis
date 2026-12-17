@@ -1,0 +1,101 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-057
+type: TASK
+title: "Audioeingang härten: Quellbindung, Debug-Löschung über Neustart, Fehlerereignis"
+parent: STORY-012
+depends_on: [TASK-020]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: review_finding
+  trigger: "Kritiker TASK-020 (docs/reviews/REVIEW-2026-12-17-task-020.md)"
+  summary: "Kritiker F-01..F-06"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-OPS-001]
+  swr: [SWR-CORE-019]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-023, ARCH-028]
+  adr: [ARCH-008]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: true
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-17T21:00:00Z, by: R4, event: created, to: backlog, note: "Funde Kritiker TASK-020" }
+---
+
+## Beschreibung
+- **Ziel:** Audioeingang (`src/jarvis/voice/audio_in.py`, `debug_audio.py`, `vad.py`) liest sicher von der echo-bereinigten Quelle und hält die 24-h-Grenze des Debug-Mitschnitts auch über Neustarts ein.
+- **Technischer Inhalt:**
+  - F-01 (mittel): Nach Stromstart per `pactl list source-outputs` prüfen, an welcher Quelle der Strom hängt; sonst `echo_fehlt`. ARCH-009 Prüfpunkt 1 als Gerätetest durch den PO.
+  - F-02 (mittel): Beim Start für alle Mitschnitte < 24 h einen Zeitgeber mit Restzeit setzen; `aufraeumen()` unabhängig von der Echo-Prüfung und auch bei Debug aus.
+  - F-03: Fehler im Aufnahme-Thread als Ereignis melden (Zustand Fehler) statt still zu enden.
+  - F-04: Debug aus während des Speicherns → Datei dennoch löschen; Mute-Zustand ab Sprachbeginn berücksichtigen.
+  - F-05: Echo-Test ab 2,0 s zählen; Sprachbeginn für das Unterbrechen erst nach Mindestdauer (z. B. 2–3 Blöcke).
+  - F-06: architecture.md Nachlauf auf 0,3 s angleichen; `block_s` festlegen oder prüfen; fremde Dateinamen in `_zeitpunkt()` überspringen.
+- **Abgrenzung:** Bereitstellung des Silero-Modells gehört zur Einrichtung (TASK-058).
+
+## Akzeptanzkriterien
+- [ ] Hängt der Strom nicht an der Echo-Quelle, meldet der Audioeingang `echo_fehlt` und hört nicht zu (Test mit nachgebautem `pactl`)
+- [ ] Mitschnitt mit 23 h Alter beim Start wird 1 h später gelöscht; Start mit Debug aus löscht nach Ablauf ebenfalls (Test mit SimulierteUhr)
+- [ ] Gerätefehler im Aufnahme-Thread erzeugt ein Fehlerereignis (Test)
+- [ ] Äußerung, die im Mute beginnt, wird nicht mitgeschnitten (Test)
+- [ ] Gerätetest: PO bestätigt am echten Mikrofon, dass die Quelle `echo-cancel` genutzt wird
+
+## Notizen & Entscheidungen
+- 2026-12-17: aus Kritiker-Review TASK-020 angelegt.
