@@ -6,7 +6,7 @@ title: "Testwächter vervollständigen: weitere Audit-Ereignisse, kodierte SQLit
 parent: STORY-012
 depends_on: [TASK-036, TASK-037]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

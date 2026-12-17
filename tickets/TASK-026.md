@@ -6,7 +6,7 @@ title: "Orchestrator mit gestufter Modellwahl und Offline-Verhalten"
 parent: STORY-009
 depends_on: [TASK-024, TASK-025]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

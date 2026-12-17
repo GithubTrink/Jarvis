@@ -6,11 +6,11 @@ title: "Dialogsteuerung: Zustandsautomat, Unterbrechen, Zwischenmeldung"
 parent: STORY-005
 depends_on: [TASK-018, TASK-020, TASK-021, TASK-022]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: blocked (PO: Messung mit echtem Modell SWR-VOICE-006/SWR-CORE-001)
+status: blocked (wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006)
 owner: R4-BE
 priority: null
 estimate: null
@@ -108,3 +108,4 @@ Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - Kritiker Runde 1 zurück (F-01 Ticketnachweise) – nachgetragen; F-03 (Nachfassen konnte Folgeausgabe stoppen) behoben mit Test `test_nachfassen_stoppt_keine_folgeausgabe`. Weitere Funde → TASK-062, F-05 → TASK-061.
 - 2026-12-17: Hänger in `Dialog.stoppen()` behoben (sporadisch unter Last mit Abdeckungsmessung, ci/local hing): fertige Aufgabe blieb in `_aufgaben`, die Schleife drehte endlos ohne Wartepunkt. `stoppen` wartet jetzt nur auf offene Aufgaben; Test `test_stoppen_endet_auch_mit_fertiger_aufgabe_in_der_liste`; 20/20 Wiederholungen grün (vorher Hänger etwa alle 6–14 Läufe). Ursache, warum der Rückruf zum Entfernen nicht griff, nicht abschließend geklärt.
 - 2026-12-17: SPIKE-063 (Messlauf PO, `docs/spikes/SPIKE-063-bericht.md`): SWR-CORE-001 **erfüllt** – 10/10 Rückfragen bei mehrdeutigen Anfragen. SWR-VOICE-006 **nicht erfüllt** – Median 4,29 s, P90 6,23 s; Ursache im Adapter/Prompt (Thinking an, kein kurzer Einstiegssatz) → Bug TASK-064, danach Wiederholungsmessung.
+- 2026-12-17: Wiederholungslauf SPIKE-063 nach TASK-064: gesamt Median 3,67 s / P90 4,50 s, Modellanteil 0,92 s. SWR-VOICE-006 bleibt offen bis TASK-065 (Entscheidung PO).

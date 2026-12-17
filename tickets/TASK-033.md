@@ -6,7 +6,7 @@ title: "Anzeige: Langfassung, Schrittansicht, Zusatzfenster, Debug, Scrollen"
 parent: STORY-008
 depends_on: [TASK-032, TASK-024]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

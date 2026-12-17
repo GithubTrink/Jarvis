@@ -46,12 +46,12 @@
 ## Stand
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
-- **Stufe:** M · **Version:** – · **letztes Release:** –
-- **In Arbeit / Prüfung:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben (implementation)
+- **Stufe:** M · **Version:** 0.1.0 · **letztes Release:** –
+- **In Arbeit / Prüfung:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben (implementation); TASK-066 – Startskript spikes/echt-messen für Spike-Messläufe mit echtem Modell (review)
 - **Nächstes Ticket:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben
-- **Blockiert:** TASK-023 (blocked (PO: Messung mit echtem Modell SWR-VOICE-006/SWR-CORE-001)); TASK-025 (blocked (PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021)); TASK-064 (blocked (PO: Wiederholungslauf SPIKE-063 wissen,latenz))
-- **Wartet auf dich:** TASK-023 blockiert: PO: Messung mit echtem Modell SWR-VOICE-006/SWR-CORE-001; TASK-025 blockiert: PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021; TASK-064 blockiert: PO: Wiederholungslauf SPIKE-063 wissen,latenz; 10 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
-- **Board:** Backlog 16 · Geplant 21 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 23 · Blockiert 3 · Verworfen 0
+- **Blockiert:** TASK-023 (blocked (wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006)); TASK-025 (blocked (PO: SWR-CORE-006 Statusleiste, TASK-032))
+- **Wartet auf dich:** TASK-023 blockiert: wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006; TASK-025 blockiert: PO: SWR-CORE-006 Statusleiste, TASK-032; 10 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
+- **Board:** Backlog 17 · Geplant 21 · In Arbeit 1 · Prüfung & Abnahme 1 · Erledigt 24 · Blockiert 2 · Verworfen 0
 <!-- msdp:stand:end -->
 
 ## Verweise

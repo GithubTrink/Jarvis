@@ -6,7 +6,7 @@ title: "Projektgerüst und Test-Leitplanken"
 parent: STORY-013
 depends_on: []
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

@@ -6,7 +6,7 @@ title: "Gedächtnis: Kurzzeit, Verdichtung, Langzeit, Aufräumen"
 parent: STORY-011
 depends_on: [TASK-025, TASK-027]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

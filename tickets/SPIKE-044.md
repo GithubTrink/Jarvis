@@ -6,7 +6,7 @@ title: "Zwei Alternativen zur Spracherkennung: Parakeet TDT und Whisper large-v3
 parent: EPIC-002
 depends_on: [SPIKE-040, SPIKE-041]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: 3
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

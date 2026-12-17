@@ -6,7 +6,7 @@ title: "Anfrageprotokoll"
 parent: STORY-012
 depends_on: [TASK-017, TASK-027]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

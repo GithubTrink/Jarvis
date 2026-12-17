@@ -6,7 +6,7 @@ title: "Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine ge
 parent: STORY-009
 depends_on: [TASK-018]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

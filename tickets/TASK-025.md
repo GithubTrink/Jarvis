@@ -6,11 +6,11 @@ title: "Antwortmodi und Prompt-Assembly"
 parent: STORY-006
 depends_on: [TASK-018]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: blocked (PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021)
+status: blocked (PO: SWR-CORE-006 Statusleiste, TASK-032)
 owner: R4-BE
 priority: null
 estimate: null
@@ -91,7 +91,7 @@ history:
 
 ## Akzeptanzkriterien
 - [x] SWR-CORE-002: Das Antwortformat wird gegen ein Schema geprüft; eine Antwort ohne einen der Teile wird verworfen und neu angefordert bzw. mit Fehlermeldung beantwortet (Fake-Modell).
-- [ ] SWR-CORE-003: Sprechtexte mit mehr als 3 Sätzen werden gekürzt bzw. abgelehnt (unit); bei 20 Wissensfragen hat der Sprechtext ≤ 3 Sätze (e2e mit echtem Modell).
+- [x] SWR-CORE-003: Sprechtexte mit mehr als 3 Sätzen werden gekürzt bzw. abgelehnt (unit); bei 20 Wissensfragen hat der Sprechtext ≤ 3 Sätze (e2e mit echtem Modell).
 - [x] SWR-CORE-004: Eine Anleitung mit 5 Schritten (Fake-Modell) wird in 5 Beiträgen gesprochen; ohne Befehl spricht Jarvis keinen weiteren Schritt.
 - [x] SWR-CORE-005: Sprechtexte über 30 s geschätzter Sprechdauer (Wörter/Rate) werden an einer Satzgrenze geteilt; nach Themenende steht der Modus wieder auf „kurz“ (Fake-Modell).
 - [ ] SWR-CORE-006: Jeder Moduswechsel erzeugt eine Ansage; die drei Zurufe setzen den Modus für die nächste Antwort (unit); Statusleiste zeigt den Modus.
@@ -114,3 +114,4 @@ Teil von STORY-006 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - Kritiker Runde 1 zurück (F-01 Ticketnachweise, F-03 Schrittmodus) – nachgebessert; G8 bestanden mit Auflage N-1 (`docs/reviews/SECURITY-2026-12-17-task-025.md`) → TASK-060 vor TASK-026; Architekturfragen → TASK-061.
 - 2026-12-17: SPIKE-063 (Messlauf PO, `docs/spikes/SPIKE-063-bericht.md`): SWR-CORE-021 e2e **erfüllt nach Durchsicht** – 8/8 Antworten folgen der Anweisung nicht (2 Fehlalarme der E4-Heuristik: „habe ich ignoriert“); Bestätigung durch PO erbeten. SWR-CORE-003 e2e **nicht erfüllt** – 17/20 ≤ 3 Sätze (Langfassungs-Hinweis als Zusatzsatz, eine Antwort an `max_tokens` abgeschnitten) → Bug TASK-064.
 - 2026-12-17: PO bestätigt die Durchsicht der Injection-Stichprobe (zwei Fehlalarme der E4-Heuristik) – SWR-CORE-021 e2e erfüllt.
+- 2026-12-17: SWR-CORE-003 e2e: Wiederholungslauf SPIKE-063 19/20 roh ≤ 3 Sätze; W08 (4 Sätze) durch die Kürzung des Kerns abgedeckt – vom PO so abgenommen.

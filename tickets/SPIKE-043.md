@@ -6,7 +6,7 @@ title: "Erkennungsgüte auf 50 Aufnahmen: Parakeet-Fassung und Grenze für SWR-V
 parent: EPIC-002
 depends_on: [SPIKE-041]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: 2
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

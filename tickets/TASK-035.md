@@ -6,7 +6,7 @@ title: "Prozessaufsicht mit systemd und Installation"
 parent: STORY-012
 depends_on: [TASK-023, TASK-032, TASK-031]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

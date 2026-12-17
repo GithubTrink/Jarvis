@@ -6,7 +6,7 @@ title: "Anzeige: Reaktor-Ring, Puls und „Bewegung reduzieren“"
 parent: STORY-008
 depends_on: [TASK-032]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

@@ -6,7 +6,7 @@ title: "Konfigurationsschema an ARCH-008 und Architektur angleichen, Preise bele
 parent: STORY-012
 depends_on: [TASK-016]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

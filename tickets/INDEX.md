@@ -66,3 +66,5 @@
 | TASK-062  | Dialog verdrahten und härten: Fehlerpfad Erkenner, Anschluss IPC/Audioeingang, Thema/Offline |
 | SPIKE-063 | Messlauf mit echtem Modell: Antwortlänge, Injection-Stichprobe, Rückfragen, Antwortzeit |
 | TASK-064  | Antwortzeit und Antwortlänge: Thinking aus, Effort low, kurzer Einstiegssatz, Langfassungs-Hinweis lokal |
+| TASK-065  | Restlatenz Erkennung und Piper: Satzende bis hörbar Median < 2 s |
+| TASK-066  | Startskript spikes/echt-messen für Spike-Messläufe mit echtem Modell |

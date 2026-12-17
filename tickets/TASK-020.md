@@ -6,7 +6,7 @@ title: "Audioeingang mit VAD und Echo-Prüfung"
 parent: STORY-005
 depends_on: [TASK-016]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

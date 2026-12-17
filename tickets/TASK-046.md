@@ -6,7 +6,7 @@ title: "Anforderungen: Automatisierung (Auslöser, Aufträge per Mail)"
 parent: null
 depends_on: []
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

@@ -6,7 +6,7 @@ title: "Erkennung während der Äußerung: Prototyp und Messung"
 parent: EPIC-002
 depends_on: [SPIKE-014]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: 2
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

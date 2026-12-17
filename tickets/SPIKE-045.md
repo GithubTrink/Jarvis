@@ -6,7 +6,7 @@ title: "Messlauf Stufe 2 je Spracherkenner: whisper-base gegen Parakeet TDT"
 parent: EPIC-002
 depends_on: [SPIKE-041, SPIKE-044]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: 1
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

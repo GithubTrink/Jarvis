@@ -1,0 +1,101 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-065
+type: BUG
+title: "Restlatenz Erkennung und Piper: Satzende bis hörbar Median < 2 s"
+parent: STORY-012
+depends_on: [TASK-064]
+sprint: null
+release: "0.1.0"
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: review_finding
+  trigger: "SPIKE-063 Wiederholungslauf (docs/spikes/SPIKE-063-bericht.md)"
+  summary: "Erkennung 1,86 s und Piper 0,74 s bis hörbar überschreiten allein die 2-s-Grenze"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-OPS-001]
+  swr: [SWR-VOICE-006]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-001, ARCH-009]
+  adr: [ARCH-008]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: false
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-17T23:00:00Z, by: R4, event: created, to: backlog, note: "Auslagerung aus TASK-064 Kriterium 4, Entscheidung PO" }
+---
+
+## Beschreibung
+- **Ziel:** SWR-VOICE-006 – Satzende bis erste hörbare Silbe Median < 2 s, P90 < 2,5 s (20 Anfragen), mit dem Produktcode.
+- **Reproduktion:** `spikes/SPIKE-063` `messen --nur latenz` (Wiederholungslauf 2026-12-17 22:02): gesamt Median 3,67 s / P90 4,50 s; Modell erster Satz nur 0,92 s.
+- **Ausgangslage (Messwerte Median / P90):**
+  - Erkennung bereit (ab Satzende, inkl. Nachlauf 0,3 s): 1,86 / 2,24 s; im 1. Lauf 1,08 / 1,67 s bei gleichem Code und gleichen Aufnahmen; Schlusserkennung im Median 0,00 s. SPIKE-045 (Spike-Code): 0,47–0,50 s.
+  - Piper bis hörbar: 0,74 / 1,04 s trotz Einstiegssatz ≤ 6 Wörter; SPIKE-045: 0,17 s.
+- **Technischer Inhalt (Untersuchung, dann kleinste Änderung):**
+  - Zeitanteile in der Kette Segmentierer/SileroVad → VorabErkennung (ParakeetErkenner) zerlegen: Wartezeit bis „Satzende erkannt“ gegenüber Rechenzeit; Schwankung zwischen den Läufen klären (Last, Threads von onnxruntime).
+  - Piper: prüfen, ob der Produktcode den ganzen Satz synthetisiert, bevor er ausgibt; Ausgabe ab dem ersten Block wie in SPIKE-045.
+  - Vergleich Produktcode ↔ SPIKE-045-Code (`spikes/SPIKE-003`/`SPIKE-014`, Bericht SPIKE-045).
+- **Abgrenzung:** Modellanteil ist mit TASK-064 erledigt. Keine Änderung an Modell, Prompt oder Schwellwerten.
+- **Abhängigkeiten/Risiken:** Messung mit echtem Modell über `spikes/echt-messen` (TASK-066), Kostenprotokoll, Grenze 1 USD. Risiko R-01: Zielwert ist vorläufig, der PO legt ihn endgültig fest.
+
+## Akzeptanzkriterien
+- [ ] Zeitanteile von Erkennung und Piper je Stufe gemessen und Ursache benannt (Bericht)
+- [ ] Piper gibt ab dem ersten synthetisierten Block aus (Test mit Fake-Ausgabe)
+- [ ] Wiederholter Messlauf SPIKE-063 `latenz` ohne Nebenlast: Median < 2 s, P90 < 2,5 s
+
+## Notizen & Entscheidungen
+- 2026-12-17: aus TASK-064 Kriterium 4 ausgelagert (Entscheidung PO).

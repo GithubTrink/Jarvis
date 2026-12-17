@@ -6,7 +6,7 @@ title: "Messlauf Stufe 2: neue Erkennung und kurzer Einstiegssatz"
 parent: EPIC-002
 depends_on: [SPIKE-040]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: 2
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

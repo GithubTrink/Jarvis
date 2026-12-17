@@ -6,7 +6,7 @@ title: "Modell-Gateway mit Fake-Modell und Antwortformat"
 parent: STORY-009
 depends_on: [TASK-017]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

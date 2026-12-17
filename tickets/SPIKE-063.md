@@ -6,7 +6,7 @@ title: "Messlauf mit echtem Modell: Antwortlänge, Injection-Stichprobe, Rückfr
 parent: EPIC-002
 depends_on: [TASK-023, TASK-025]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: 1
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

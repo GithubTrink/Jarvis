@@ -6,7 +6,7 @@ title: "Kosten und Budget"
 parent: STORY-010
 depends_on: [TASK-026]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

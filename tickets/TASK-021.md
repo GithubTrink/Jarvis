@@ -6,7 +6,7 @@ title: "Spracherkennung (Parakeet TDT, Vosk für „Jarvis weiter“)"
 parent: STORY-005
 depends_on: [TASK-015]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

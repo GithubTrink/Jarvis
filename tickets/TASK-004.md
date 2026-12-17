@@ -6,7 +6,7 @@ title: "CI-Pipeline für GitHub Actions einrichten"
 parent: null                   # übergeordnetes Ticket
 depends_on: []                 # Voraussetzungen [ID, …]: msdp next wählt das Ticket erst, wenn alle done/cancelled sind
 sprint: null                   # leer bei Kanban
-release: null                  # "X.Y.Z" – Release, dem das Ticket zugeordnet ist (Bug: beim Abschluss automatisch, docs/02 P8)
+release: "0.1.0"                  # "X.Y.Z" – Release, dem das Ticket zugeordnet ist (Bug: beim Abschluss automatisch, docs/02 P8)
 timebox_days: null             # nur SPIKE
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

@@ -6,7 +6,7 @@ title: "Geheimnisquelle, Schwärzung und Unterprozess-Umgebung"
 parent: STORY-013
 depends_on: [TASK-016]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

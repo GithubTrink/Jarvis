@@ -6,7 +6,7 @@ title: "Schlüssel nicht in der Prozessumgebung: systemd-Credentials, Startprüf
 parent: STORY-012
 depends_on: [TASK-017]
 sprint: null
-release: null
+release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
