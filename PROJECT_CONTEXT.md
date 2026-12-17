@@ -47,10 +47,11 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** M · **Version:** – · **letztes Release:** –
-- **In Arbeit / Prüfung:** TASK-023 – Dialogsteuerung: Zustandsautomat, Unterbrechen, Zwischenmeldung (implementation); TASK-025 – Antwortmodi und Prompt-Assembly (implementation); TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben (implementation)
+- **In Arbeit / Prüfung:** TASK-023 – Dialogsteuerung: Zustandsautomat, Unterbrechen, Zwischenmeldung (implementation); TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben (implementation)
 - **Nächstes Ticket:** TASK-023 – Dialogsteuerung: Zustandsautomat, Unterbrechen, Zwischenmeldung
-- **Wartet auf dich:** 7 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
-- **Board:** Backlog 13 · Geplant 21 · In Arbeit 3 · Prüfung & Abnahme 0 · Erledigt 22 · Blockiert 0 · Verworfen 0
+- **Blockiert:** TASK-025 (blocked (PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021))
+- **Wartet auf dich:** TASK-025 blockiert: PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021; 8 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
+- **Board:** Backlog 15 · Geplant 21 · In Arbeit 2 · Prüfung & Abnahme 0 · Erledigt 22 · Blockiert 1 · Verworfen 0
 <!-- msdp:stand:end -->
 
 ## Verweise

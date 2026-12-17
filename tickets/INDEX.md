@@ -61,3 +61,5 @@
 | TASK-057  | Audioeingang härten: Quellbindung, Debug-Löschung über Neustart, Fehlerereignis |
 | TASK-058  | Modelle bereitstellen: Silero-VAD und Parakeet v3 in der Einrichtung |
 | TASK-059  | Spracherkennung nachschärfen: VAD anschließen, Prüfsummen erzwingen, Steuerwort, Kleinigkeiten |
+| TASK-060  | Prompt und Antwortmodus härten: Schwärzen vor Maskierung, Maskierung eindeutig, Budgets |
+| TASK-061  | Architektur nachziehen: Zuschnitt Antwortmodus/Anfrage, Korrektur nach ungültiger Antwort |

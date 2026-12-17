@@ -107,6 +107,33 @@ def test_fuenf_schritte_in_fuenf_beitraegen(konf):
     assert m.schritt == 5
 
 
+def test_schritte_im_sprechtext_werden_nicht_vorweg_gesprochen(konf):
+    """Kritiker TASK-025 F-03: Schreibt das Modell alle Schritte in den Sprechtext, spricht der Kern trotzdem nur
+    Einleitung und Schritt 1; „weiter“ liefert Schritt 2 (Fake-Modell spielt nicht mit)."""
+    m = Antwortmodus(konf)
+    alles = "Wir richten cron ein. " + " ".join(s["sprechtext"] for s in FUENF)
+    aus = m.verarbeite(antwort(alles, "schritte", schritte=FUENF))
+    assert aus.beitraege == ("Wir richten cron ein. Schritt 1: tu 1.",)
+    assert m.weiter() == "Schritt 2: tu 2."
+
+
+def test_sprechtext_beginnt_mit_schritt_eins_ohne_doppelung(konf):
+    m = Antwortmodus(konf)
+    echt = [{"nr": 1, "sprechtext": "Öffne das Terminal.", "anzeige": "- 1"},
+            {"nr": 2, "sprechtext": "Tippe crontab ein.", "anzeige": "- 2"}]
+    aus = m.verarbeite(antwort("Öffne das Terminal. Tippe crontab ein.", "schritte", schritte=echt))
+    assert aus.beitraege == ("Öffne das Terminal.",)
+
+
+def test_einzelner_schritt_wird_gekuerzt(konf):
+    lang = [{"nr": 1, "sprechtext": "Eins. Zwei. Drei. Vier. Fünf.", "anzeige": "- 1"},
+            {"nr": 2, "sprechtext": "Rot ist gut. Blau ist gut. Grün ist gut. Gelb ist gut.", "anzeige": "- 2"}]
+    m = Antwortmodus(konf)
+    aus = m.verarbeite(antwort("Los. Eins.", "schritte", schritte=lang))
+    assert aus.beitraege == ("Los. Eins. Zwei. Drei.",)
+    assert m.weiter() == "Rot ist gut. Blau ist gut. Grün ist gut."
+
+
 def test_ohne_befehl_kein_weiterer_schritt(konf):
     m = Antwortmodus(konf)
     aus = m.verarbeite(antwort("Einleitung. Schritt 1: tu 1.", "schritte", schritte=FUENF))

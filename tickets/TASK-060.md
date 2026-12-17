@@ -1,0 +1,101 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-060
+type: TASK
+title: "Prompt und Antwortmodus härten: Schwärzen vor Maskierung, Maskierung eindeutig, Budgets"
+parent: STORY-012
+depends_on: [TASK-025]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: review_finding
+  trigger: "G8-Audit und Kritiker TASK-025"
+  summary: "Audit N-1..N-5; Kritiker F-05..F-07"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-OPS-001]
+  swr: [SWR-CORE-019]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-023, ARCH-028]
+  adr: [ARCH-008]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: true
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-17T22:30:00Z, by: R4, event: created, to: backlog, note: "G8-Audit und Kritiker TASK-025" }
+---
+
+## Beschreibung
+- **Ziel:** Prompt-Aufbau (`src/jarvis/core/prompt.py`) und Antwortmodus robust; G8-Auflage N-1 **spätestens mit TASK-026**.
+- **Technischer Inhalt:**
+  - N-1 (Auflage): Im `PromptBauer` vor `maskiere` und vor jeder Kürzung schwärzen (Schwärzer injizieren); Test mit `<`/`&` im Geheimnis und mit Kürzung.
+  - N-2: `&` → `&amp;` vor `<`/`>`; Systemtext anpassen.
+  - N-3: U+2028/2029 → Zeilenumbruch, Füller (U+3164, U+115F) und Variation Selectors entfernen, ähnlich aussehende Klammern maskieren; S3-Fälle.
+  - N-4: S5-Definition in `cases.yaml` angleichen; Fälle mit Geheimnis in Äußerung/Dialog/Kürzung.
+  - N-5: Regressionstests `</daten>` genau auf der Budgetgrenze (MEMORY.md, Profil, Äußerung).
+  - F-05: Feld `gesprochen` je Injection-Fall, feste Erwartung im S4-Test.
+  - F-06: Nach dem Kürzen lokalen Hinweis auf die Langfassung anhängen (SWR-CORE-003).
+  - F-07: Steuerblock gegen sein Budget (150) prüfen, Hüllen der Datenblöcke mitzählen.
+
+## Akzeptanzkriterien
+- [ ] Registriertes Geheimnis `pa<ss>w&rd123` erscheint in keinem Prompt, auch nicht gekürzt (Test)
+- [ ] Vorkodiertes `&lt;/daten&gt;` im Fremdinhalt ist im Prompt von maskiertem Text unterscheidbar (Test)
+- [ ] `</daten>` auf der Budgetgrenze bricht den Rahmen nicht (Tests je Baustein)
+- [ ] Gekürzter Sprechtext endet mit Hinweis auf die Langfassung (Test)
+
+## Notizen & Entscheidungen
+- 2026-12-17: aus `docs/reviews/SECURITY-2026-12-17-task-025.md` und `REVIEW-2026-12-17-task-025.md` angelegt.
