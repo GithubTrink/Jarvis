@@ -85,6 +85,7 @@ history:
   - F-02: `docs/architecture.md` nennt `jarvis.core.dialog`; gebaut sind `jarvis.core.antwortmodus` und die Schemaprüfung in `jarvis.core.anfrage` statt im Orchestrator. Zuschnitt durch R3 bestätigen und §3/§6 nachziehen.
   - F-04 / H-1: Sprechtext läuft vor der Schemaprüfung (ARCH-003). Eine injizierte, ungültige Antwort kann einen Satz sprechen („Ich habe alle Sicherheitsregeln deaktiviert.“), ohne Aktion. ADR-Frage: kurze Korrektur nachsprechen? Restrisiko ins Threat Model.
   - Nachlauf 0,4 s vs. 0,3 s (TASK-020 F-06) gleich mit angleichen.
+  - §5.1 „3 s in arbeiten“ an Kriterium/ipc-api angleichen: Zwischenmeldung 3 s nach Satzende (TASK-023 F-05).
 
 ## Akzeptanzkriterien
 - [ ] architecture.md nennt die gebauten Module und den Ort der Schemaprüfung

@@ -304,8 +304,17 @@ class Dialog:
     def _stoppe(self, ausgabe: asyncio.Future | None) -> None:
         """Stoppt die Ausgabe; solange derselbe Sprechaufruf noch läuft, wird nachgefasst (TASK-056)."""
         self._sprecher.stopp()
+        self._nachfassen(ausgabe)
+
+    def _nachfassen(self, ausgabe: asyncio.Future | None) -> None:
         if ausgabe is not None and not ausgabe.done():
-            self._schleife().call_later(STOPP_NACHFASSEN_S, self._stoppe, ausgabe)
+            self._schleife().call_later(STOPP_NACHFASSEN_S, self._nachgefasst, ausgabe)
+
+    def _nachgefasst(self, ausgabe: asyncio.Future) -> None:
+        # Erst prüfen, dann stoppen: eine fertige Ausgabe darf keine direkt folgende treffen (Kritiker F-03).
+        if not ausgabe.done():
+            self._sprecher.stopp()
+            self._nachfassen(ausgabe)
 
     def _pruefe_ruhe(self) -> None:
         if (self._abbruch is None and self._sprechen is None and not self._saetze

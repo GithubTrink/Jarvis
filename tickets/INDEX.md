@@ -63,3 +63,4 @@
 | TASK-059  | Spracherkennung nachschärfen: VAD anschließen, Prüfsummen erzwingen, Steuerwort, Kleinigkeiten |
 | TASK-060  | Prompt und Antwortmodus härten: Schwärzen vor Maskierung, Maskierung eindeutig, Budgets |
 | TASK-061  | Architektur nachziehen: Zuschnitt Antwortmodus/Anfrage, Korrektur nach ungültiger Antwort |
+| TASK-062  | Dialog verdrahten und härten: Fehlerpfad Erkenner, Anschluss IPC/Audioeingang, Thema/Offline |

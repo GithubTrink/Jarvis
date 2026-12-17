@@ -614,6 +614,24 @@ def test_stopp_vor_beginn_der_ausgabe_geht_nicht_verloren():
     _lauf(ablauf())
 
 
+def test_nachfassen_stoppt_keine_folgeausgabe():
+    """Kritiker TASK-023 F-03: Ist die gestoppte Ausgabe schon fertig, stoppt das verspätete Nachfassen nichts mehr
+    (sonst träfe es eine direkt folgende neue Ausgabe)."""
+    async def ablauf():
+        sprecher = FakeSprecher()
+        dialog, _ = _dialog(sprecher=sprecher)
+        dialog.bereit()
+        ausgabe = asyncio.get_running_loop().create_future()
+        dialog._stoppe(ausgabe)
+        assert sprecher.aufrufe.count("stopp") == 1
+        ausgabe.set_result(None)
+        await asyncio.sleep(0.2)
+        assert sprecher.aufrufe.count("stopp") == 1
+        await dialog.stoppen()
+
+    _lauf(ablauf())
+
+
 # ── Zwischenmeldung (SWR-VOICE-007) ──────────────────────────────────────────
 
 MODELL_TEXT = ['<sprechtext>Die Antwort ', 'ist zweiundvierzig.</sprechtext><anzeige>42</anzeige>',
