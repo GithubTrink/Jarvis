@@ -92,9 +92,11 @@ history:
 - [ ] SWR-CORE-022: Während des Betriebs hat kein Jarvis-Prozess einen lauschenden TCP/UDP-Port (ss -ltnup); der IPC-Socket ist ein Unix-Socket unter $XDG_RUNTIME_DIR mit Rechten 0600 (ss -lx, stat) und weist fremde UIDs ab.
 - [ ] A-4: Vertragstest – jede vom Kern nicht erlaubte Nachrichtenart wird abgewiesen und protokolliert
 - [ ] Verbindung eines Prozesses mit fremder UID wird abgewiesen (Test mit gefälschter Peer-Angabe)
+- [ ] A-9 (aus TASK-017): Test mit Testschlüssel – IPC-Nachrichten an die Anzeige enthalten ihn nicht
 
 ## Auswirkungsanalyse
 Teil von STORY-013 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-17 PO (Sinnprüfung TASK-017): Ende-zu-Ende-Kriterien zum Testschlüssel auf die Tickets der jeweiligen Bausteine aufgeteilt.

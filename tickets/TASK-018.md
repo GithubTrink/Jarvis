@@ -94,6 +94,7 @@ history:
 - [ ] SWR-CORE-014: Statische Prüfung – Import des Anbieter-SDK nur im Adapter-Modul; alle Tests laufen mit Fake-Adapter.
 - [ ] Antwort mit kaputtem oder fremdem `meta` wird verworfen bzw. als reiner Text behandelt (Test)
 - [ ] A-3: `datum: "../../x"` wird vom Schema abgewiesen (Test)
+- [ ] SWR-CORE-020/A-9 (aus TASK-017): Test mit Testschlüssel – an das Fake-Modell gesendete Prompts enthalten ihn nicht
 
 ## Auswirkungsanalyse
 Teil von STORY-009 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
@@ -101,3 +102,4 @@ Teil von STORY-009 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 ## Notizen & Entscheidungen
 - 2026-12-16 (SPIKE-041): Antwortvorgabe: Einstiegssatz ≤ 6 Wörter (SYSTEM_KURZ in `spikes/SPIKE-014/durchstich.py`), spart 0,37 s. Bericht `docs/spikes/SPIKE-041-bericht.md`.
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-17 PO (Sinnprüfung TASK-017): Ende-zu-Ende-Kriterien zum Testschlüssel auf die Tickets der jeweiligen Bausteine aufgeteilt.

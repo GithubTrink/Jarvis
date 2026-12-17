@@ -94,9 +94,11 @@ history:
 - [ ] SWR-MEM-003: Mit simulierter Uhr läuft das Aufräumen genau einmal nach 10:00 min Pause; danach ist der Kontext kleiner, die Zusammenfassung gespeichert, der Dialog geht weiter.
 - [ ] A-7: Der 31. Aufräumlauf eines Tages entfällt und wird protokolliert (Test mit simulierter Uhr)
 - [ ] A-8: Ein Aufräumlauf übernimmt höchstens die konfigurierte Zahl Einträge; eingeschleuste Markierungen sind maskiert (Test)
+- [ ] SWR-CORE-020/A-9 (aus TASK-017): Test mit Testschlüssel – Gedächtnisdateien und Wortlaut enthalten ihn nicht
 
 ## Auswirkungsanalyse
 Teil von STORY-011 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-17 PO (Sinnprüfung TASK-017): Ende-zu-Ende-Kriterien zum Testschlüssel auf die Tickets der jeweiligen Bausteine aufgeteilt.

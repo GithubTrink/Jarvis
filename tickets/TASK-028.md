@@ -86,9 +86,11 @@ history:
 
 ## Akzeptanzkriterien
 - [ ] SWR-MEM-007: Jede Anfrage erzeugt genau einen Protokolleintrag mit den vier Feldern; nach 8 Tagen (simulierte Uhr) Einträge gelöscht, Kostensummen vorhanden.
+- [ ] SWR-CORE-020/A-9 (aus TASK-017): Test mit Testschlüssel – das Anfrageprotokoll enthält ihn nicht
 
 ## Auswirkungsanalyse
 Teil von STORY-012 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-17 PO (Sinnprüfung TASK-017): Ende-zu-Ende-Kriterien zum Testschlüssel auf die Tickets der jeweiligen Bausteine aufgeteilt.

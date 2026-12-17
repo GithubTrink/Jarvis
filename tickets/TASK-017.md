@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: implementation
 owner: R4-SEC
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
+  - { ts: 2026-12-17T17:00:00Z, by: R4, event: status, from: ready, to: implementation }
 ---
 
 ## Beschreibung
@@ -90,8 +91,8 @@ history:
 - **Abgrenzung:** KeePassXC folgt in Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] SWR-CORE-020: Test mit Testschlüssel – Protokoll, Gedächtnisdateien und an das Fake-Modell gesendete Prompts enthalten ihn nicht; Secret-Scan im CI grün.
-- [ ] A-9: Test mit Testschlüssel – Protokoll, Wortlaut, IPC-Nachrichten, Ausnahmetexte und Prompts an das Fake-Modell enthalten ihn nicht
+- [ ] SWR-CORE-020/A-9 (Nahtstellen): Test mit Testschlüssel – Ausgaben über den Protokoll-Schwärzungsfilter, Ausnahmetexte (auch verkettete und SDK-artige Fehlermeldungen) und geschwärzte Text-/JSON-Nutzlasten enthalten ihn nicht; Secret-Scan im CI grün
+- [ ] Geheimnisquelle entfernt die Variable nach dem Laden aus `os.environ`; Startprüfung warnt bei Dateirechten ungleich 0600 (Test)
 - [ ] A-9: Umgebung eines gestarteten Unterprozesses enthält keinen Schlüssel (Test)
 
 ## Auswirkungsanalyse
@@ -99,3 +100,4 @@ Teil von STORY-013 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-17 PO (Sinnprüfung TASK-017): Ende-zu-Ende-Kriterien zum Testschlüssel auf die Tickets der jeweiligen Bausteine aufgeteilt.
