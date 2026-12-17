@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4-BE
 priority: null
 estimate: null
@@ -77,6 +77,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+  - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
 ---
 
 ## Beschreibung
@@ -98,3 +99,4 @@ Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 
 ## Notizen & Entscheidungen
 - 2026-12-16 (SPIKE-041): Nachlauf 300 ms; Pausenbeginn als eigenes Ereignis melden (Start des Schlussdurchlaufs). Bericht `docs/spikes/SPIKE-041-bericht.md`.
+- 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.

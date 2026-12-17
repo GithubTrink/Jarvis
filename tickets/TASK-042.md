@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4
 priority: null
 estimate: null
@@ -77,6 +77,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-16T21:12:11Z, by: R4, event: created, to: backlog }
+  - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
 ---
 
 ## Beschreibung
@@ -93,3 +94,4 @@ history:
 Folgeticket aus docs/spikes/SPIKE-041-bericht.md.
 
 ## Notizen & Entscheidungen
+- 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.

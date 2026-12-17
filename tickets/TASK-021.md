@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4-INT
 priority: null
 estimate: null
@@ -77,6 +77,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
+  - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
 ---
 
 ## Beschreibung
@@ -101,3 +102,4 @@ Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - 2026-12-16 (SPIKE-041): Erkennung während der Äußerung nach `spikes/SPIKE-014/inkrementell.py`: Fenster (Entscheidung PO zu SPIKE-041), Teildurchläufe je 1 s mit LocalAgreement, Schluss ab Pausenbeginn mit Präfix, Audio mit Stille auffüllen, Textlänge nach Sprechdauer begrenzen, 4 Threads (8 sind langsamer). Bericht `docs/spikes/SPIKE-041-bericht.md`.
 - 2026-12-17: PO-Entscheidung (G2): Parakeet TDT statt whisper-base (ARCH-001 Nachtrag, SPIKE-044/045). Fenster-Kriterium `stt.fenster_s` entfällt, ersetzt durch Vorab-Erkennung und Steuerwort-Abgleich. Neue Abhängigkeiten `onnx-asr`, `onnx` (nur Einrichtung).
 - 2026-12-17: PO: Fassung v3 (mehrsprachig) freigegeben, Grenze SWR-VOICE-002 ≤ 8 % auf 50 Aufnahmen (SPIKE-043).
+- 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.

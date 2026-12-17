@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4-SEC
 priority: null
 estimate: null
@@ -77,6 +77,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-16T20:28:12Z, by: R2, event: created, to: backlog }
+  - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
 ---
 
 ## Beschreibung
@@ -95,3 +96,4 @@ history:
 Folgeticket aus docs/reviews/REVIEW-2026-12-16-task-015.md, docs/security/security-audit-report-2026-12-16-task-015.md.
 
 ## Notizen & Entscheidungen
+- 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
