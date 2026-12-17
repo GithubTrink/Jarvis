@@ -9,6 +9,11 @@
   eingesetzt (Schutz schon beim Einsammeln) und ist nur scharf, solange der Testlauf läuft.
 - Pfade werden roh und aufgelöst (Symlinks) verglichen; die echten Pfade werden beim Import festgehalten.
 - Netzsperre: Verbindungen über AF_INET/AF_INET6 werfen ``NetzGesperrtFehler``; AF_UNIX bleibt erlaubt.
+  Seit TASK-037 auch DNS (``getaddrinfo``, ``gethostbyname``, ``gethostbyname_ex`` für andere Namen als
+  localhost und IP-Adressen) und ``sendto``/``sendmsg`` über AF_INET/AF_INET6 (UDP ohne ``connect``).
+  Grenze: Die Sperre wirkt nur im Testprozess. Unterprozesse (``subprocess``, ``os.system``) und
+  C-Erweiterungen mit eigenem Netzcode erreicht sie nicht; dafür gilt, dass Tests keine netzfähigen
+  Programme starten (Fake-Modell, aufgezeichnete Dateien).
 Aktiviert wird alles in ``tests/conftest.py``.
 """
 
@@ -16,6 +21,7 @@ from __future__ import annotations
 
 import builtins
 import io
+import ipaddress
 import os
 import socket
 import sys
@@ -192,6 +198,48 @@ def netzsperre_aktivieren(monkeypatch) -> None:
     def create_connection(adresse, *args, **kwargs):
         raise gesperrt(adresse)  # vor jeder Namensauflösung
 
+    def sendto(self, daten, *args):
+        if self.family in _INET:
+            raise gesperrt(args[-1] if args else None)
+        return orig_sendto(self, daten, *args)
+
+    def sendmsg(self, puffer, *args):
+        if self.family in _INET:
+            raise gesperrt(args[2] if len(args) > 2 else None)
+        return orig_sendmsg(self, puffer, *args)
+
+    def namensaufloesung(orig):
+        def gepruefte(name, *args, **kwargs):
+            if not _lokaler_name(name):
+                raise gesperrt(name)
+            return orig(name, *args, **kwargs)
+        return gepruefte
+
+    orig_sendto, orig_sendmsg = socket.socket.sendto, socket.socket.sendmsg
     monkeypatch.setattr(socket.socket, "connect", connect)
     monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
     monkeypatch.setattr(socket, "create_connection", create_connection)
+    monkeypatch.setattr(socket.socket, "sendto", sendto)
+    monkeypatch.setattr(socket.socket, "sendmsg", sendmsg)
+    for funktion in ("getaddrinfo", "gethostbyname", "gethostbyname_ex"):
+        monkeypatch.setattr(socket, funktion, namensaufloesung(getattr(socket, funktion)))
+
+
+_LOKALE_NAMEN = {"localhost", "localhost.", "localhost.localdomain", "ip6-localhost", "ip6-loopback"}
+
+
+def _lokaler_name(name: object) -> bool:
+    """Erlaubt sind kein Name, localhost und IP-Adressen (keine DNS-Abfrage)."""
+    if name is None:
+        return True
+    if isinstance(name, (bytes, bytearray)):
+        name = bytes(name).decode("ascii", "replace")
+    if not isinstance(name, str):
+        return False
+    if name == "" or name.lower() in _LOKALE_NAMEN:
+        return True
+    try:
+        ipaddress.ip_address(name.split("%", 1)[0])
+    except ValueError:
+        return False
+    return True
