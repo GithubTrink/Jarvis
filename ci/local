@@ -1,6 +1,7 @@
 #!/bin/sh
 # ci/local – lokale Gesamtprüfung von Jarvis (Pflicht vor jedem Commit, MSDP docs/10 §3).
-# Schritte: Secret-Scan · Lint (ruff) · Tests mit Abdeckung (pytest-cov → reports/coverage/cobertura.xml).
+# Schritte: Secret-Scan · Lint (ruff) · Tests mit Abdeckung (pytest-cov → reports/coverage/cobertura.xml)
+#           · Lieferkette (pip-audit gegen ci/requirements-ci.txt, TASK-038; braucht Netz).
 # Python: $JARVIS_PY, sonst .venv/bin/python, sonst python3 (CI installiert die Entwicklungswerkzeuge in python3).
 # Rückgabewert 0 = grün, sonst rot.
 set -e
@@ -24,6 +25,15 @@ if [ -d tests ] && find tests -name "test_*.py" | grep -q .; then
   echo "ci/local: Tests mit Abdeckung"
   mkdir -p reports/coverage
   "$PY" -m pytest -q --cov --cov-report=term --cov-report=xml:reports/coverage/cobertura.xml
+fi
+
+if [ -f ci/requirements-ci.txt ]; then
+  if "$PY" -c "import pip_audit" 2>/dev/null; then
+    echo "ci/local: Lieferkette (pip-audit)"
+    "$PY" -m pip_audit --strict --disable-pip --require-hashes -r ci/requirements-ci.txt
+  else
+    echo "ci/local: Lieferkette übersprungen – pip-audit fehlt in $PY (pip install pip-audit; die CI prüft immer)"
+  fi
 fi
 
 echo "ci/local: grün"

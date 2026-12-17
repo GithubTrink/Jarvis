@@ -1,0 +1,9 @@
+# Zusatz für ci/requirements-ci.txt (TASK-038): Bau-Backend aus [build-system],
+# damit die CI das Projekt mit --no-build-isolation ohne ungehashten Download installiert.
+#
+# Aktualisieren (nach jeder Änderung an pyproject.toml oder für Sicherheitsupdates), im Projektwurzelverzeichnis
+# mit pip-tools in einer Wegwerf-venv (nicht im Projekt), Python 3.12 unter Linux x86_64:
+#   pip-compile --allow-unsafe --extra=dev --generate-hashes --no-emit-index-url --strip-extras \
+#       --output-file=ci/requirements-ci.txt ci/requirements-ci.in pyproject.toml
+# Einzelnes Paket anheben: zusätzlich --upgrade-package <name>. Danach ci/local (pip-audit) ausführen.
+setuptools>=69

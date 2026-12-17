@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9", "pytest-cov>=6", "ruff>=0.17"]
+dev = ["pytest>=9", "pytest-cov>=6", "ruff>=0.17", "pip-audit>=2.9"]  # pip-audit: Lieferkette (TASK-038)
 einrichtung = ["onnx==1.23.2"]  # nur zur U8U8-Quantisierung bei der Einrichtung (ARCH-001)
 
 [tool.setuptools.packages.find]
