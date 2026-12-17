@@ -64,7 +64,7 @@ ZEILE_G="$(grep -E '^KOSTEN_GRENZE_USD = [0-9]+(\.[0-9]+)?[[:space:]]*(#.*)?$' "
 GRENZE="$(printf '%s\n' "$ZEILE_G" | sed -E 's/^KOSTEN_GRENZE_USD = ([0-9]+(\.[0-9]+)?).*$/\1/')"
 awk -v g="$GRENZE" -v m="$GRENZE_MAX" 'BEGIN { exit !(g + 0 > 0 && g + 0 <= m + 0) }' \
   || fehler "$SPIKE: KOSTEN_GRENZE_USD = $GRENZE liegt nicht in (0, $GRENZE_MAX]"
-if grep -qE '(^|[^A-Za-z_])grenze[^=]*=[[:space:]]*[0-9.]|\*\*[[:space:]]*[{]|globals\(|setattr\(|\bexec\(|\beval\(' "$SKRIPT"; then
+if grep -qE '(^|[^A-Za-z_])grenze[^=]*=[[:space:]]*[0-9.]|\*\*[[:space:]]*[{][^}]*grenze|globals\(|setattr\(|\bexec\(|\beval\(' "$SKRIPT"; then
   fehler "$SPIKE: Grenzwert überschreibende oder dynamische Konstrukte im Messskript"
 fi
 

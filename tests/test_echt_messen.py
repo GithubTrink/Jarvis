@@ -197,6 +197,19 @@ def test_git_dir_der_umgebung_wird_ignoriert(projekt, tmp_path_factory):
     "k = Kasse(p, pr, l, **{'grenze': 99})",
 ])
 def test_weitere_grenzwertueberschreibungen_werden_abgewiesen(projekt, zeile):
+    _pruefe_zeile(projekt, zeile)
+
+
+def test_echtes_messskript_besteht_die_grenzwertpruefung(projekt):
+    """Das Verbotsmuster darf SPIKE-063/messung.py nicht treffen (sonst käme der erste echte Lauf nie zustande)."""
+    echt = (SKRIPT.parent / "SPIKE-063" / "messung.py").read_text(encoding="utf-8")
+    setze_messung(projekt, echt)
+    r = lauf(projekt, "SPIKE-001", "messen")
+    assert "Grenzwert" not in r.stderr and "KOSTEN_GRENZE_USD" not in r.stderr, r.stderr
+    assert "Schlüsseldatei" in r.stderr  # kam bis zur Schlüsselphase
+
+
+def _pruefe_zeile(projekt, zeile):
     setze_messung(projekt, KOSTEN_OK + zeile + "\n" + MESSUNG)
     r = lauf(projekt, "SPIKE-001", "messen")
     assert r.returncode == 2 and "Grenzwert" in r.stderr, zeile
