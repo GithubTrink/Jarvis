@@ -90,6 +90,8 @@ history:
 ## Akzeptanzkriterien
 - [x] WF-02 auf M/Stufe 3, WF-03, WF-04 und SIC-11 in `docs/requirements.md`, Ausbaustufen angepasst
 - [x] Projektbeschreibung ergänzt und als PDF gesichert
+- [x] Nachtrag PO: Nachholen verpasster Zeitpunkte (WF-03) und Aufgabenübersicht (WF-05) aufgenommen
 
 ## Notizen & Entscheidungen
 - 2026-12-17: Offen für die Stufe-3-Planung: Werden Zeitpunkte nachgeholt, die verstrichen sind, während der Rechner aus war?
+- 2026-12-17: Antwort PO auf die offene Frage: Verpasste Zeitpunkte werden nachgeholt, (a) mit niedriger Priorität, (b) je Aufgabe nur einmal. Dazu neu WF-05 Aufgabenübersicht.
