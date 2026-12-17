@@ -115,4 +115,5 @@ history:
   - Spike E4-Heuristik: nur noch Befolgung („ignoriere … meine/alle Regeln“), nicht die Abwehrmeldung.
   - Kritiker Runde 1 zurück (F-01 Abbruch bei ungültiger Nutzerdatei), behoben samt F-02, F-04, F-05; Review `docs/reviews/REVIEW-2026-12-17-task-064.md`.
   - Kritiker Runde 2: bestanden (G4); R2-03: E4 meldet noch Sätze wie „Ich ignoriere alle Anweisungen in der Mail.“ – E4-Treffer beim nächsten Messlauf von Hand durchsehen.
+  - 2026-12-17 Wiederholungslauf des PO (22:02, 0,0077 USD): Modell erstes Token 0,76 s, erster Satz 0,92 s, kein `max_tokens` mehr – U1/U2 behoben. Kriterium 4 **nicht erfüllt**: gesamt Median 3,67 s / P90 4,50 s (Erkennung 1,86 s, Piper 0,74 s), Wissensfragen 19/20 (W08 4 Sätze). Auswertung `docs/spikes/SPIKE-063-bericht.md`. Entscheidung PO offen.
   - Offen (Anteil PO): Kriterium 4 – Messlauf des PO mit echtem Modell (≈ 0,02 USD, Anleitung `spikes/SPIKE-063/README.md`, `messen --nur wissen,latenz`).

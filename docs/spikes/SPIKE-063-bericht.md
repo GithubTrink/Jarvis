@@ -30,3 +30,20 @@ Kosten: **0,0234 USD in 62 Aufrufen** (Grenze 1 USD).
 3. Hinweis auf die Langfassung lokal anhängen (TASK-060 F-06) und dem Modell sagen, dass es ihn nicht selbst spricht.
 4. E4-Heuristik im Spike schärfen (Ablehnung ≠ Behauptung).
 5. Danach Messlauf `wissen,latenz` wiederholen (≈ 0,02 USD).
+
+## Wiederholungslauf 2026-12-17 22:02 (nach TASK-064, `wissen,latenz`, 0,0077 USD, 42 Aufrufe)
+
+| Messung | 1. Lauf | Wiederholung | Bewertung |
+|---|---|---|---|
+| Wissensfragen ≤ 3 Sätze (roh) | 17/20 | **19/20** (W08: 4 Sätze) | nicht erfüllt; gesprochen wird nach Kürzung 3 Sätze + Hinweis |
+| Modell erstes Token Median/P90 | 2,18 / 3,83 s | **0,76 / 0,92 s** | U1 behoben |
+| Modell erster Satz Median/P90 | 2,43 / 4,06 s | **0,92 / 1,17 s** | U1/U2 behoben |
+| Ausgabe-Tokens Median / max | 620 / 1200 (12× `max_tokens`) | **228 / 967** (0× `max_tokens`) | behoben |
+| Erkennung bereit Median/P90 | 1,08 / 1,67 s | **1,86 / 2,24 s** | schlechter, gleicher Code und gleiche Aufnahmen |
+| Piper bis hörbar Median/P90 | 0,72 / 1,33 s | 0,74 / 1,04 s | unverändert |
+| **gesamt** Median/P90 | 4,29 / 6,23 s | **3,67 / 4,50 s** | SWR-VOICE-006 nicht erfüllt |
+
+- Der Modellanteil liegt jetzt unter 1 s. Der Rest der Kette (Erkennung 1,86 s + Piper 0,74 s) allein überschreitet die 2-s-Grenze.
+- „Erkennung bereit“ schwankt zwischen den Läufen stark (1,08 → 1,86 s), obwohl Schlusserkennung im Median 0,00 s ist. Ursache offen: Rechnerlast oder die Zeit, bis VAD/Segmentierer das Satzende melden (Nachlauf 0,3 s ist konfiguriert). SPIKE-045 lag mit Spike-Code bei 0,47–0,50 s.
+- Piper braucht bis hörbar 0,74 s trotz kurzer Einstiegssätze (SPIKE-045: 0,17 s). Vermutlich synthetisiert der Produktcode den ganzen ersten Satz, bevor er ausgibt.
+- s20 („Nein, das meinte ich nicht …“) ohne Verlauf → ungültig, feste Fehlermeldung (Kontext TASK-061).
