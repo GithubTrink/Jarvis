@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: review
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -63,7 +63,7 @@ gates:
   G4: passed
   G5: null
   G6: null
-  G7: null
+  G7: passed
   G8: passed
   G9: null
 
@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-17T23:00:00Z, by: PO, event: created, to: implementation, note: "Auftrag PO: Startskript schreiben" }
   - { ts: 2026-12-17T23:00:00Z, by: R4, event: status, from: implementation, to: review, note: "Durchsicht durch PO vor dem Commit" }
+  - { ts: 2026-12-18T10:00:00Z, by: R4, event: status, from: review, to: done, note: "G8 Runde 2 bestanden, erster echter Lauf erfolgreich" }
 ---
 
 ## Beschreibung
@@ -96,7 +97,7 @@ history:
 - [x] Durchsicht des Skripts durch den PO (2026-12-17: „Skript passt“)
 - [x] Security-Audit Runde 1 (SECURITY-2026-12-17-task-066): hoch SEC-F-01 und mittel -02/-03 behoben (nur Projekt-venv, committeter und unveränderter Code, strenge Kostengrenzenprüfung, Minimalumgebung); -04/-05/-06 mit behoben
 - [x] Security-Audit Runde 2 bestanden (G8, SECURITY-2026-12-18-task-066-runde2); SEC-F-07/-08/-09 vor dem ersten Lauf nachgezogen (PATH fest, BASH_ENV/Funktionen, GIT_*, assume-unchanged, pycache_prefix, Grenzmuster)
-- [ ] Erster echter Lauf über das Skript mit Kostenprotokoll (prüft zugleich Schlüsselübergabe und Minimalumgebung, die ohne Schlüsseldatei nicht testbar sind)
+- [x] Erster echter Lauf über das Skript mit Kostenprotokoll (2026-12-18, SPIKE-063 `latenz`, 0,0048 USD, 21 Aufrufe, Schlüsselübergabe und Minimalumgebung funktionieren)
 
 ## Notizen & Entscheidungen
 - 2026-12-17: Durchsicht PO ok, committet. Offen: Security-Audit, erster echter Lauf (mit TASK-065).
