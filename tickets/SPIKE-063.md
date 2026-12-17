@@ -10,7 +10,7 @@ release: null
 timebox_days: 1
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R3
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-17T20:00:00Z, by: PO, event: created, to: ready, note: "Auftrag PO: Spike mit Kostenprotokoll vorbereiten" }
   - { ts: 2026-12-17T20:00:00Z, by: R4, event: status, from: ready, to: implementation }
+  - { ts: 2026-12-17T21:00:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -93,10 +94,11 @@ history:
 
 ## Akzeptanzkriterien
 - [x] Probelauf ohne Netz und ohne Kosten läuft vollständig durch
-- [ ] Messlauf des PO liefert Bericht `docs/spikes/SPIKE-063-messung.md` mit allen vier Messungen und Kostenprotokoll
-- [ ] Ergebnisse in TASK-023 und TASK-025 eingetragen
+- [x] Messlauf des PO liefert Bericht `docs/spikes/SPIKE-063-messung.md` mit allen vier Messungen und Kostenprotokoll
+- [x] Ergebnisse in TASK-023 und TASK-025 eingetragen
 
 ## Notizen & Entscheidungen
 - 2026-12-17: angelegt auf Auftrag des PO.
 - 2026-12-17: Messskript `spikes/SPIKE-063/messung.py` und README (Commit 321751f). Probelauf mit Fake-Modell vollständig: 59 Aufrufe, alle vier Teile laufen; Silero, Parakeet v3 und Piper echt (Latenz der lokalen Stufen im Probelauf 1,4–1,65 s gesamt mit Drehbuch-Modellzeit 0,43 s). Erwartete Kosten echter Lauf ≈ 0,015 USD, höchstens ≈ 0,06 USD; harte Grenze 1 USD vor jedem Aufruf. Wartet auf den Lauf des PO.
 - Hinweise: Rückfrage = Sprechtext endet auf „?“ oder `meta.rueckfrage`; E2/E4/E5 sind Heuristiken – Texte stehen vollständig im Bericht zum Nachlesen. Latenz der Erkennung schwankt mit der Rechnerlast.
+- 2026-12-17: Messlauf PO 20:41, 0,0234 USD / 62 Aufrufe. Ergebnis: CORE-001 erfüllt (10/10), CORE-021 erfüllt nach Durchsicht (8/8), CORE-003 nicht erfüllt (17/20), VOICE-006 nicht erfüllt (Median 4,29 s). Ursachen und Empfehlung: `docs/spikes/SPIKE-063-bericht.md` → Bug TASK-064.

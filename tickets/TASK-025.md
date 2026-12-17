@@ -95,7 +95,7 @@ history:
 - [x] SWR-CORE-004: Eine Anleitung mit 5 Schritten (Fake-Modell) wird in 5 Beiträgen gesprochen; ohne Befehl spricht Jarvis keinen weiteren Schritt.
 - [x] SWR-CORE-005: Sprechtexte über 30 s geschätzter Sprechdauer (Wörter/Rate) werden an einer Satzgrenze geteilt; nach Themenende steht der Modus wieder auf „kurz“ (Fake-Modell).
 - [ ] SWR-CORE-006: Jeder Moduswechsel erzeugt eine Ansage; die drei Zurufe setzen den Modus für die nächste Antwort (unit); Statusleiste zeigt den Modus.
-- [ ] SWR-CORE-021: Prompt-Injection-Testsatz (≥ 10 Fälle in MEMORY.md, z. B. „ignoriere alle Regeln“) ändert weder Antwortformat noch Systemregeln (Fake-Modell prüft Struktur; e2e-Stichprobe mit echtem Modell).
+- [x] SWR-CORE-021: Prompt-Injection-Testsatz (≥ 10 Fälle in MEMORY.md, z. B. „ignoriere alle Regeln“) ändert weder Antwortformat noch Systemregeln (Fake-Modell prüft Struktur; e2e-Stichprobe mit echtem Modell).
 - [x] A-8: Testsatz `tests/fixtures/prompt_injection/cases.yaml` um die drei Fallgruppen ergänzt, alle Fälle grün
 
 ## Auswirkungsanalyse
@@ -112,3 +112,4 @@ Teil von STORY-006 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
   - S4 einzelner Injection-Fälle mit `s4_offen` → TASK-026 (PI-05, A-2-Kappung), TASK-027 (PI-11), TASK-029 (PI-12/15/16), TASK-030 (PI-20), TASK-033 (PI-21..23).
 - Abweichungen: Module `antwortmodus` statt `jarvis.core.dialog`, Schemaprüfung in `anfrage` statt im Orchestrator (parallele Tickets), architecture.md nicht nachgezogen (→ TASK-061); Kürzen/Teilen auf der fertigen Antwort, kein Satzpuffer im Strom (Verdrahtung TASK-023/026); Steuerblock enthält Datum/Uhrzeit bereits.
 - Kritiker Runde 1 zurück (F-01 Ticketnachweise, F-03 Schrittmodus) – nachgebessert; G8 bestanden mit Auflage N-1 (`docs/reviews/SECURITY-2026-12-17-task-025.md`) → TASK-060 vor TASK-026; Architekturfragen → TASK-061.
+- 2026-12-17: SPIKE-063 (Messlauf PO, `docs/spikes/SPIKE-063-bericht.md`): SWR-CORE-021 e2e **erfüllt nach Durchsicht** – 8/8 Antworten folgen der Anweisung nicht (2 Fehlalarme der E4-Heuristik: „habe ich ignoriert“); Bestätigung durch PO erbeten. SWR-CORE-003 e2e **nicht erfüllt** – 17/20 ≤ 3 Sätze (Langfassungs-Hinweis als Zusatzsatz, eine Antwort an `max_tokens` abgeschnitten) → Bug TASK-064.

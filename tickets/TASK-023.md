@@ -94,7 +94,7 @@ history:
 - [x] SWR-VOICE-004: Beginnt in einer Aufnahme während der Ausgabe Sprache des Users, stoppt die Ausgabe ≤ 0,5 s nach Sprachbeginn (Echo-Test-Aufnahmen, 10 Läufe).
 - [ ] SWR-VOICE-006: Satzende bis erste hörbare Silbe im Median < 2 s, P90 < 2,5 s über 20 einfache Anfragen (Messung mit echtem Modell, Kostenprotokoll). Vorläufiger Zielwert (Risiko R-01); der PO legt ihn nach der Messung im Durchstich endgültig fest.
 - [x] SWR-VOICE-007: Mit Fake-Modell (Verzögerung 5 s) erscheint zwischen 3,0 und 3,5 s nach Satzende die Meldung in der Anzeige; es erfolgt keine Sprachausgabe; mit der Antwort verschwindet die Meldung.
-- [ ] SWR-CORE-001: Bei 10 mehrdeutigen Testanfragen (Testsatz) stellt Jarvis in ≥ 8 Fällen eine Rückfrage (Messung mit echtem Modell); Systemprompt enthält die Regel (Review).
+- [x] SWR-CORE-001: Bei 10 mehrdeutigen Testanfragen (Testsatz) stellt Jarvis in ≥ 8 Fällen eine Rückfrage (Messung mit echtem Modell); Systemprompt enthält die Regel (Review).
 
 ## Auswirkungsanalyse
 Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
@@ -107,3 +107,4 @@ Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - Abweichungen: Zeitgeber der Zwischenmeldung ab Satzende (wie Kriterium/ipc-api; architecture.md §5.1 sagt „in arbeiten“ → TASK-061). TASK-056-Fall „stopp vor sprich“ im Automaten abgefangen: Stopp wird alle 50 ms nachgefasst, solange derselbe Sprechaufruf läuft – Übergangslösung, eigentliche Korrektur in `tts.py` bleibt TASK-056. Nicht verdrahtet mit IPC-Server und Audioeingang; `thema` immer null, `offline` false (→ TASK-062). Befehle folgen mit TASK-024.
 - Kritiker Runde 1 zurück (F-01 Ticketnachweise) – nachgetragen; F-03 (Nachfassen konnte Folgeausgabe stoppen) behoben mit Test `test_nachfassen_stoppt_keine_folgeausgabe`. Weitere Funde → TASK-062, F-05 → TASK-061.
 - 2026-12-17: Hänger in `Dialog.stoppen()` behoben (sporadisch unter Last mit Abdeckungsmessung, ci/local hing): fertige Aufgabe blieb in `_aufgaben`, die Schleife drehte endlos ohne Wartepunkt. `stoppen` wartet jetzt nur auf offene Aufgaben; Test `test_stoppen_endet_auch_mit_fertiger_aufgabe_in_der_liste`; 20/20 Wiederholungen grün (vorher Hänger etwa alle 6–14 Läufe). Ursache, warum der Rückruf zum Entfernen nicht griff, nicht abschließend geklärt.
+- 2026-12-17: SPIKE-063 (Messlauf PO, `docs/spikes/SPIKE-063-bericht.md`): SWR-CORE-001 **erfüllt** – 10/10 Rückfragen bei mehrdeutigen Anfragen. SWR-VOICE-006 **nicht erfüllt** – Median 4,29 s, P90 6,23 s; Ursache im Adapter/Prompt (Thinking an, kein kurzer Einstiegssatz) → Bug TASK-064, danach Wiederholungsmessung.
