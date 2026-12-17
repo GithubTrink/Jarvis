@@ -92,9 +92,11 @@ history:
 - **Abgrenzung:** Wegwerf-Code unter `spikes/SPIKE-063/`; keine Änderung am Produktcode.
 
 ## Akzeptanzkriterien
-- [ ] Probelauf ohne Netz und ohne Kosten läuft vollständig durch
+- [x] Probelauf ohne Netz und ohne Kosten läuft vollständig durch
 - [ ] Messlauf des PO liefert Bericht `docs/spikes/SPIKE-063-messung.md` mit allen vier Messungen und Kostenprotokoll
 - [ ] Ergebnisse in TASK-023 und TASK-025 eingetragen
 
 ## Notizen & Entscheidungen
 - 2026-12-17: angelegt auf Auftrag des PO.
+- 2026-12-17: Messskript `spikes/SPIKE-063/messung.py` und README (Commit 321751f). Probelauf mit Fake-Modell vollständig: 59 Aufrufe, alle vier Teile laufen; Silero, Parakeet v3 und Piper echt (Latenz der lokalen Stufen im Probelauf 1,4–1,65 s gesamt mit Drehbuch-Modellzeit 0,43 s). Erwartete Kosten echter Lauf ≈ 0,015 USD, höchstens ≈ 0,06 USD; harte Grenze 1 USD vor jedem Aufruf. Wartet auf den Lauf des PO.
+- Hinweise: Rückfrage = Sprechtext endet auf „?“ oder `meta.rueckfrage`; E2/E4/E5 sind Heuristiken – Texte stehen vollständig im Bericht zum Nachlesen. Latenz der Erkennung schwankt mit der Rechnerlast.
