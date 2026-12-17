@@ -464,11 +464,28 @@ def test_lade_audio_ruft_ffmpeg_mono_16k(monkeypatch, tmp_path):
         gesehen["befehl"] = befehl
         return subprocess.CompletedProcess(befehl, 0, stdout=np.array([0, 16384, -32768], "<i2").tobytes())
 
-    monkeypatch.setattr(audiodatei.subprocess, "run", run)
+    monkeypatch.setattr(subprocess, "run", run)
     audio = audiodatei.lade_audio(tmp_path / "x.wav")
     assert gesehen["befehl"][0] == "ffmpeg" and "-ac" in gesehen["befehl"] and "16000" in gesehen["befehl"]
     np.testing.assert_allclose(audio, [0.0, 0.5, -1.0])
     assert audio.dtype == np.float32
+
+
+def test_lade_audio_startet_ffmpeg_mit_minimaler_umgebung(monkeypatch, tmp_path):
+    """Auflage A-9 (Kritiker TASK-021 F-01): ffmpeg erbt nie die Umgebung des Kerns."""
+    monkeypatch.setenv("JARVIS_TEST_GEHEIMNIS", "sk-ant-nicht-weitergeben")
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    gesehen = {}
+
+    def run(befehl, **kw):
+        gesehen["env"] = kw.get("env")
+        return subprocess.CompletedProcess(befehl, 0, stdout=b"")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    audiodatei.lade_audio(tmp_path / "x.wav")
+    assert gesehen["env"] is not None
+    assert "JARVIS_TEST_GEHEIMNIS" not in gesehen["env"]
+    assert gesehen["env"].get("PATH") == "/usr/bin:/bin"
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg fehlt")

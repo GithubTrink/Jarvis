@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import numpy as np
 
+from jarvis.sec.umgebung import starte
 from jarvis.voice.stt import RATE
 
 
 def lade_audio(pfad: Path, rate: int = RATE) -> np.ndarray:
-    roh = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(pfad), "-f", "s16le",
-                          "-ac", "1", "-ar", str(rate), "-"], capture_output=True, check=True).stdout
+    roh = starte(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(pfad), "-f", "s16le",
+                 "-ac", "1", "-ar", str(rate), "-"], capture_output=True, check=True).stdout
     return np.frombuffer(roh, "<i2").astype(np.float32) / 32768.0
