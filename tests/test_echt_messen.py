@@ -140,3 +140,63 @@ def test_skript_ist_im_repository_ausfuehrbar():
     modus = subprocess.run(["git", "-C", str(SKRIPT.parent), "ls-files", "-s", "echt-messen"], capture_output=True,
                            text=True).stdout.split()
     assert modus and modus[0] == "100755"
+
+
+# ── Runde 2 des Security-Audits: SEC-F-07 (Shell-Umgebung), SEC-F-08 (Prüfung gegen HEAD), SEC-F-09 ──────────
+
+
+def test_fremdes_git_im_path_wird_nicht_benutzt(projekt, tmp_path_factory):
+    fremd = tmp_path_factory.mktemp("fremdbin")
+    marke = fremd / "aufgerufen"
+    git = fremd / "git"
+    git.write_text(f"#!/bin/sh\ntouch {marke}\nexit 0\n")
+    git.chmod(0o755)
+    r = lauf(projekt, "SPIKE-001", "messen", PATH=f"{fremd}:{os.environ['PATH']}")
+    assert not marke.exists(), "das Skript hat das fremde git aufgerufen"
+    assert r.returncode == 2 and "Schlüsseldatei" in r.stderr  # reguläre Vorprüfungen liefen mit dem echten git
+
+
+def test_bash_env_verhindert_messen(projekt, tmp_path_factory):
+    datei = tmp_path_factory.mktemp("be") / "prolog.sh"
+    datei.write_text("true\n")
+    r = lauf(projekt, "SPIKE-001", "messen", BASH_ENV=str(datei))
+    assert r.returncode == 2 and "BASH_ENV" in r.stderr
+
+
+def test_exportierte_funktion_verhindert_messen(projekt):
+    r = lauf(projekt, "SPIKE-001", "messen", **{"BASH_FUNC_git%%": "() { return 0; }"})
+    assert r.returncode == 2 and "Funktionen" in r.stderr
+
+
+def test_assume_unchanged_verbirgt_keine_aenderung(projekt):
+    _git(projekt, "update-index", "--assume-unchanged", "spikes/SPIKE-001/messung.py")
+    (projekt / "spikes" / "SPIKE-001" / "messung.py").write_text(KOSTEN_OK + "print('untergeschoben')\n")
+    r = lauf(projekt, "SPIKE-001", "messen")
+    assert r.returncode == 2 and "assume-unchanged" in r.stderr
+
+
+def test_skip_worktree_verbirgt_keine_aenderung(projekt):
+    _git(projekt, "update-index", "--skip-worktree", "src/modul.py")
+    (projekt / "src" / "modul.py").write_text("x = 99\n")
+    r = lauf(projekt, "SPIKE-001", "messen")
+    assert r.returncode == 2 and "skip-worktree" in r.stderr
+
+
+def test_git_dir_der_umgebung_wird_ignoriert(projekt, tmp_path_factory):
+    schatten = tmp_path_factory.mktemp("schatten")
+    subprocess.run(["git", "-C", str(schatten), "init", "-q"], check=True)
+    (projekt / "src" / "modul.py").write_text("x = 3\n")  # echte Änderung
+    r = lauf(projekt, "SPIKE-001", "messen", GIT_DIR=str(schatten / ".git"), GIT_WORK_TREE=str(projekt))
+    assert r.returncode == 2 and "uncommittete" in r.stderr
+
+
+@pytest.mark.parametrize("zeile", [
+    "kasse.grenze = 99",
+    "k = Kasse(p, pr, l, grenze=99)",
+    "def __init__(self, grenze: float = 99): pass",
+    "k = Kasse(p, pr, l, **{'grenze': 99})",
+])
+def test_weitere_grenzwertueberschreibungen_werden_abgewiesen(projekt, zeile):
+    setze_messung(projekt, KOSTEN_OK + zeile + "\n" + MESSUNG)
+    r = lauf(projekt, "SPIKE-001", "messen")
+    assert r.returncode == 2 and "Grenzwert" in r.stderr, zeile

@@ -15,6 +15,10 @@
 #   ausschließlich in die Umgebung des Messprozesses und wird nie ausgegeben.
 set -euo pipefail
 set +x
+# SEC-F-07: feste Programme statt der Umgebung des Aufrufers; keine fremden Git-Verzeichnisse (SEC-F-08).
+PATH=/usr/bin:/bin
+export PATH
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR GIT_ALTERNATE_OBJECT_DIRECTORIES
 
 GRENZE_MAX="1.00"
 SKRIPT_PFAD="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -39,11 +43,18 @@ fi
 # ── ab hier: echter Lauf ──────────────────────────────────────────────────────────────────────────
 [ -x "$PY_PROJEKT" ] || fehler "Projekt-Python fehlt: .venv/bin/python"
 
+# 0. Die Shell selbst darf nicht von außen präpariert sein (SEC-F-07).
+[ -z "${BASH_ENV:-}" ] && [ -z "${ENV:-}" ] || fehler "BASH_ENV/ENV gesetzt – ein echter Lauf ist so nicht erlaubt"
+[ -z "$(declare -Fx)" ] || fehler "exportierte Shell-Funktionen vorhanden – ein echter Lauf ist so nicht erlaubt"
+
 # 1. Nur geprüfter, committeter Code bekommt den Schlüssel.
 git -C "$WURZEL" ls-files --error-unmatch "spikes/$SPIKE/messung.py" >/dev/null 2>&1 \
   || fehler "$SPIKE/messung.py ist nicht versioniert"
 ZUSTAND="$(git -C "$WURZEL" status --porcelain --untracked-files=all -- src "spikes/$SPIKE" spikes/echt-messen)"
 [ -z "$ZUSTAND" ] || fehler "src/, spikes/$SPIKE/ oder dieses Skript haben uncommittete Änderungen – erst committen"
+# assume-unchanged (Kleinbuchstabe) und skip-worktree (S) verbergen Änderungen vor „status“ (SEC-F-08).
+VERSTECKT="$(git -C "$WURZEL" ls-files -v -- src "spikes/$SPIKE" spikes/echt-messen | grep -E '^[a-zS] ' || true)"
+[ -z "$VERSTECKT" ] || fehler "Dateien mit assume-unchanged/skip-worktree in src/ oder spikes/$SPIKE/"
 
 # 2. Kostengrenze: genau eine einfache Zuweisung, Wert in (0, GRENZE_MAX].
 ZUWEISUNGEN="$(grep -cE 'KOSTEN_GRENZE_USD[^=]*=[^=]' "$SKRIPT" || true)"
@@ -53,7 +64,7 @@ ZEILE_G="$(grep -E '^KOSTEN_GRENZE_USD = [0-9]+(\.[0-9]+)?[[:space:]]*(#.*)?$' "
 GRENZE="$(printf '%s\n' "$ZEILE_G" | sed -E 's/^KOSTEN_GRENZE_USD = ([0-9]+(\.[0-9]+)?).*$/\1/')"
 awk -v g="$GRENZE" -v m="$GRENZE_MAX" 'BEGIN { exit !(g + 0 > 0 && g + 0 <= m + 0) }' \
   || fehler "$SPIKE: KOSTEN_GRENZE_USD = $GRENZE liegt nicht in (0, $GRENZE_MAX]"
-if grep -qE '(^|[^.A-Za-z_])grenze[[:space:]]*=[^=]|globals\(|setattr\(|\bexec\(|\beval\(' "$SKRIPT"; then
+if grep -qE '(^|[^A-Za-z_])grenze[^=]*=[[:space:]]*[0-9.]|\*\*[[:space:]]*[{]|globals\(|setattr\(|\bexec\(|\beval\(' "$SKRIPT"; then
   fehler "$SPIKE: Grenzwert überschreibende oder dynamische Konstrukte im Messskript"
 fi
 
@@ -77,4 +88,7 @@ ALLOW=()
 for name in LANG LC_ALL XDG_CONFIG_HOME XDG_DATA_HOME XDG_RUNTIME_DIR JARVIS_SPIKE_DATEN; do
   [ -z "${!name:-}" ] || ALLOW+=("$name=${!name}")
 done
-exec env -i PATH="/usr/bin:/bin" HOME="$HOME" "${ALLOW[@]}" ANTHROPIC_API_KEY="$WERT" "$PY_PROJEKT" "$SKRIPT" "$@"
+# -E/-s/-B und frisches pycache_prefix: keine veralteten oder untergeschobenen Bytecode-Dateien (SEC-F-08).
+PYCACHE="$(mktemp -d)"
+exec env -i PATH="/usr/bin:/bin" HOME="$HOME" "${ALLOW[@]}" ANTHROPIC_API_KEY="$WERT" \
+  "$PY_PROJEKT" -E -s -B -X "pycache_prefix=$PYCACHE" "$SKRIPT" "$@"

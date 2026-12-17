@@ -60,11 +60,11 @@ gates:
   G1: null
   G2: null
   G3: null
-  G4: null
+  G4: passed
   G5: null
   G6: null
   G7: null
-  G8: null
+  G8: passed
   G9: null
 
 # ── Verknüpfungen ──────────────────────────────────────────────
@@ -95,9 +95,10 @@ history:
 - [x] `probe` läuft ohne Schlüssel (manuell geprüft mit `--help`)
 - [x] Durchsicht des Skripts durch den PO (2026-12-17: „Skript passt“)
 - [x] Security-Audit Runde 1 (SECURITY-2026-12-17-task-066): hoch SEC-F-01 und mittel -02/-03 behoben (nur Projekt-venv, committeter und unveränderter Code, strenge Kostengrenzenprüfung, Minimalumgebung); -04/-05/-06 mit behoben
-- [ ] Security-Audit Runde 2 bestanden
+- [x] Security-Audit Runde 2 bestanden (G8, SECURITY-2026-12-18-task-066-runde2); SEC-F-07/-08/-09 vor dem ersten Lauf nachgezogen (PATH fest, BASH_ENV/Funktionen, GIT_*, assume-unchanged, pycache_prefix, Grenzmuster)
 - [ ] Erster echter Lauf über das Skript mit Kostenprotokoll (prüft zugleich Schlüsselübergabe und Minimalumgebung, die ohne Schlüsseldatei nicht testbar sind)
 
 ## Notizen & Entscheidungen
 - 2026-12-17: Durchsicht PO ok, committet. Offen: Security-Audit, erster echter Lauf (mit TASK-065).
 - 2026-12-17: Audit Runde 1 zurück (SEC-F-01 hoch). Behoben im Skript. Test der Schlüsselübergabe nicht möglich, weil die Testleitplanke das Öffnen einer Schlüsseldatei verbietet; ein Parameter für einen anderen Dateinamen wurde vom Auto-Modus blockiert und nicht umgesetzt. Restrisiko für den PO: Löschen von `docs/spikes/SPIKE-063-kosten.csv` setzt die Gesamtsumme zurück (SEC-F-02); optional eigener Spike-Schlüssel mit Ausgabenlimit (SEC-F-01).
+- 2026-12-18: Runde 2 bestanden mit zwei mittleren Funden (SEC-F-07/-08), beide behoben (36 Tests). Restrisiken PO: Löschen der Kostenprotokoll-CSV setzt die Summe zurück; beschreibbare venv (.pth); Messprozess ohne Sandbox; kein eigener Spike-Schlüssel.
