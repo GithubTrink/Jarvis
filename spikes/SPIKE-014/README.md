@@ -51,6 +51,19 @@ Stufe 2 vergleicht im selben Lauf die bisherige Antwortvorgabe (`haiku-lang`) mi
 Die Klammern in Schritt 2 sorgen dafür, dass der Schlüssel nur in dieser Unter-Shell gesetzt ist. Das Skript gibt
 ihn nie aus.
 
+## Alternativen zur Spracherkennung (SPIKE-044, offline, ohne Kosten)
+
+```bash
+# einmalig: Modelle laden (≈ 7 GB) und für diese CPU quantisieren; braucht in der venv onnx-asr und onnx
+$PY -m pip install onnx-asr onnx
+$PY spikes/SPIKE-014/alternativen.py vorbereiten
+# Vergleich whisper-base / Parakeet deutsch / Parakeet mehrsprachig / Whisper-turbo deutsch
+$PY spikes/SPIKE-014/alternativen.py messen
+```
+
+Ergebnis: `docs/spikes/SPIKE-044-alternativen.md/.csv`, Bewertung in `docs/spikes/SPIKE-044-bericht.md`.
+Nimmt s21–s50 automatisch mit, sobald sie aufgenommen sind.
+
 ## Ergebnisse
 - `docs/spikes/SPIKE-014-messung.md` und `.csv`: Messwerte je Variante und Nachlauf
 - `docs/spikes/SPIKE-014-kosten.csv`: Kostenprotokoll

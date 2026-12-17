@@ -45,3 +45,4 @@
 | SPIKE-041 | Messlauf Stufe 2: neue Erkennung und kurzer Einstiegssatz |
 | TASK-042  | Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen |
 | SPIKE-043 | Erkennungsgüte auf 50 Aufnahmen: Fenstergröße und Grenze VOICE-002 |
+| SPIKE-044 | Zwei Alternativen zur Spracherkennung (Parakeet TDT, Whisper-turbo deutsch) |
