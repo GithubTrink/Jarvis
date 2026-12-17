@@ -2,7 +2,7 @@
 # ── Identifikation ─────────────────────────────────────────────
 id: SPIKE-043
 type: SPIKE
-title: "Erkennungsgüte auf 50 Aufnahmen: Fenstergröße und Grenze für SWR-VOICE-002"
+title: "Erkennungsgüte auf 50 Aufnahmen: Parakeet-Fassung und Grenze für SWR-VOICE-002"
 parent: EPIC-002
 depends_on: [SPIKE-041]
 sprint: null
@@ -21,7 +21,7 @@ loop_count: 0
 change:
   reason: new_feature
   trigger: "PO 2026-12-16: Fenster einstellbar mit 10 s, 30 weitere Sätze aufnehmen (Option C)"
-  summary: "Referenzsatz auf 50 Aufnahmen erweitern, Wortfehler je Fenster 10/20/30 s messen"
+  summary: "Referenzsatz auf 50 Aufnahmen erweitern, Wortfehler je Erkenner messen (Parakeet v3 / deutsch, whisper-base als Bezug)"
 
 # ── Anforderungen ──────────────────────────────────────────────
 requirements:
@@ -81,15 +81,16 @@ history:
 ---
 
 ## Beschreibung
-- **Ziel:** Belastbare Grundlage für Fenstergröße und Grenze von SWR-VOICE-002 (bisher ≈ 125 Wörter, 1 Wort ≈ 0,8 Prozentpunkte).
+- **Ziel:** Belastbare Grundlage für die Parakeet-Fassung (mehrsprachig oder deutsch) und die Grenze von SWR-VOICE-002 (bisher ≈ 125 Wörter, 1 Wort ≈ 0,8 Prozentpunkte).
 - **Ausgangslage (SPIKE-041):** Wortfehler ohne Zahlensätze 10 s 16,8 %, 20 s 14,4 %, 30 s 13,6 %; Grenze 15 %.
-- **Technischer Inhalt:** 30 neue Sätze `spikes/SPIKE-003/saetze-2.txt` (21–25 Befehle, 26–45 Fragen, 46–48 Zahlensätze, 49–50 länger als 10 s); Aufnahme mit `aufnahme.py saetze --datei saetze-2.txt` (PO, Aufnahmen bleiben lokal); Auswertung offline `spikes/SPIKE-014/guete.py` (Fenster 10/20/30 s).
+- **Technischer Inhalt:** 30 neue Sätze `spikes/SPIKE-003/saetze-2.txt` (21–25 Befehle, 26–45 Fragen, 46–48 Zahlensätze, 49–50 länger als 10 s); Aufnahme mit `aufnahme.py saetze --datei saetze-2.txt` (PO, Aufnahmen bleiben lokal); Auswertung offline `spikes/SPIKE-014/alternativen.py messen` (whisper-base, Parakeet v3, Parakeet deutsch, Whisper-turbo deutsch); `guete.py` (Fenster) ist seit dem Wechsel auf Parakeet überholt.
 - **Abgrenzung:** Keine Modellaufrufe, keine Kosten.
 
 ## Akzeptanzkriterien
 - [ ] 30 weitere Aufnahmen des PO liegen vor (s21–s50, nur lokal)
-- [ ] Wortfehler ohne Zahlensätze und Fachbegriffe je Fenster 10/20/30 s auf 01–20 und auf allen 50 gemessen (`docs/spikes/SPIKE-043-guete.md`)
-- [ ] Empfehlung für Fenster und Grenze von SWR-VOICE-002 liegt dem PO vor
+- [ ] Wortfehler ohne Zahlensätze und Fachbegriffe je Erkenner (Parakeet v3, Parakeet deutsch; whisper-base als Bezug) auf allen 50 Aufnahmen gemessen (`docs/spikes/SPIKE-044-alternativen.md`)
+- [ ] Empfehlung für die Parakeet-Fassung und die Grenze von SWR-VOICE-002 (Vorschlag ≤ 8 %) liegt dem PO vor
 
 ## Notizen & Entscheidungen
 - 2026-12-16: Entscheidung PO: Fenster einstellbar, Start 10 s; 30 weitere Sätze. Auswerteskript auf den 20 vorhandenen Aufnahmen geprüft (10 s: 16,8 %, wie SPIKE-041).
+- 2026-12-17: Kriterien 2 und 3 auf Wunsch des PO umgeschrieben (Wechsel auf Parakeet, ARCH-001 Nachtrag 2026-12-17): statt Fenster 10/20/30 s jetzt Vergleich der Parakeet-Fassungen mit `alternativen.py`.
