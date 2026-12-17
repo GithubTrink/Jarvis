@@ -47,10 +47,10 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** M · **Version:** – · **letztes Release:** –
-- **In Arbeit / Prüfung:** –
-- **Nächstes Ticket:** EPIC-002 – Ausbaustufe 1 – Unterhaltung
-- **Wartet auf dich:** nichts
-- **Board:** Backlog 5 · Geplant 32 · In Arbeit 0 · Prüfung & Abnahme 0 · Erledigt 14 · Blockiert 0 · Verworfen 0
+- **In Arbeit / Prüfung:** TASK-018 – Modell-Gateway mit Fake-Modell und Antwortformat (implementation)
+- **Nächstes Ticket:** TASK-018 – Modell-Gateway mit Fake-Modell und Antwortformat
+- **Wartet auf dich:** 3 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
+- **Board:** Backlog 8 · Geplant 27 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 18 · Blockiert 0 · Verworfen 0
 <!-- msdp:stand:end -->
 
 ## Verweise
