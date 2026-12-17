@@ -14,8 +14,8 @@
 |---|---|
 | Verbindung | Unix-Domain-Socket (Stream) `$XDG_RUNTIME_DIR/jarvis/anzeige.sock`; Verzeichnis `0700`, Socket `0600` |
 | Rollen | Kern = Server (asyncio), Anzeige = Client (`QLocalSocket`) |
-| Zugriff | nur eigener Benutzer: Dateirechte + Prüfung `SO_PEERCRED` (UID); höchstens eine Anzeige gleichzeitig |
-| Rahmen | NDJSON: eine JSON-Nachricht je Zeile, UTF-8, `\n` als Trenner, ≤ 1 MiB je Zeile |
+| Zugriff | nur eigener Benutzer: Dateirechte + Prüfung `SO_PEERCRED` (UID); höchstens eine Anzeige gleichzeitig; `XDG_RUNTIME_DIR` muss vorhanden, eigen und `0700` sein; eine zweite Kern-Instanz bricht ab (`flock` auf `anzeige.lock`), ein Socket wird nur ersetzt, wenn dort niemand lauscht (`ECONNREFUSED`) |
+| Rahmen | NDJSON: eine JSON-Nachricht je Zeile, UTF-8, `\n` als Trenner, ≤ 1 MiB je Zeile (gilt auch beim Senden: Übergröße wird verworfen und protokolliert; Steuerzeichen außer `\n`/`\t` werden entfernt; Schema-Grenzen so, dass `zustand_voll` unter 1 MiB bleibt, z. B. `anzeige` je Schritt ≤ 1000 Zeichen) |
 | Pflichtfelder | `v` (= 1), `typ`, `id` (laufend je Richtung), `zeit` (ISO 8601 mit Zeitzone) |
 | Validierung | beide Seiten gegen das Schema; ungültig → verwerfen + Protokoll (ohne Inhalt); Rahmenfehler/Übergröße → Verbindung trennen |
 | Wiederverbindung | Anzeige versucht jede 1 s neu; nach `hallo` sendet der Kern `zustand_voll` |

@@ -44,7 +44,8 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests:
+    - tests/test_ipc_haerten.py
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -90,11 +91,13 @@ history:
   - F-02: Systemtest SWR-CORE-022 mit echtem `ss -ltnup -p` / `ss -lx`, sobald das Kern-Hauptprogramm läuft (mit TASK-035).
 
 ## Akzeptanzkriterien
-- [ ] Keine gesendete Zeile ist größer als 1 MiB; `zustand_voll` im ungünstigsten Fall bleibt gültig (Test)
-- [ ] Zweiter Start bei laufender Instanz bricht mit Fehler ab und lässt deren Socket bestehen (Test)
-- [ ] 1000 ungültige Nachrichten erzeugen höchstens eine begrenzte Zahl Protokolleinträge (Test)
-- [ ] Fehlendes oder fremdes `XDG_RUNTIME_DIR` ergibt `IpcFehler` (Test); `anzeige_fehler` wird protokolliert (Test)
+- [x] Keine gesendete Zeile ist größer als 1 MiB; `zustand_voll` im ungünstigsten Fall bleibt gültig (Test)
+- [x] Zweiter Start bei laufender Instanz bricht mit Fehler ab und lässt deren Socket bestehen (Test)
+- [x] 1000 ungültige Nachrichten erzeugen höchstens eine begrenzte Zahl Protokolleinträge (Test)
+- [x] Fehlendes oder fremdes `XDG_RUNTIME_DIR` ergibt `IpcFehler` (Test); `anzeige_fehler` wird protokolliert (Test)
 - [ ] Systemtest: laufender Jarvis-Kern ohne TCP/UDP-Lauschport (`ss`), IPC-Socket 0600 (nach TASK-035)
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus G8-Audit und Kritiker-Review TASK-019 angelegt; M-1 ist G8-Auflage.
+- 2026-12-17 (Umsetzung): Test zuerst (24 von 26 rot), dann Umsetzung in `src/jarvis/ipc/server.py`. Sendeseite: Steuerzeichen (C0/DEL/C1, Surrogate) werden vor Schwärzung und Schema gefiltert, Bytelänge nach `json.dumps` gegen `max_zeile`. Schema (Paket und `docs/schemas`): `anzeige` je Schritt 4000 -> 1000 Zeichen, `fenster_id` in `zustand_voll` <= 40; damit ist `zustand_voll` im ungünstigsten Fall (4-Byte-Zeichen) ~1,0 MB < 1 MiB. Zweite Instanz: `flock` auf `anzeige.lock` plus Verbindungsprobe (nur `ECONNREFUSED` ersetzt den Socket); `stop()`/Startfehler löschen nur den eigenen Socket (Gerät+Inode). Drosselung: Trennen nach `MAX_ABLEHNUNGEN` = 20 abgewiesenen Nachrichten je Verbindung. `XDG_RUNTIME_DIR`: vorhanden, Verzeichnis (kein Link), eigener Eigentümer, keine Gruppen-/Fremdrechte. `anzeige_fehler` wird als Warnung protokolliert (nur `art` bei lesbarem Muster). Aufräumen bei Fehler in `start_unix_server`.
+- Offen: Systemtest mit `ss -ltnup`/`ss -lx` und Socket 0600 (letztes Kriterium) bleibt für TASK-035. Hinweis: `docs/schemas/modell-antwort.schema.json` erlaubt `anzeige` bis 4000 Zeichen; die Abbildung Modellantwort -> `schritte` muss auf 1000 kürzen oder ablehnen (bei TASK-035 bzw. Kernanbindung beachten).

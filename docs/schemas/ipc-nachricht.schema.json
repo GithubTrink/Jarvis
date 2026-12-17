@@ -201,7 +201,7 @@
               },
               "anzeige": {
                 "type": "string",
-                "maxLength": 4000
+                "maxLength": 1000
               },
               "erledigt": {
                 "type": "boolean"
@@ -383,7 +383,8 @@
             ],
             "properties": {
               "fenster_id": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 40
               },
               "art": {
                 "enum": [
