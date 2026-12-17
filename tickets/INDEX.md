@@ -60,3 +60,4 @@
 | TASK-056  | Sprachausgabe: Fehlerpfad, Pegel-Ende, Stopp vor Start, Satzpause |
 | TASK-057  | Audioeingang härten: Quellbindung, Debug-Löschung über Neustart, Fehlerereignis |
 | TASK-058  | Modelle bereitstellen: Silero-VAD und Parakeet v3 in der Einrichtung |
+| TASK-059  | Spracherkennung nachschärfen: VAD anschließen, Prüfsummen erzwingen, Steuerwort, Kleinigkeiten |

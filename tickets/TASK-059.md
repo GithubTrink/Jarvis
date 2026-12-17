@@ -1,0 +1,99 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-059
+type: TASK
+title: "Spracherkennung nachschärfen: VAD anschließen, Prüfsummen erzwingen, Steuerwort, Kleinigkeiten"
+parent: STORY-012
+depends_on: [TASK-020, TASK-021]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: review_finding
+  trigger: "Kritiker TASK-021 (docs/reviews/REVIEW-2026-12-17-task-021.md)"
+  summary: "Kritiker F-03, F-04, F-06, F-07, R2-01, Wächtertest"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-OPS-001]
+  swr: [SWR-CORE-019]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-023, ARCH-028]
+  adr: [ARCH-008]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: true
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-17T21:45:00Z, by: R4, event: created, to: backlog, note: "Funde Kritiker TASK-021" }
+---
+
+## Beschreibung
+- **Ziel:** Vorab-Erkennung im Betrieb mit der Silero-VAD, Modellprüfung zwingend, Steuerwort-Abgleich ohne Nebenwirkung.
+- **Technischer Inhalt:**
+  - F-04 (mittel): `VorabErkennung` (`src/jarvis/voice/stt.py`) an `vad.py` anschließen (Rahmen 512); fehlende VAD fällt auf statt still auf Pegel zurückzufallen.
+  - F-03 (mittel): `pruefe_modell` (`einrichtung.py`) verlangt alle Modellteile in `sha256.json`; Einrichtung einmal am fp32-Modell ausführen, Referenztest mit Prüfung wiederholen.
+  - F-06: `steuerwort.py` gibt ohne Ersetzung den Originaltext zurück; Negativtests („Nur Mut“, „Wie spät ist es?“).
+  - F-07: int32 richtig skalieren; Testname int16 korrigieren; Puffer ohne quadratisches Kopieren; `HF_HUB_OFFLINE` ohne Änderung der Prozessumgebung; angebrochener Rahmen in `abschliessen` festlegen.
+  - R2-01: Docstring `tests/test_stt_referenz.py:4` korrigieren (läuft jetzt in ci/local).
+  - Wächtertest: direkte `subprocess.run`/`Popen` in `src/` außerhalb `jarvis/sec/umgebung.py` → rot (A-9).
+
+## Akzeptanzkriterien
+- [ ] Vorab-Erkennung nutzt im Betrieb die Silero-VAD; ohne VAD Fehler statt Pegel-Rückfall (Test)
+- [ ] Modell mit fehlendem Teil in `sha256.json` wird abgewiesen (Test)
+- [ ] „Wie spät ist es?“ kommt unverändert zurück (Test)
+- [ ] Wächtertest findet direkte Prozessstarts außerhalb `sec/umgebung.py` (Test)
+
+## Notizen & Entscheidungen
+- 2026-12-17: aus Kritiker-Review TASK-021 (Runden 1 und 2) angelegt.

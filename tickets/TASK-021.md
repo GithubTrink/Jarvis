@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R4-INT
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [analysis, integration]
-  tests: []
+  tests: [tests/test_stt.py, tests/test_stt_referenz.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -79,6 +79,7 @@ history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-17T19:40:00Z, by: R4, event: status, from: ready, to: implementation, note: "parallel in eigener Worktree" }
+  - { ts: 2026-12-17T21:45:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -92,9 +93,9 @@ history:
 - **Prüfdaten:** Aufnahmen aus SPIKE-003 (lokal, nicht im Repo) bzw. synthetische Testdateien im Repo.
 
 ## Akzeptanzkriterien
-- [ ] SWR-VOICE-002: Auf dem Referenzsatz SPIKE-003/043 (50 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 8 % (Grenze vom PO am 2026-12-17 festgelegt; gemessen 4,1 %) und ≥ 24 von 33 Fachbegriffen erkannt.
-- [ ] Vorab-Erkennung: Stücke bis zu einer Sprechpause (≥ `stt.pause_ms`, Standard 200 ms; Stück ≥ `stt.stueck_s`, Standard 2 s) werden während der Äußerung erkannt, nach Sprechende nur der Rest (Test mit synthetischem Audio)
-- [ ] Steuerwort-Abgleich: kurze Äußerungen (≤ 4 Wörter) mit ähnlichen Wörtern („Javis“, „Stop“) ergeben die Steuerworte der Liste (Unit-Test)
+- [x] SWR-VOICE-002: Auf dem Referenzsatz SPIKE-003/043 (50 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 8 % (Grenze vom PO am 2026-12-17 festgelegt; gemessen 4,1 %) und ≥ 24 von 33 Fachbegriffen erkannt.
+- [x] Vorab-Erkennung: Stücke bis zu einer Sprechpause (≥ `stt.pause_ms`, Standard 200 ms; Stück ≥ `stt.stueck_s`, Standard 2 s) werden während der Äußerung erkannt, nach Sprechende nur der Rest (Test mit synthetischem Audio)
+- [x] Steuerwort-Abgleich: kurze Äußerungen (≤ 4 Wörter) mit ähnlichen Wörtern („Javis“, „Stop“) ergeben die Steuerworte der Liste (Unit-Test)
 
 ## Auswirkungsanalyse
 Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
@@ -105,3 +106,7 @@ Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - 2026-12-17: PO: Fassung v3 (mehrsprachig) freigegeben, Grenze SWR-VOICE-002 ≤ 8 % auf 50 Aufnahmen (SPIKE-043).
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17: Umsetzung parallel in eigener Git-Worktree (Wunsch PO); Zusammenführen, Kritiker und Abschluss in der Hauptsitzung.
+- 2026-12-17: umgesetzt in Worktree (Commit 5fc19bc): Port `Erkenner` und `VorabErkennung` (`stt`), `stt_parakeet` (v3, U8, 4 Threads), `stt_vosk` (Steuerwörter im Mute), `steuerwort`, `einrichtung` (Quantisierung, `sha256.json`), `audiodatei` (ffmpeg).
+- Nachweis Referenzsatz SPIKE-003/043 (50 Aufnahmen, `tests/test_stt_referenz.py`, Silero-VAD): Wortfehlerrate ohne Zahlensätze 4,1 % (15/369, Grenze ≤ 8 %), Fachbegriffe 27/33 (≥ 24), 39 Stücke vorab erkannt. Läuft in ci/local mit, überspringt sich ohne Modell/Aufnahmen (CI).
+- Kritiker Runde 1 zurück (F-01 hoch: ffmpeg ohne minimale Umgebung; F-02: Referenztest per addopts abgewählt) → Nachbesserung 0d3f81d; Runde 2 bestanden (`docs/reviews/REVIEW-2026-12-17-task-021.md`).
+- Abweichungen: Pausenerkennung ohne VAD nur über festen Pegel, Anschluss an Silero aus TASK-020 offen; Integrationstest nimmt Silero und Parakeet aus der Spike-Umgebung, ohne Prüfsummenprüfung (dort keine `sha256.json`); kein Download in der Einrichtung (→ TASK-058); Steuerwortliste aus allen Wörtern von `befehle.yaml`. Restfunde → TASK-059.
