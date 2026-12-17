@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Startskript für Spike-Messläufe mit echtem Modell (TASK-065, Freigabe PO 2026-12-17).
+#
+#   spikes/echt-messen SPIKE-NNN messen [Argumente …]   # echter Lauf, lädt den API-Schlüssel
+#   spikes/echt-messen SPIKE-NNN probe  [Argumente …]   # ohne Schlüssel, ohne Kosten
+#
+# Regeln:
+# - Startet ausschließlich spikes/SPIKE-NNN/messung.py.
+# - Das Messskript muss KOSTEN_GRENZE_USD mit höchstens 1.00 festlegen (harte Kostengrenze mit Kostenprotokoll),
+#   sonst bricht dieses Skript vor jedem Aufruf ab.
+# - Der Schlüssel wird nur für „messen“ gelesen: nur die Zeile ANTHROPIC_API_KEY, ohne die Datei auszuführen.
+#   Er geht ausschließlich in die Umgebung des Messprozesses und wird nie ausgegeben.
+set -euo pipefail
+set +x
+
+GRENZE_MAX="1.00"
+WURZEL="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PY="${JARVIS_PY:-$WURZEL/.venv/bin/python}"
+
+fehler() { echo "echt-messen: $*" >&2; exit 2; }
+
+[ $# -ge 2 ] || fehler "Aufruf: spikes/echt-messen SPIKE-NNN messen|probe [Argumente …]"
+SPIKE="$1"; shift
+[[ "$SPIKE" =~ ^SPIKE-[0-9]{3}$ ]] || fehler "ungültige Spike-ID: $SPIKE"
+SKRIPT="$WURZEL/spikes/$SPIKE/messung.py"
+[ -f "$SKRIPT" ] || fehler "kein Messskript: spikes/$SPIKE/messung.py"
+
+# Kostengrenze im Messskript prüfen: genau eine Zuweisung KOSTEN_GRENZE_USD = <Zahl>, Wert ≤ GRENZE_MAX.
+GRENZE="$(grep -E '^KOSTEN_GRENZE_USD[[:space:]]*=' "$SKRIPT" | sed -E 's/^[^=]*=[[:space:]]*([0-9.]+).*/\1/' || true)"
+[ "$(printf '%s\n' "$GRENZE" | grep -c .)" = "1" ] || fehler "$SPIKE: KOSTEN_GRENZE_USD fehlt oder ist mehrfach gesetzt"
+awk -v g="$GRENZE" -v m="$GRENZE_MAX" 'BEGIN { exit !(g + 0 > 0 && g + 0 <= m + 0) }' \
+  || fehler "$SPIKE: KOSTEN_GRENZE_USD = $GRENZE liegt nicht in (0, $GRENZE_MAX]"
+
+cd "$WURZEL"
+if [ "$1" != "messen" ]; then
+  exec env -u ANTHROPIC_API_KEY "$PY" "$SKRIPT" "$@"
+fi
+
+SCHLUESSELDATEI="$WURZEL/.env"
+[ -f "$SCHLUESSELDATEI" ] || fehler "Schlüsseldatei im Projektstamm fehlt"
+ZEILE="$(grep -E '^[[:space:]]*(export[[:space:]]+)?ANTHROPIC_API_KEY=' "$SCHLUESSELDATEI" | tail -n 1 || true)"
+[ -n "$ZEILE" ] || fehler "ANTHROPIC_API_KEY nicht in der Schlüsseldatei"
+WERT="${ZEILE#*=}"
+WERT="${WERT%$'\r'}"
+WERT="${WERT#\"}"; WERT="${WERT%\"}"
+WERT="${WERT#\'}"; WERT="${WERT%\'}"
+[ -n "$WERT" ] || fehler "ANTHROPIC_API_KEY ist leer"
+unset ZEILE
+
+echo "echt-messen: $SPIKE $* · Kostengrenze $GRENZE USD (Kostenprotokoll im Messskript)" >&2
+ANTHROPIC_API_KEY="$WERT" exec "$PY" "$SKRIPT" "$@"

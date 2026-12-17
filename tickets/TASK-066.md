@@ -92,8 +92,8 @@ history:
 ## Akzeptanzkriterien
 - [x] Ungültige Spike-ID und fehlendes Messskript brechen mit Rückgabewert 2 ab (manuell geprüft)
 - [x] `probe` läuft ohne Schlüssel (manuell geprüft mit `--help`)
-- [ ] Durchsicht des Skripts durch den PO
+- [x] Durchsicht des Skripts durch den PO (2026-12-17: „Skript passt“)
 - [ ] Erster echter Lauf über das Skript mit Kostenprotokoll
 
 ## Notizen & Entscheidungen
-- 2026-12-17: Skript liegt uncommittet im Arbeitsbaum, bis der PO es durchgesehen hat.
+- 2026-12-17: Durchsicht PO ok, committet. Offen: Security-Audit, erster echter Lauf (mit TASK-065).
