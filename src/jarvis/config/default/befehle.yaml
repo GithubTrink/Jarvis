@@ -13,3 +13,4 @@ befehle:
   hilfe: { woerter: ["hilfe"] }
   kuerzer: { woerter: ["kürzer"] }
   ausfuehrlicher: { woerter: ["ausführlicher"] }
+  schritt_fuer_schritt: { woerter: ["schritt für schritt"] }
