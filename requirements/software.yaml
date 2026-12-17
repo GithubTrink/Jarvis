@@ -20,7 +20,7 @@ requirements:
     parent: SYS-REQ-DLG-001
     title: Spracherkennung Deutsch mit Fachbegriffen
     text: Die Spracherkennung muss deutsche Äußerungen mit eingestreuten englischen Fachbegriffen in Text umwandeln (ARCH-001, Parakeet TDT mit Steuerwort-Abgleich).
-    acceptance: Auf dem Referenzsatz SPIKE-003 (20 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 15 % und ≥ 10 von 14 Fachbegriffen erkannt.
+    acceptance: Auf dem Referenzsatz SPIKE-003/043 (50 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 8 % (Grenze vom PO am 2026-12-17 festgelegt; gemessen 4,1 %) und ≥ 24 von 33 Fachbegriffen erkannt.
     verification: [integration, analysis]
     source: [SPR-02, NFA-09, ARCH-001]
   - id: SWR-VOICE-003

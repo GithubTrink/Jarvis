@@ -41,7 +41,7 @@ Ausweichzugang (SWR-CORE-016, P-15): Bibliothek und Lizenz werden mit der eigene
 
 | Modell | Lizenz | Quelle | Privat ok | Hinweis |
 |---|---|---|---|---|
-| NVIDIA Parakeet TDT 0.6B v3 (ggf. Nachschulung primeLine) | CC-BY-4.0 | HF `istupakov/parakeet-tdt-0.6b-v3-onnx` bzw. `OpenVoiceOS-Model-Exports/primeline-parakeet-onnx` | ja | Namensnennung; Umwandlung von Dritten, Prüfsumme bei Einrichtung |
+| NVIDIA Parakeet TDT 0.6B v3 (mehrsprachig; Nachschulung primeLine nur im Spike verglichen) | CC-BY-4.0 | HF `istupakov/parakeet-tdt-0.6b-v3-onnx` bzw. `OpenVoiceOS-Model-Exports/primeline-parakeet-onnx` | ja | Namensnennung; Umwandlung von Dritten, Prüfsumme bei Einrichtung |
 | faster-whisper `base` (Gewichte OpenAI Whisper, Rückweg) | MIT | HF `Systran/faster-whisper-base` | ja | |
 | `vosk-model-small-de-0.15` | Apache-2.0 | alphacephei.com | ja | |
 | Piper-Stimme `de_DE-thorsten-medium` | Datensatz Thorsten CC0; Modellkarte der Stimme prüfen | HF `rhasspy/piper-voices` | ja (vorbehaltlich Modellkarte) | |
