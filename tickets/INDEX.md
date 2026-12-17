@@ -54,3 +54,4 @@
 | TASK-050  | Schwärzung vollständig: Zusatzfelder, Absturz-Hooks, alle Handler |
 | TASK-051  | Schlüssel nicht in der Prozessumgebung: systemd-Credentials, Startprüfung genauer |
 | TASK-052  | Testwächter vervollständigen: weitere Audit-Ereignisse, kodierte SQLite-URIs, Namensauflösung |
+| TASK-053  | CI-Lieferkette: srt ohne ungehashten Build, pip-audit-Pflicht in der CI |
