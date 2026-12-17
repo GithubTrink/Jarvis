@@ -47,11 +47,11 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** M · **Version:** 0.1.0 · **letztes Release:** –
-- **In Arbeit / Prüfung:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben (implementation); TASK-066 – Startskript spikes/echt-messen für Spike-Messläufe mit echtem Modell (review)
-- **Nächstes Ticket:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben
-- **Blockiert:** TASK-023 (blocked (wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006)); TASK-025 (blocked (PO: SWR-CORE-006 Statusleiste, TASK-032))
-- **Wartet auf dich:** TASK-023 blockiert: wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006; TASK-025 blockiert: PO: SWR-CORE-006 Statusleiste, TASK-032; 10 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
-- **Board:** Backlog 0 · Geplant 38 · In Arbeit 1 · Prüfung & Abnahme 1 · Erledigt 24 · Blockiert 2 · Verworfen 0
+- **In Arbeit / Prüfung:** TASK-066 – Startskript spikes/echt-messen für Spike-Messläufe mit echtem Modell (review)
+- **Nächstes Ticket:** EPIC-002 – Ausbaustufe 1 – Unterhaltung
+- **Blockiert:** TASK-023 (blocked (wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006)); TASK-025 (blocked (PO: SWR-CORE-006 Statusleiste, TASK-032)); TASK-042 (blocked (wartet auf TASK-026: Kriterium 1 braucht den Orchestrator; PO-Entscheidung zur Verschiebung offen))
+- **Wartet auf dich:** TASK-023 blockiert: wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006; TASK-025 blockiert: PO: SWR-CORE-006 Statusleiste, TASK-032; TASK-042 blockiert: wartet auf TASK-026: Kriterium 1 braucht den Orchestrator; PO-Entscheidung zur Verschiebung offen; 11 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
+- **Board:** Backlog 2 · Geplant 38 · In Arbeit 0 · Prüfung & Abnahme 1 · Erledigt 24 · Blockiert 3 · Verworfen 0
 <!-- msdp:stand:end -->
 
 ## Verweise

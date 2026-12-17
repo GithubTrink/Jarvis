@@ -6,8 +6,9 @@
 
 ## Befehle
 - Bauen: noch kein Code
-- Alles prüfen (Pflicht vor jedem Commit): `ci/local`
-- Tests: `python3 -m pytest` (sobald `tests/` existiert)
+- Prüfen vor jedem Commit: `ci/local` (schnell: Lint + betroffene Tests, Minuten)
+- Vollprüfung vor Release/G9 und in der CI-Pipeline: `ci/local --voll` (alle Tests, Abdeckung ≥ 95 %, pip-audit)
+- Tests: `python3 -m pytest` (alle), gezielt `python3 -m pytest tests/test_x.py`
 
 ## Arbeitsweise (Kurzfassung)
 - Immer genau ein Ticket (`tickets/`). Commit-Betreff beginnt mit der Ticket-ID.

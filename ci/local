@@ -1,12 +1,22 @@
 #!/bin/sh
-# ci/local – lokale Gesamtprüfung von Jarvis (Pflicht vor jedem Commit, MSDP docs/10 §3).
-# Schritte: Secret-Scan · Lint (ruff) · Tests mit Abdeckung (pytest-cov → reports/coverage/cobertura.xml)
-#           · Lieferkette (pip-audit gegen ci/requirements-ci.txt, TASK-038; braucht Netz).
+# ci/local – lokale Prüfung von Jarvis (Pflicht vor jedem Commit, MSDP docs/10 §3). Zwei Stufen (TASK-069):
+#   ci/local          schnell (Standard, Commit-Hook): Secret-Scan · Lint · nur die von den Änderungen betroffenen
+#                     Tests (ci/tools/testauswahl.py), ohne die langsamen Referenztests, ohne Abdeckung, ohne pip-audit.
+#   ci/local --voll   vollständig (Release, G9, CI-Pipeline): Secret-Scan · Lint · alle Tests inkl. „langsam“ mit
+#                     Abdeckung (pytest-cov → reports/coverage/cobertura.xml) · Lieferkette (pip-audit, braucht Netz).
+#                     Läuft automatisch, wenn CI gesetzt ist (GitHub Actions).
 # Python: $JARVIS_PY, sonst .venv/bin/python, sonst python3 (CI installiert die Entwicklungswerkzeuge in python3).
 # Rückgabewert 0 = grün, sonst rot.
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
+
+VOLL=0
+case "${1:-}" in
+  --voll) VOLL=1 ;;
+  "") [ -z "${CI:-}" ] || VOLL=1 ;;
+  *) echo "ci/local: unbekanntes Argument $1 (erlaubt: --voll)" >&2; exit 2 ;;
+esac
 
 PY=${JARVIS_PY:-}
 if [ -z "$PY" ]; then
@@ -22,12 +32,23 @@ if [ -d src ]; then
 fi
 
 if [ -d tests ] && find tests -name "test_*.py" | grep -q .; then
-  echo "ci/local: Tests mit Abdeckung"
-  mkdir -p reports/coverage
-  "$PY" -m pytest -q --cov --cov-report=term --cov-report=xml:reports/coverage/cobertura.xml
+  if [ "$VOLL" = 1 ]; then
+    echo "ci/local: Tests mit Abdeckung (voll)"
+    mkdir -p reports/coverage
+    "$PY" -m pytest -q --cov --cov-report=term --cov-report=xml:reports/coverage/cobertura.xml
+  else
+    AUSWAHL=$("$PY" ci/tools/testauswahl.py)
+    case "$AUSWAHL" in
+      KEINE) echo "ci/local: Tests – keine betroffen (schnell)" ;;
+      ALLE) echo "ci/local: Tests – alle schnellen (schnell)"; "$PY" -m pytest -q -m "not langsam" ;;
+      *) echo "ci/local: Tests – betroffene (schnell): $AUSWAHL"
+         # shellcheck disable=SC2086
+         "$PY" -m pytest -q -m "not langsam" $AUSWAHL ;;
+    esac
+  fi
 fi
 
-if [ -f ci/requirements-ci.txt ]; then
+if [ "$VOLL" = 1 ] && [ -f ci/requirements-ci.txt ]; then
   if "$PY" -c "import pip_audit" 2>/dev/null; then
     echo "ci/local: Lieferkette (pip-audit)"
     "$PY" -m pip_audit --strict --disable-pip --require-hashes -r ci/requirements-ci.txt
@@ -36,4 +57,5 @@ if [ -f ci/requirements-ci.txt ]; then
   fi
 fi
 
-echo "ci/local: grün"
+[ "$VOLL" = 1 ] && echo "ci/local: grün (voll)" || echo "ci/local: grün (schnell – vor einem Release: ci/local --voll)"
+exit 0
