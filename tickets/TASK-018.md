@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R4-INT
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [review, unit]
-  tests: []
+  tests: [tests/test_modell_gateway.py, tests/test_modell_fake.py, tests/test_modell_antwort.py, tests/test_modell_anthropic_adapter.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -79,6 +79,7 @@ history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-17T18:00:00Z, by: R4, event: status, from: ready, to: implementation, note: "parallel in eigener Worktree" }
+  - { ts: 2026-12-17T20:00:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -92,10 +93,10 @@ history:
 - **Abgrenzung:** Ausweichadapter nur als Schnittstelle, kein konfigurierter Zugang (Stufe 1).
 
 ## Akzeptanzkriterien
-- [ ] SWR-CORE-014: Statische Prüfung – Import des Anbieter-SDK nur im Adapter-Modul; alle Tests laufen mit Fake-Adapter.
-- [ ] Antwort mit kaputtem oder fremdem `meta` wird verworfen bzw. als reiner Text behandelt (Test)
-- [ ] A-3: `datum: "../../x"` wird vom Schema abgewiesen (Test)
-- [ ] SWR-CORE-020/A-9 (aus TASK-017): Test mit Testschlüssel – an das Fake-Modell gesendete Prompts enthalten ihn nicht
+- [x] SWR-CORE-014: Statische Prüfung – Import des Anbieter-SDK nur im Adapter-Modul; alle Tests laufen mit Fake-Adapter.
+- [x] Antwort mit kaputtem oder fremdem `meta` wird verworfen bzw. als reiner Text behandelt (Test)
+- [x] A-3: `datum: "../../x"` wird vom Schema abgewiesen (Test)
+- [x] SWR-CORE-020/A-9 (aus TASK-017): Test mit Testschlüssel – an das Fake-Modell gesendete Prompts enthalten ihn nicht
 
 ## Auswirkungsanalyse
 Teil von STORY-009 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
@@ -105,3 +106,6 @@ Teil von STORY-009 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17 PO (Sinnprüfung TASK-017): Ende-zu-Ende-Kriterien zum Testschlüssel auf die Tickets der jeweiligen Bausteine aufgeteilt.
 - 2026-12-17: Umsetzung parallel in eigener Git-Worktree (Wunsch PO); Zusammenführen, Kritiker und Abschluss in der Hauptsitzung.
+- 2026-12-17: umgesetzt in Worktree (Commit 5ba00f1): `jarvis.model.port` (Modell, Ereignisse, Abbruchsignal), `fake` (Drehbuch), `anthropic_adapter` (einziger SDK-Import, Streaming, Prompt-Caching, Fehlerarten), `antwort` (Streaming-Parser, Schemaprüfung); Schema `modell-antwort` um A-3 ergänzt (pattern, bedingte Pflichtfelder). 392 Tests grün, Abdeckung 99 %.
+- Abweichung: Port heißt `frage(prompt, ebene, abbruch)` und streamt immer (statt Schalter `stream`). Eigene Datumsprüfung am FormatChecker.
+- Kritiker bestanden (`docs/reviews/REVIEW-2026-12-17-task-018.md`), G8 bestanden mit Auflage M-1 (`docs/reviews/SECURITY-2026-12-17-task-018.md`) → TASK-055 vor TASK-026.
