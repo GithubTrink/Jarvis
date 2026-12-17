@@ -44,7 +44,10 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests:
+    - tests/test_prompt.py::test_task042_system_verlangt_bestaetigung_nur_nach_werkzeugergebnis
+    - tests/test_prompt.py::test_task042_system_verbietet_geratene_zeitangaben_und_verlangt_vorbehalt
+    - tests/test_prompt.py::test_task042_regel_steht_im_festen_teil_und_datum_uhrzeit_im_kontext
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -88,10 +91,11 @@ history:
 
 ## Akzeptanzkriterien
 - [ ] Mit Fake-Modell: Der Orchestrator gibt eine Bestätigung einer Aktion ohne zugehöriges Werkzeugergebnis nicht unverändert aus (Test)
-- [ ] Die Antwortvorgabe enthält die Regel „nur ausgeführte Aktionen bestätigen“ und Datum/Uhrzeit im Kontext (Test auf den erzeugten Prompt)
+- [x] Die Antwortvorgabe enthält die Regel „nur ausgeführte Aktionen bestätigen“ und Datum/Uhrzeit im Kontext (Test auf den erzeugten Prompt)
 
 ## Auswirkungsanalyse
 Folgeticket aus docs/spikes/SPIKE-041-bericht.md.
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-17 R4 Sinnprüfung: Kriterium 1 (Orchestrator-Prüfung der Bestätigung) ist offen und nicht umsetzbar, solange es keinen Orchestrator gibt (TASK-026); bleibt unabgehakt und ist dort nachzuziehen. Kriterium 2 umgesetzt: Regeln „Aktion nur nach Werkzeugergebnis bestätigen“ und „keine geratenen Zeitangaben, Vorbehalt bei Rechen-/Zeitfragen“ im Systemtext (`src/jarvis/core/prompt.py`); Datum/Uhrzeit stehen bereits im Steuerblock („Jetzt: …“), per Test abgesichert. Ob das Modell sich daran hält (s14/s09), zeigt erst ein Messlauf.

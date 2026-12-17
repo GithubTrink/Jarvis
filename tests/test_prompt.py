@@ -262,3 +262,23 @@ def test_task064_system_hinweis_auf_langfassung_spricht_das_system():
     s = systemtext(3)
     assert "Kein Hinweis auf die Anzeige im Sprechtext" in s
     assert "weise kurz darauf hin" not in s
+
+
+# --- TASK-042: nur ausgeführte Aktionen bestätigen, keine geratenen Zeitangaben (SPIKE-041 s14/s09) ---
+
+
+def test_task042_system_verlangt_bestaetigung_nur_nach_werkzeugergebnis():
+    s = systemtext(3)
+    assert "Bestätige eine Aktion nur, wenn" in s and "Werkzeugergebnis" in s
+    assert "das (noch) nicht kannst" in s
+
+
+def test_task042_system_verbietet_geratene_zeitangaben_und_verlangt_vorbehalt():
+    s = systemtext(3)
+    assert "Rate keine Uhrzeiten" in s and "Vorbehalt" in s
+
+
+def test_task042_regel_steht_im_festen_teil_und_datum_uhrzeit_im_kontext():
+    p = bauer().baue(Eingabe("Erinnere mich morgen um sieben")).prompt
+    assert "Bestätige eine Aktion nur, wenn" in p.fest
+    assert "Jetzt: Donnerstag, 17.12.2026, 14:05 Uhr" in p.variabel
