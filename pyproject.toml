@@ -33,8 +33,10 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
+addopts = "-m 'not langsam'"  # langsame Integrationsläufe nur ausdrücklich: pytest -m langsam (TASK-021)
 markers = [
     "netz: hebt die Netzsperre für diesen Test auf (nur Spikes und ausdrücklich begründete Fälle)",
+    "langsam: Integration mit lokalen Modellen und Aufnahmen, nicht in ci/local (Start: pytest -m langsam)",
 ]
 
 [tool.coverage.run]
