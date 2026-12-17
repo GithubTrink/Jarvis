@@ -7,10 +7,21 @@ name = "jarvis"
 version = "0.0.1"
 description = "Jarvis – privater Sprachassistent (Stufe 1)"
 requires-python = ">=3.12"
-dependencies = ["PyYAML>=6"]
+dependencies = [
+    "PyYAML>=6,<7",            # Konfiguration (ARCH-008)
+    "jsonschema>=4.26,<5",     # Schemaprüfung Modell-Antwort und IPC (ARCH-003, ARCH-005; PO 2026-12-17)
+    "anthropic>=2.22,<3",      # Modell-Adapter, nur jarvis.model.anthropic_adapter (ARCH-002)
+    "sounddevice>=0.5.6,<0.6", # Audio-E/A (ARCH-009)
+    "numpy>=2.5,<3",
+    "onnxruntime==1.32.0",     # Parakeet TDT (ARCH-001 Nachtrag 2026-12-17)
+    "onnx-asr==0.13.0",
+    "vosk==0.3.45",            # „Jarvis weiter“ im Mute
+    "piper-tts==1.9.2",        # Sprachausgabe, GPL-3.0, nur privater Einsatz (ARCH-001)
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=9", "pytest-cov>=6", "ruff>=0.17"]
+einrichtung = ["onnx==1.23.2"]  # nur zur U8U8-Quantisierung bei der Einrichtung (ARCH-001)
 
 [tool.setuptools.packages.find]
 where = ["src"]

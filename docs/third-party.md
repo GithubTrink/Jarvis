@@ -14,7 +14,7 @@ Lizenzangaben sind nach bestem Wissen aus den Paketangaben bzw. SPIKE-003 übern
 | Komponente | Zweck | Version | Lizenz | Privat ok | Hinweis | geprüft |
 |---|---|---|---|---|---|---|
 | Python | Laufzeit | 3.12.3 (System) | PSF-2.0 | ja | | System |
-| `anthropic` | Modell-Adapter (ARCH-002) | festlegen | MIT | ja | nur in `jarvis.model.anthropic_adapter` | offen |
+| `anthropic` | Modell-Adapter (ARCH-002) | >=2.22,<3 (2.22.0) | MIT | ja | nur in `jarvis.model.anthropic_adapter` | PO 2026-12-17 |
 | `httpx` (+ Abhängigkeiten des SDK) | HTTP | über SDK | BSD-3-Clause | ja | | offen |
 | PySide6 (Qt 6: QtCore, QtGui, QtQuick, QtQml, QtQuick.Shapes, QtNetwork) | Anzeige (ARCH-004) | festlegen | LGPL-3.0 (alternativ GPL/kommerziell) | ja | dynamisch gelinkt; bei Weitergabe LGPL-Pflichten | offen |
 | Qt Quick 3D (später, STL) | Stufe 3 | – | GPL-3.0 (bzw. kommerziell) | ja | nicht in Stufe 1 | – |
@@ -27,10 +27,10 @@ Lizenzangaben sind nach bestem Wissen aus den Paketangaben bzw. SPIKE-003 übern
 | `onnxruntime` | Parakeet, Piper, Silero-VAD | 1.32.0 | MIT | ja | | SPIKE-003 |
 | Silero-VAD (Modell + ggf. Paket) | Sprechpausen (ARCH-009) | festlegen | MIT | ja | ohne PyTorch einsetzen | offen |
 | `numpy` | Audio-Puffer | 2.5.5 | BSD-3-Clause | ja | | SPIKE-003 |
-| `sounddevice` | Audio-E/A (ARCH-009) | festlegen | MIT | ja | nutzt PortAudio (MIT, System) | offen |
+| `sounddevice` | Audio-E/A (ARCH-009) | >=0.5.6,<0.6 | MIT | ja | nutzt PortAudio (MIT, System) | PO 2026-12-17 |
 | `PyYAML` | Konfiguration (ARCH-008) | >=6 (6.0.x) | MIT | ja | nur `safe_load` | eingesetzt (TASK-016) |
 | `pydantic` (Kandidat) | Typen für IPC | festlegen | MIT | ja | Konfiguration nutzt dataclasses (PO 2026-12-17) | offen |
-| `jsonschema` (Kandidat) | Schema-Prüfung IPC/Antwort | festlegen | MIT | ja | | offen |
+| `jsonschema` | Schema-Prüfung IPC/Antwort | >=4.26,<5 (4.26.0) | MIT | ja | FormatChecker (A-3, A-4) | PO 2026-12-17 |
 | SQLite (über `sqlite3`) | Persistenz, FTS5 (ARCH-006) | 3.45.1 (System) | Public Domain | ja | FTS5 vorhanden (geprüft) | 2026-12-16 |
 | `sqlite-vec` (später) | Vektorsuche, Stufe 4 | – | Apache-2.0 / MIT | ja | nicht in Stufe 1 | – |
 | `markdown-it-py` + `Pygments` (nur falls nötig) | Markdown/Code-Darstellung (ARCH-004 #5) | – | MIT / BSD-2-Clause | ja | nur wenn Qt-Markdown nicht reicht | – |
