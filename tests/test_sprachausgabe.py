@@ -1,0 +1,294 @@
+"""TASK-022 / ARCH-012: Sprachausgabe – Port ``Sprecher`` mit Fake-Synthese und Fake-Senke (kein Lautsprecher)."""
+
+from __future__ import annotations
+
+import threading
+import time
+import types
+
+import numpy as np
+import pytest
+
+from jarvis.config import lade
+from jarvis.voice.audio_aus import FakeSenke, LautsprecherSenke
+from jarvis.voice.tts import (
+    BLOCK_S,
+    STILLE_SCHWELLE,
+    FakeSprecher,
+    FakeSynthese,
+    Sprachausgabe,
+    Sprecher,
+    aus_konfiguration,
+)
+from jarvis.voice.tts_piper import PiperSynthese, StimmeFehlt, stimmen_verzeichnis
+
+RATE = 1000  # kleine Rate: 1 Block = 50 Samples
+
+
+def _ausgabe(**kw) -> tuple[Sprachausgabe, FakeSynthese, FakeSenke]:
+    synthese = FakeSynthese(rate=RATE, samples_je_satz=kw.pop("samples_je_satz", 300),
+                            vorlauf_stille=kw.pop("vorlauf_stille", 0))
+    senke = kw.pop("senke", None) or FakeSenke()
+    return Sprachausgabe(synthese, senke, **kw), synthese, senke
+
+
+def test_sprich_gibt_alle_saetze_mit_lautstaerke_aus():
+    sprecher, synthese, senke = _ausgabe(lautstaerke=0.5)
+    ergebnis = sprecher.sprich("Erster Satz. Zweiter Satz!")
+    assert synthese.texte == ["Erster Satz. Zweiter Satz!"]
+    assert ergebnis.saetze == 2 and not ergebnis.abgebrochen
+    assert ergebnis.samples == 600 == senke.samples.size
+    assert senke.rate == RATE and senke.beendet
+    np.testing.assert_allclose(np.abs(senke.samples), 0.5 * FakeSynthese.AMPLITUDE, rtol=1e-6)
+
+
+def test_bloecke_sind_hoechstens_100_ms():
+    sprecher, _, senke = _ausgabe()
+    sprecher.sprich("Ein Satz.")
+    assert senke.bloecke and max(len(b) for b in senke.bloecke) <= int(RATE * 0.1)
+    assert BLOCK_S <= 0.1
+
+
+def test_anfangsstille_des_ersten_satzes_wird_abgeschnitten():
+    sprecher, _, senke = _ausgabe(vorlauf_stille=210, samples_je_satz=300)
+    ergebnis = sprecher.sprich("Eins. Zwei.")
+    # erster Satz ohne 210 Samples Stille, zweiter Satz unverändert (Pause zwischen Sätzen bleibt)
+    assert ergebnis.samples == 300 + (300 + 210)
+    assert abs(senke.samples[0]) > STILLE_SCHWELLE
+
+
+def test_nur_stille_wird_nicht_ausgegeben():
+    sprecher, _, senke = _ausgabe(vorlauf_stille=100, samples_je_satz=0)
+    ergebnis = sprecher.sprich("Still.")
+    assert ergebnis.samples == 0 and senke.samples.size == 0
+
+
+def test_leerer_text_spricht_nichts():
+    sprecher, synthese, senke = _ausgabe()
+    ergebnis = sprecher.sprich("   ")
+    assert ergebnis.saetze == 0 and synthese.texte == [] and senke.rate is None
+
+
+class _StoppNachBloecken(FakeSenke):
+    def __init__(self, n: int) -> None:
+        super().__init__()
+        self.n = n
+        self.sprecher: Sprachausgabe | None = None
+
+    def schreibe(self, block):
+        super().schreibe(block)
+        if len(self.bloecke) == self.n:
+            self.sprecher.stopp()
+
+
+def test_stopp_mitten_im_satz_leert_den_puffer():
+    senke = _StoppNachBloecken(2)
+    sprecher, _, _ = _ausgabe(senke=senke, samples_je_satz=1000)
+    senke.sprecher = sprecher
+    ergebnis = sprecher.sprich("Ein langer Satz. Noch einer.")
+    assert ergebnis.abgebrochen and ergebnis.saetze == 1
+    assert senke.samples.size == 2 * int(RATE * BLOCK_S) < 1000
+    assert senke.geleert and not senke.beendet
+
+
+class _LangsameSenke(FakeSenke):
+    """Schreiben blockiert wie ein echtes Gerät für die Dauer des Blocks."""
+
+    def schreibe(self, block):
+        super().schreibe(block)
+        time.sleep(len(block) / self.rate)
+
+
+def test_stopp_aus_anderem_thread_wirkt_in_100_ms():
+    senke = _LangsameSenke()
+    sprecher, _, _ = _ausgabe(senke=senke, samples_je_satz=5000)  # 5 s je Satz
+    ergebnisse = []
+    t = threading.Thread(target=lambda: ergebnisse.append(sprecher.sprich("Lang. Länger.")))
+    t.start()
+    time.sleep(0.2)
+    beginn = time.perf_counter()
+    sprecher.stopp()
+    t.join(timeout=2)
+    dauer = time.perf_counter() - beginn
+    assert not t.is_alive() and ergebnisse[0].abgebrochen
+    assert dauer <= 0.1
+    assert senke.geleert
+
+
+class _StoppInSynthese(FakeSynthese):
+    def __init__(self) -> None:
+        super().__init__(rate=RATE, samples_je_satz=100)
+        self.sprecher: Sprachausgabe | None = None
+
+    def saetze(self, text):
+        for i, satz in enumerate(super().saetze(text)):
+            if i == 1:
+                self.sprecher.stopp()
+            yield satz
+
+
+def test_stopp_waehrend_der_synthese_bricht_vor_dem_naechsten_satz_ab():
+    synthese = _StoppInSynthese()
+    senke = FakeSenke()
+    sprecher = Sprachausgabe(synthese, senke)
+    synthese.sprecher = sprecher
+    ergebnis = sprecher.sprich("A. B. C.")
+    assert ergebnis.abgebrochen and ergebnis.saetze == 1 and senke.samples.size == 100
+
+
+def test_stopp_gilt_nur_fuer_die_laufende_ausgabe():
+    sprecher, _, senke = _ausgabe()
+    sprecher.stopp()  # nichts läuft
+    assert not sprecher.sprich("Danach.").abgebrochen and senke.samples.size == 300
+
+
+def test_lauter_leiser_in_zehntelschritten_begrenzt():
+    sprecher, _, _ = _ausgabe(lautstaerke=0.8)
+    assert sprecher.lauter() == pytest.approx(0.9)
+    assert sprecher.lauter() == pytest.approx(1.0)
+    assert sprecher.lauter() == pytest.approx(1.0)
+    for _ in range(12):
+        sprecher.leiser()
+    assert sprecher.lautstaerke == pytest.approx(0.0)
+
+
+def test_lautstaerke_ausserhalb_bereich_wird_abgelehnt():
+    with pytest.raises(ValueError):
+        _ausgabe(lautstaerke=1.5)
+
+
+def test_wiederholen_spricht_den_letzten_text_erneut():
+    sprecher, synthese, _ = _ausgabe()
+    assert sprecher.wiederholen() is None
+    sprecher.sprich("Merk dir das.")
+    ergebnis = sprecher.wiederholen()
+    assert synthese.texte == ["Merk dir das.", "Merk dir das."] and ergebnis.saetze == 1
+
+
+def test_pegel_je_block_fuer_den_puls_der_anzeige():
+    pegel: list[float] = []
+    sprecher, _, senke = _ausgabe(lautstaerke=1.0, bei_pegel=pegel.append)
+    sprecher.sprich("Eins.")
+    assert len(pegel) == len(senke.bloecke)
+    assert all(0.0 <= p <= 1.0 for p in pegel)
+    assert pegel[0] == pytest.approx(FakeSynthese.AMPLITUDE, rel=1e-5)  # RMS einer Rechteckwelle
+    assert sprecher.pegel == 0.0  # nach dem Ende zurück auf 0
+
+
+def test_sprachausgabe_erfuellt_den_port():
+    sprecher, _, _ = _ausgabe()
+    assert isinstance(sprecher, Sprecher)
+    assert isinstance(FakeSprecher(), Sprecher)
+
+
+def test_fake_sprecher_zeichnet_auf():
+    fake = FakeSprecher()
+    assert fake.wiederholen() is None
+    assert fake.sprich("Hallo.").saetze == 1
+    fake.stopp()
+    fake.lauter()
+    fake.leiser()
+    fake.wiederholen()
+    assert fake.aufrufe == ["sprich:Hallo.", "stopp", "lauter", "leiser", "sprich:Hallo."]
+
+
+def test_aus_konfiguration_nutzt_stimme_lautstaerke_und_senke():
+    konf = lade()
+    erzeugt: dict = {}
+
+    def fabrik(stimme, verzeichnis):
+        erzeugt.update(stimme=stimme, verzeichnis=verzeichnis)
+        return FakeSynthese(rate=RATE)
+
+    sprecher = aus_konfiguration(konf, synthese_fabrik=fabrik, senke=FakeSenke())
+    assert erzeugt["stimme"] == "de_DE-thorsten-medium" == konf.audio.stimme
+    assert erzeugt["verzeichnis"] == stimmen_verzeichnis()
+    assert sprecher.lautstaerke == konf.audio.lautstaerke
+
+
+def test_aus_konfiguration_ohne_senke_nutzt_konfiguriertes_geraet(tmp_path):
+    konf = lade()
+    sprecher = aus_konfiguration(konf, verzeichnis=tmp_path, synthese_fabrik=lambda s, v: FakeSynthese(rate=RATE))
+    assert isinstance(sprecher.senke, LautsprecherSenke) and sprecher.senke.geraet == konf.audio.senke
+
+
+# ── Lautsprecher-Senke mit nachgebautem sounddevice (Gerät wird nie geöffnet) ─────────────────────────────────
+class _Strom:
+    def __init__(self, **kw):
+        self.kw, self.ereignisse, self.daten = kw, [], []
+
+    def start(self):
+        self.ereignisse.append("start")
+
+    def write(self, daten):
+        self.daten.append(daten.copy())
+
+    def abort(self):
+        self.ereignisse.append("abort")
+
+    def stop(self):
+        self.ereignisse.append("stop")
+
+    def close(self):
+        self.ereignisse.append("close")
+
+
+def _sd():
+    modul = types.SimpleNamespace(stroeme=[])
+
+    def output_stream(**kw):
+        modul.stroeme.append(_Strom(**kw))
+        return modul.stroeme[-1]
+
+    modul.OutputStream = output_stream
+    return modul
+
+
+def test_lautsprecher_senke_schreibt_mono_float32_und_beendet():
+    sd = _sd()
+    senke = LautsprecherSenke("echo-cancel-sink", modul=sd)
+    senke.starte(22050)
+    senke.schreibe(np.zeros(100, dtype=np.float32))
+    senke.ende()
+    strom = sd.stroeme[0]
+    assert strom.kw["samplerate"] == 22050 and strom.kw["channels"] == 1 and strom.kw["dtype"] == "float32"
+    assert strom.kw["device"] == "echo-cancel-sink" and strom.kw["latency"] == "low"
+    assert strom.daten[0].shape == (100, 1)
+    assert strom.ereignisse == ["start", "stop", "close"]
+
+
+def test_lautsprecher_senke_leeren_bricht_sofort_ab():
+    sd = _sd()
+    senke = LautsprecherSenke(None, modul=sd)
+    senke.starte(16000)
+    senke.leere()
+    senke.leere()  # zweimal ohne Fehler
+    senke.ende()
+    assert sd.stroeme[0].ereignisse == ["start", "abort", "close"]
+
+
+def test_lautsprecher_senke_laedt_sounddevice_erst_beim_start(monkeypatch):
+    import sys
+
+    sd = _sd()
+    monkeypatch.setitem(sys.modules, "sounddevice", sd)
+    senke = LautsprecherSenke(None)
+    senke.starte(8000)
+    assert len(sd.stroeme) == 1
+
+
+# ── Piper-Adapter ohne Modell ─────────────────────────────────────────────────────────────────────────────────
+def test_stimmen_verzeichnis_liegt_im_datenverzeichnis(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    assert stimmen_verzeichnis() == tmp_path / "jarvis" / "modelle" / "piper"
+
+
+def test_fehlende_stimme_wird_gemeldet_und_nicht_geladen(tmp_path):
+    with pytest.raises(StimmeFehlt, match="de_DE-thorsten-medium"):
+        PiperSynthese("de_DE-thorsten-medium", tmp_path)
+
+
+@pytest.mark.parametrize("name", ["../x", "a/b", "", "x.onnx/.."])
+def test_stimmenname_darf_keinen_pfad_enthalten(tmp_path, name):
+    with pytest.raises(ValueError):
+        PiperSynthese(name, tmp_path)
