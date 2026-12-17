@@ -28,7 +28,7 @@ Das System wird modular aufgebaut, damit Fähigkeiten und Werkzeuge schrittweise
 
 ### Später
 - Stufe 2: erstes Werkzeug E-Mail (IMAP) mit Rechteprüfung („einmal fragen, dann merken“, auch mit Bedingungen) und Arbeitsansicht (Zeilennummern, Arbeitsdokument, Befehle); vorhandene MCP-Server einbinden (mem0 als Zugang zu bestehenden Erinnerungen, rea, WhatsApp, Bilderzeugung).
-- Stufe 3: Google-Kalender, Todo-Liste, Briefing, Obsidian, Internet, Dokumente (LibreOffice/Word), Anzeige von PDF, Bildern und 3D-Modellen mit weiteren Fenstern (z. B. Galerie → einzelnes Bild) und Mausbedienung, eigenes Postfach `jarvis@trinkert.de`.
+- Stufe 3: Google-Kalender, Todo-Liste, Briefing, Obsidian, Internet, Dokumente (LibreOffice/Word), Anzeige von PDF, Bildern und 3D-Modellen mit weiteren Fenstern (z. B. Galerie → einzelnes Bild) und Mausbedienung, eigenes Postfach `jarvis@trinkert.de`; Automatisierung: Workflows wie das Briefing und wiederkehrende Aufgaben laufen zu festen Zeiten oder bei Ereignissen (neue Mail, Termin, geänderte Datei), Aufträge per Mail werden erledigt und zurückgemeldet – unbeaufsichtigt nur, was auf „immer erlauben“ steht.
 - Stufe 4: SW-Factory, Handy, Aktenverwaltung, Erstellen und Ausführen von Programmen (abgeschottet), Werkzeugbau mit vorheriger Suche nach vorhandenen MCP-Servern, Suche nach Bedeutung im Gedächtnis, Infrastrukturwissen (`INFRASTRUCTURE.md`), offene Aufgaben.
 - Stufe 5: Kamera, Gesten, Augmented Reality, Handy-App für unterwegs.
 - Stufe 6: mehrere User (Rechte Creator, Admin, User, Gast), Erkennung an Stimme und Gesicht.

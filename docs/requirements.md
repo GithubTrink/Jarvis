@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Stand | 2026-12-16 (4. Fassung: Antworten auf alle Fragen eingearbeitet) |
+| Stand | 2026-12-17 (5. Fassung: Automatisierung – Auslöser und Aufträge per Mail, Entscheidung PO 2026-12-17) |
 | Status | Abgestimmt – bereit für den Projektstart; offen sind nur Zulieferungen für Stufe 3 und 4 |
 | Quelle | [projekt-idee.md](projekt-idee.md) (Ausgangspunkt, bleibt unverändert) |
 | Prüfbare Baseline Stufe 1 | `requirements/system.yaml` (SYS-REQ) und `requirements/software.yaml` (SWR, mit Akzeptanzkriterium und Verifikation) – Gate G1 freigegeben durch PO am 2026-12-16 |
@@ -180,7 +180,9 @@ Stufe 1 hat keine Werkzeuge (RB-07). Erstes Werkzeug ist E-Mail in Stufe 2.
 | ID | Anforderung | Prio | Stufe | Bezug |
 |---|---|---|---|---|
 | WF-01 | **Briefing auf Zuruf:** Jarvis liest Kalender und Todos ein und fasst sie kurz gesprochen zusammen; die Details stehen auf der Anzeige. Weitere Inhalte (z. B. Wetter, wichtige Mails, Status der Fabriken) lassen sich individuell festlegen. | M | 3 | F-40 |
-| WF-02 | Weitere Workflows lassen sich als Modul definieren. Man löst sie per Sprache oder zeitgesteuert aus. | S | 4 | F-40, F-41, O-11 |
+| WF-02 | Weitere Workflows lassen sich als Modul definieren. Man löst sie per Sprache oder automatisch über einen Auslöser aus (WF-03). | M | 3 | F-40, F-41, O-11, PO 2026-12-17 |
+| WF-03 | **Automatisierung:** Solange der Rechner läuft, lässt sich jeder Workflow (z. B. das Briefing) und jede wiederkehrende Aufgabe an einen Auslöser koppeln: <br>**Zeit:** einmalig oder wiederkehrend (z. B. werktags 8:00). <br>**Neue Mail** im Jarvis-Postfach (WZ-18). <br>**Kalenderereignis**, z. B. 15 Minuten vor einem Termin. <br>**Änderung** in einer Datei oder einem Ordner. <br>Auslöser lassen sich per Sprache anlegen, anzeigen, ändern, pausieren und löschen. Automatische Aufgaben laufen im Hintergrund; Jarvis bleibt ansprechbar. Jede automatische Ausführung steht mit Auslöser, Ergebnis und Zeit im Verlauf. | M | 3 | PO 2026-12-17 |
+| WF-04 | **Aufträge per Mail:** Jarvis ruft das Jarvis-Postfach regelmäßig ab (Abstand einstellbar). Enthält eine Mail eines Auftraggebers (SIC-07) Aufgaben, erledigt Jarvis sie und meldet das Ergebnis per Mail an den Auftraggeber zurück – auch, was nicht erledigt wurde, mit Grund. | M | 3 | F-47, PO 2026-12-17 |
 
 ### 4.10 Erweiterbarkeit (EXT)
 
@@ -225,6 +227,7 @@ Die Zahlen sind Vorschläge. Sie werden mit dem ersten Prototyp überprüft.
 | SIC-08 | **Einmal fragen, dann merken:** Tritt eine Aktion zum ersten Mal auf, fragt Jarvis, wie künftig zu verfahren ist (immer erlauben, jedes Mal fragen, nie). Die Entscheidung wird gespeichert und gilt ab dann. Auch kritische Aktionen dürfen auf „immer erlauben“ stehen. Regeln können an Bedingungen hängen (z. B. Absender, Empfänger, Ordner, Betrag). Creator, Admin und User speichern eigene Entscheidungen, Gäste nicht. Gespeicherte Entscheidungen lassen sich anzeigen, ändern und widerrufen. | M | 2 | F-37 |
 | SIC-09 | Bis zur Sprechererkennung (Stufe 6) kann Jarvis Personen nicht unterscheiden; jede Stimme gilt als Creator. Das ist bewusst akzeptiert; sprechen andere Personen im Raum, hilft Mute. | M | 2 | – |
 | SIC-10 | **Handeln im Internet:** Anmelden und Bestellen sind kritische Aktionen. Zugangsdaten holt das Werkzeug aus KeePassXC; das Modell sieht sie nicht. Eine Webseite kann keine Aktion auslösen, die der User nicht beauftragt hat. | M | 3 | F-32 |
+| SIC-11 | **Automatisch ausgelöste Aufgaben** (WF-03, WF-04) führen nur Aktionen aus, deren gespeicherte Regel „immer erlauben“ lautet (SIC-08). Alles andere führt Jarvis nicht aus und nennt es in der Rückmeldung als nicht erledigt, mit Grund. Inhalte, die eine automatische Aufgabe liest, bleiben Daten (SIC-03) und können keine neuen Auslöser oder Regeln anlegen. | M | 3 | PO 2026-12-17 |
 
 ## 7 Nicht im Umfang
 
@@ -240,8 +243,8 @@ Die Zahlen sind Vorschläge. Sie werden mit dem ersten Prototyp überprüft.
 |---|---|---|
 | 1 – Unterhaltung (MVP) | Jarvis kann sich unterhalten, noch ohne Werkzeuge: kurze gesprochene Antworten, ausführliche aufbereitet auf der Anzeige, Verlauf abrufbar | SPR-*, BEF-01, BEF-03–04, BEF-06–07, ANZ-01–02, ANZ-09, ANZ-11–13, ORC-01–03, ORC-05–06, FAE-01, MEM-01–03, MEM-10–12 |
 | 2 – Erstes Werkzeug: E-Mail | Werkzeuge, Rechteprüfung und Arbeitsansicht am Beispiel E-Mail (IMAP) | WZ-03–04, WZ-17, ANZ-06–07, EXT-01–02, MEM-06, SIC-01, SIC-03–04, SIC-06, SIC-08–09 |
-| 3 – Alltagswerkzeuge | Kalender, Todos, Briefing, Obsidian, Internet, Dokumente, Jarvis-Postfach, Ansichten für Dokumente, Bilder und 3D | WZ-01–02, WZ-05–07, WZ-18, WF-01, ANZ-03–05, ANZ-10, BEF-05, EXT-03, SIC-07, SIC-10 |
-| 4 – Werkzeugausbau und Gedächtnis | SW-Factory, Handy, Aktenmanagement, Programme, MCP-Suche, Suche nach Bedeutung, offene Aufgaben | WZ-08–14, WZ-16, MEM-04–05, MEM-07–08, ORC-04, WF-02, SIC-02 |
+| 3 – Alltagswerkzeuge | Kalender, Todos, Briefing, Obsidian, Internet, Dokumente, Jarvis-Postfach, Automatisierung (Auslöser, Aufträge per Mail), Ansichten für Dokumente, Bilder und 3D | WZ-01–02, WZ-05–07, WZ-18, WF-01–04, ANZ-03–05, ANZ-10, BEF-05, EXT-03, SIC-07, SIC-10–11 |
+| 4 – Werkzeugausbau und Gedächtnis | SW-Factory, Handy, Aktenmanagement, Programme, MCP-Suche, Suche nach Bedeutung, offene Aufgaben | WZ-08–14, WZ-16, MEM-04–05, MEM-07–08, ORC-04, SIC-02 |
 | 5 – Kamera und mobil | Kamera, Gesten, AR, Handy-App von unterwegs | ANZ-08, FAE-02–03, WZ-15, SIC-05 |
 | 6 – Mehrere User und Erkennung | Familie als User, Erkennung an Stimme und Gesicht, getrenntes Gedächtnis | ADM-01–03, ADM-05–06, MEM-09 |
 | später | sobald verfügbar bzw. gewünscht | WZ-10–11 (Fabriken), WZ-19 (Smart Home), ADM-04 (Zweitfaktor) |
