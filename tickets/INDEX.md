@@ -64,3 +64,4 @@
 | TASK-060  | Prompt und Antwortmodus härten: Schwärzen vor Maskierung, Maskierung eindeutig, Budgets |
 | TASK-061  | Architektur nachziehen: Zuschnitt Antwortmodus/Anfrage, Korrektur nach ungültiger Antwort |
 | TASK-062  | Dialog verdrahten und härten: Fehlerpfad Erkenner, Anschluss IPC/Audioeingang, Thema/Offline |
+| SPIKE-063 | Messlauf mit echtem Modell: Antwortlänge, Injection-Stichprobe, Rückfragen, Antwortzeit |
