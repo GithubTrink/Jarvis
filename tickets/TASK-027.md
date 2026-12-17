@@ -97,3 +97,4 @@ Teil von STORY-010 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-17: Offene S4-Prüfung aus dem Prompt-Injection-Satz (`tests/fixtures/prompt_injection/cases.yaml`, `s4_offen`): PI-11 – hier umsetzen und den Fall auf geprüft stellen (Kritiker TASK-025 R2-02).

@@ -96,3 +96,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review TASK-022 angelegt.
+- 2026-12-17: Auflage Kritiker TASK-023 (R2-01): `dialog.py` fasst den Stopp alle 50 ms nach, solange `sprich` läuft. Nach der Korrektur in `tts.py` das Nachfassen entfernen oder ausdrücklich als zweite Sicherung behalten.

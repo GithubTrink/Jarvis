@@ -632,6 +632,25 @@ def test_nachfassen_stoppt_keine_folgeausgabe():
     _lauf(ablauf())
 
 
+def test_stoppen_endet_auch_mit_fertiger_aufgabe_in_der_liste():
+    """Hänger unter Last (ci/local mit Abdeckung): eine fertige Aufgabe blieb in ``_aufgaben`` stehen und
+    ``stoppen`` drehte endlos. ``stoppen`` wartet nur auf offene Aufgaben."""
+    async def ablauf():
+        dialog, _ = _dialog()
+        dialog.bereit()
+
+        async def nichts():
+            return None
+
+        fertig = asyncio.ensure_future(nichts())
+        await fertig
+        dialog._aufgaben.add(fertig)  # so, als hätte der Rückruf zum Entfernen nicht gegriffen
+        await asyncio.wait_for(dialog.stoppen(), 2)
+        assert not dialog._aufgaben
+
+    _lauf(ablauf())
+
+
 # ── Zwischenmeldung (SWR-VOICE-007) ──────────────────────────────────────────
 
 MODELL_TEXT = ['<sprechtext>Die Antwort ', 'ist zweiundvierzig.</sprechtext><anzeige>42</anzeige>',

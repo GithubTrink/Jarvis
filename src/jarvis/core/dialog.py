@@ -177,7 +177,12 @@ class Dialog:
         self._ausgabe_verwerfen()
         self._zeitgeber_stoppen()
         while self._aufgaben:
-            await asyncio.gather(*list(self._aufgaben), return_exceptions=True)
+            # Nur auf offene Aufgaben warten; fertige aussondern – sonst dreht die Schleife endlos, falls der
+            # Rückruf zum Entfernen einmal nicht gegriffen hat (Hänger unter Last).
+            offen = [a for a in self._aufgaben if not a.done()]
+            self._aufgaben.intersection_update(offen)
+            if offen:
+                await asyncio.gather(*offen, return_exceptions=True)
 
     # ── Erkennen ────────────────────────────────────────────────
 

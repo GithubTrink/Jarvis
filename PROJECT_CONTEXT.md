@@ -47,11 +47,11 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** M · **Version:** – · **letztes Release:** –
-- **In Arbeit / Prüfung:** TASK-023 – Dialogsteuerung: Zustandsautomat, Unterbrechen, Zwischenmeldung (implementation); TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben (implementation)
-- **Nächstes Ticket:** TASK-023 – Dialogsteuerung: Zustandsautomat, Unterbrechen, Zwischenmeldung
-- **Blockiert:** TASK-025 (blocked (PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021))
-- **Wartet auf dich:** TASK-025 blockiert: PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021; 9 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
-- **Board:** Backlog 15 · Geplant 21 · In Arbeit 2 · Prüfung & Abnahme 0 · Erledigt 22 · Blockiert 1 · Verworfen 0
+- **In Arbeit / Prüfung:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben (implementation)
+- **Nächstes Ticket:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben
+- **Blockiert:** TASK-023 (blocked (PO: Messung mit echtem Modell SWR-VOICE-006/SWR-CORE-001)); TASK-025 (blocked (PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021))
+- **Wartet auf dich:** TASK-023 blockiert: PO: Messung mit echtem Modell SWR-VOICE-006/SWR-CORE-001; TASK-025 blockiert: PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021; 9 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
+- **Board:** Backlog 16 · Geplant 21 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 22 · Blockiert 2 · Verworfen 0
 <!-- msdp:stand:end -->
 
 ## Verweise

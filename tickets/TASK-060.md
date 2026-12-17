@@ -99,3 +99,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus `docs/reviews/SECURITY-2026-12-17-task-025.md` und `REVIEW-2026-12-17-task-025.md` angelegt.
+- 2026-12-17: Kritiker TASK-025 Runde 2 R2-01: gekürzter Schritt im Schrittmodus soll wie im Modus „kurz“ `gekuerzt` im Protokoll vermerken.
