@@ -51,3 +51,5 @@
 | TASK-047  | Konfiguration härten: Wertebereiche, YAML-Aliase, Geheimnis-Muster |
 | TASK-048  | Echtzeituhr robust: Zeitumstellung, Fehler in Rückrufen, verpasste Tage |
 | TASK-049  | Konfigurationsschema an ARCH-008 und Architektur angleichen, Preise belegen |
+| TASK-050  | Schwärzung vollständig: Zusatzfelder, Absturz-Hooks, alle Handler |
+| TASK-051  | Schlüssel nicht in der Prozessumgebung: systemd-Credentials, Startprüfung genauer |

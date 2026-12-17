@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R4-SEC
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [review, unit]
-  tests: []
+  tests: [tests/test_schwaerzung.py, tests/test_geheimnisse.py, tests/test_unterprozess.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -79,6 +79,7 @@ history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-17T17:00:00Z, by: R4, event: status, from: ready, to: implementation }
+  - { ts: 2026-12-17T17:30:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -91,9 +92,9 @@ history:
 - **Abgrenzung:** KeePassXC folgt in Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] SWR-CORE-020/A-9 (Nahtstellen): Test mit Testschlüssel – Ausgaben über den Protokoll-Schwärzungsfilter, Ausnahmetexte (auch verkettete und SDK-artige Fehlermeldungen) und geschwärzte Text-/JSON-Nutzlasten enthalten ihn nicht; Secret-Scan im CI grün
-- [ ] Geheimnisquelle entfernt die Variable nach dem Laden aus `os.environ`; Startprüfung warnt bei Dateirechten ungleich 0600 (Test)
-- [ ] A-9: Umgebung eines gestarteten Unterprozesses enthält keinen Schlüssel (Test)
+- [x] SWR-CORE-020/A-9 (Nahtstellen): Test mit Testschlüssel – Ausgaben über den Protokoll-Schwärzungsfilter, Ausnahmetexte (auch verkettete und SDK-artige Fehlermeldungen) und geschwärzte Text-/JSON-Nutzlasten enthalten ihn nicht; Secret-Scan im CI grün
+- [x] Geheimnisquelle entfernt die Variable nach dem Laden aus `os.environ`; Startprüfung warnt bei Dateirechten ungleich 0600 (Test)
+- [x] A-9: Umgebung eines gestarteten Unterprozesses enthält keinen Schlüssel (Test)
 
 ## Auswirkungsanalyse
 Teil von STORY-013 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
@@ -101,3 +102,4 @@ Teil von STORY-013 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17 PO (Sinnprüfung TASK-017): Ende-zu-Ende-Kriterien zum Testschlüssel auf die Tickets der jeweiligen Bausteine aufgeteilt.
+- 2026-12-17: Umsetzung `jarvis.sec.schwaerzung`, `.geheimnisse`, `.umgebung`; 155 Tests grün, Abdeckung 98 %. Tests vor dem Code rot nachgewiesen (Module entfernt → ImportError). Kritiker bestanden (`docs/reviews/REVIEW-2026-12-17-task-017.md`), Security-Audit G8 bestanden mit Auflage: M-1 bis M-3 in Folgetickets → TASK-050 (Schwärzung vollständig), TASK-051 (Schlüssel nicht in der Prozessumgebung).
