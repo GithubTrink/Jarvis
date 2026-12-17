@@ -10,7 +10,7 @@ release: null
 timebox_days: 1
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R3
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-17T06:50:00Z, by: PO, event: created, to: ready, note: "Auftrag PO" }
   - { ts: 2026-12-17T06:50:00Z, by: R4, event: status, from: ready, to: implementation }
+  - { ts: 2026-12-17T07:10:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -88,8 +89,9 @@ history:
 
 ## Akzeptanzkriterien
 - [x] Messlauf je Erkenner im Skript, Probelauf ohne Kosten geprüft
-- [ ] Echter Lauf des PO liegt vor (`docs/spikes/SPIKE-045-messung.md`, Kosten protokolliert)
-- [ ] Auswertung: Gesamtzeit je Erkenner (Median, P90, Anteil < 2 s), Empfehlung zu ARCH-001
+- [x] Echter Lauf des PO liegt vor (`docs/spikes/SPIKE-045-messung.md`, Kosten protokolliert)
+- [x] Auswertung: Gesamtzeit je Erkenner (Median, P90, Anteil < 2 s), Empfehlung zu ARCH-001
 
 ## Notizen & Entscheidungen
 - 2026-12-17: Probelauf (Fake-Modell, Last 3,6): base 1,28 s, parakeet-v3 1,40 s, parakeet-de 1,42 s Median (N = 3).
+- 2026-12-17: Lauf PO (0,0143 USD): gesamt Median/P90 base 1,25/1,56 · parakeet-v3 1,45/1,58 · parakeet-de 1,41/1,57 s; 20/20 < 2 s je Erkenner; Wortfehler 18,6 % → 2,6 %. Bericht `docs/spikes/SPIKE-045-bericht.md`; Empfehlung ARCH-001 → Parakeet (G2 beim PO).

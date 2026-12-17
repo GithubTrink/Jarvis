@@ -100,3 +100,4 @@ history:
 - Veröffentlichte Parakeet-int8 (U8S8) liefern auf AVX2 ohne VNNI leeren Text → selbst mit U8U8 quantisiert (`alternativen.py vorbereiten`).
 - Empfehlung: Umstieg auf Parakeet TDT (Änderung ARCH-001, G2 beim PO); 1a/1b nach 50 Aufnahmen; vorher Stufe-2-Messlauf mit Parakeet.
 - Neue Pakete nur in der Spike-venv: onnx-asr 0.13 (MIT), onnx 1.23 (Apache-2.0).
+- 2026-12-17: Messlauf mit Haiku (SPIKE-045) bestätigt: Parakeet +0,16–0,20 s Median, P90 unverändert 1,57–1,58 s, alle < 2 s.
