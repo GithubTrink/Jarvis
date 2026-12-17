@@ -40,12 +40,21 @@ class Kurz:
 @dataclass(frozen=True)
 class Gespraech:
     sprechdauer_max_s: float
+    woerter_je_minute: float
+
+
+@dataclass(frozen=True)
+class Ansagen:
+    kurz: str
+    schritte: str
+    gespraech: str
 
 
 @dataclass(frozen=True)
 class Antwort:
     kurz: Kurz
     gespraech: Gespraech
+    ansagen: Ansagen
 
     @property
     def kurz_saetze_max(self) -> int:

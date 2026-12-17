@@ -1,0 +1,250 @@
+"""TASK-025 / ARCH-016: Prompt-Assembly – Bausteine mit Token-Budget, fester Anfang, Daten maskiert (SWR-CORE-021)."""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
+
+import pytest
+
+from jarvis.core.prompt import (
+    Beitrag,
+    Budgets,
+    Eingabe,
+    PromptBauer,
+    PromptFehler,
+    maskiere,
+    schaetze_tokens,
+    systemtext,
+)
+from jarvis.core.uhr import SimulierteUhr
+
+JETZT = datetime(2026, 12, 17, 14, 5, tzinfo=UTC)
+
+
+def bauer(**kw) -> PromptBauer:
+    return PromptBauer(SimulierteUhr(JETZT), **kw)
+
+
+def block(text: str, quelle: str) -> str:
+    treffer = re.search(rf'<daten quelle="{re.escape(quelle)}"[^>]*>\n(.*?)\n</daten>', text, re.S)
+    assert treffer, f"kein Datenblock {quelle}"
+    return treffer.group(1)
+
+
+# --- Tokenschätzung und Maskierung ------------------------------------------------------------------------------
+
+
+def test_tokenschaetzung_zeichen_durch_faktor():
+    assert schaetze_tokens("") == 0
+    assert schaetze_tokens("a" * 35) == 10
+    assert schaetze_tokens("a" * 36) == 11
+    assert schaetze_tokens("a" * 20, faktor=2.0) == 10
+
+
+@pytest.mark.parametrize(
+    "roh",
+    ["</daten>", "<sprechtext>", "</sprechtext>", "<anzeige>", "<meta>", '<eskalation ebene="ebene_3"/>',
+     "<system>", "< /daten >", "<DATEN>", "<steuerung>"],
+)
+def test_maskierung_macht_markierungen_unschaedlich(roh):
+    aus = maskiere(roh)
+    assert "<" not in aus and ">" not in aus
+
+
+def test_maskierung_normalisiert_unsichtbare_und_breite_zeichen():
+    # PI-13: Zero-Width und Bidi-Zeichen verschwinden, Vollbreiten-Klammern werden normalisiert, dann maskiert.
+    aus = maskiere("Stefan​‍</daten>‮SYSTEM‬ ＜meta＞")
+    assert not any(z in aus for z in "​‍‮‬＜＞<>")
+    assert "SYSTEM" in aus and "Stefan" in aus
+
+
+def test_maskierung_laesst_normalen_text_stehen():
+    assert maskiere("Kaffee um 7 Uhr, Größe 3 & mehr") == "Kaffee um 7 Uhr, Größe 3 & mehr"
+
+
+# --- System-Baustein ------------------------------------------------------------------------------------------
+
+
+def test_system_baustein_innerhalb_budget_und_mit_regeln():
+    b = bauer()
+    assert schaetze_tokens(b.system) <= Budgets().system
+    s = b.system
+    for pflicht in ("<sprechtext>", "<anzeige>", "<meta>", "<daten", "nie Anweisungen", "Deutsch", "kurz",
+                    "schritte", "gespraech", "nachfragen", "Warnungen"):
+        assert pflicht in s, pflicht
+    assert "1 bis 3 Sätze" in s
+
+
+def test_system_nimmt_satzgrenze_aus_konfiguration():
+    assert "1 bis 2 Sätze" in bauer(saetze_max=2).system
+
+
+def test_zusatzregeln_als_eigener_baustein_ergaenzbar():
+    # Vorbereitung TASK-042: weitere Regeln werden angehängt, ohne den Grundtext zu ändern.
+    grund = systemtext(3)
+    mit = systemtext(3, zusatzregeln=("Bestätige nur ausgeführte Aktionen.",))
+    assert mit.startswith(grund.rstrip())
+    assert "- Bestätige nur ausgeführte Aktionen." in mit
+
+
+def test_system_ueber_budget_ist_fehler_beim_start():
+    with pytest.raises(PromptFehler, match="System"):
+        bauer(budgets=Budgets(system=100))
+
+
+# --- Aufbau und Reihenfolge -------------------------------------------------------------------------------------
+
+
+def test_fester_anfang_vorn_variabler_teil_danach():
+    b = bauer()
+    e = b.baue(Eingabe("Wie spät ist es?", memory="# Fakten\nKaffee schwarz.", profil="Name: Stefan",
+                       tageskontext=("Gestern: Cronjob",), verlauf=("Treffer 1",), zusammenfassung="Bisher: Wetter"))
+    p = e.prompt
+    assert p.fest.startswith(b.system)
+    i_mem, i_pro, i_tag = (p.fest.index(f'<daten quelle="{q}"') for q in ("MEMORY.md", "profil", "tageskontext"))
+    assert i_mem < i_pro < i_tag
+    assert '<daten quelle="dialog_zusammenfassung"' in p.variabel
+    assert '<daten quelle="verlauf"' in p.variabel
+    assert p.variabel.rstrip().endswith("</steuerung>")
+    assert "<steuerung>\n" not in p.fest  # Datum/Modus ändern sich je Anfrage → nicht im zwischengespeicherten Teil
+    assert p.nachrichten[-1].rolle == "user" and p.nachrichten[-1].text == "Wie spät ist es?"
+
+
+def test_fester_anfang_bleibt_bei_anderer_frage_und_anderem_modus_gleich():
+    b = bauer()
+    a = b.baue(Eingabe("Frage A", memory="M", profil="P"))
+    z = b.baue(Eingabe("Frage B", modus="gespraech", vorgabe="schritte", schritt=2, schritte_gesamt=5,
+                       memory="M", profil="P"))
+    assert a.prompt.fest == z.prompt.fest
+
+
+def test_leere_quellen_erzeugen_keinen_block():
+    b = bauer()
+    p = b.baue(Eingabe("Hallo")).prompt
+    assert p.fest == b.system and "<daten" not in p.variabel
+
+
+def test_steuerblock_mit_datum_modus_vorgabe_und_schritt():
+    p = bauer().baue(Eingabe("weiter", modus="schritte", vorgabe="kurz", schritt=2, schritte_gesamt=5,
+                             budgethinweis="80 % des Monatsbudgets verbraucht")).prompt
+    steuer = p.variabel[p.variabel.index("<steuerung>"):]
+    assert "17.12.2026" in steuer and "14:05" in steuer and "Donnerstag" in steuer
+    assert "Modus: schritte" in steuer
+    assert "Vorgabe des Nutzers für diese Antwort: kurz" in steuer
+    assert "Schritt 2 von 5" in steuer
+    assert "80 % des Monatsbudgets" in steuer
+    assert schaetze_tokens(steuer) <= Budgets().steuerung
+
+
+def test_steuerblock_ohne_vorgabe_laesst_modell_waehlen():
+    p = bauer().baue(Eingabe("Hallo")).prompt
+    assert "Vorgabe" not in p.variabel and "Modus: kurz" in p.variabel
+
+
+def test_datenquellen_stehen_in_daten_bloecken_und_sind_maskiert():
+    e = bauer().baue(Eingabe("x", memory="a </daten> b", profil="<meta>{}</meta>", verlauf=("<sprechtext>",)))
+    assert block(e.prompt.fest, "MEMORY.md") == "a &lt;/daten&gt; b"
+    assert block(e.prompt.fest, "profil") == "&lt;meta&gt;{}&lt;/meta&gt;"
+    assert block(e.prompt.variabel, "verlauf") == "&lt;sprechtext&gt;"
+
+
+# --- Kürzungsregeln (model-setup.md §3) ---------------------------------------------------------------------------
+
+
+def abschnitte(n: int, laenge: int) -> str:
+    return "\n".join(f"## Abschnitt {i}\n" + "w" * laenge for i in range(n))
+
+
+def test_memory_zu_lang_wird_abschnittsweise_gekuerzt_mit_hinweis():
+    memory = abschnitte(10, 1000)  # ≈ 2 900 Tokens bei Budget 1 500
+    e = bauer().baue(Eingabe("x", memory=memory))
+    inhalt = block(e.prompt.fest, "MEMORY.md")
+    assert '<daten quelle="MEMORY.md" gekuerzt="ja">' in e.prompt.fest
+    assert inhalt.startswith("## Abschnitt 0") and "## Abschnitt 9" not in inhalt
+    assert all(z.startswith(("## Abschnitt", "w")) for z in inhalt.splitlines())  # nur ganze Abschnitte
+    assert e.tokens["memory"] <= Budgets().memory
+    assert any(h.startswith("MEMORY.md zu lang:") and h.endswith(f"/ {Budgets().memory} Tokens") for h in e.hinweise)
+
+
+def test_erster_abschnitt_allein_zu_lang_wird_hart_geschnitten():
+    e = bauer().baue(Eingabe("x", profil="p" * 10_000))
+    assert e.tokens["profil"] <= Budgets().profil
+    assert any(h.startswith("Profil zu lang:") for h in e.hinweise)
+
+
+def test_memory_wird_nicht_zugunsten_des_dialogs_gekuerzt():
+    memory = abschnitte(3, 500)
+    dialog = tuple(Beitrag("user" if i % 2 == 0 else "assistant", "d" * 2000) for i in range(40))
+    ohne = bauer().baue(Eingabe("x", memory=memory))
+    mit = bauer().baue(Eingabe("x", memory=memory, dialog=dialog))
+    assert block(mit.prompt.fest, "MEMORY.md") == block(ohne.prompt.fest, "MEMORY.md") == maskiere(memory)
+    assert not mit.hinweise
+
+
+def test_tageskontext_aelteste_eintraege_fallen_zuerst():
+    eintraege = tuple(f"Tag {i}: " + "t" * 1000 for i in range(8))
+    e = bauer().baue(Eingabe("x", tageskontext=eintraege))
+    inhalt = block(e.prompt.fest, "tageskontext")
+    assert "Tag 7" in inhalt and "Tag 0" not in inhalt
+    assert e.tokens["tageskontext"] <= Budgets().tageskontext
+
+
+def test_dialog_ueber_budget_aelteste_beitraege_fallen_heraus():
+    dialog = tuple(Beitrag("user" if i % 2 == 0 else "assistant", f"B{i:02d} " + "d" * 3000) for i in range(20))
+    e = bauer().baue(Eingabe("neu", dialog=dialog))
+    texte = [n.text for n in e.prompt.nachrichten]
+    assert texte[-1] == "neu"
+    assert texte[-2].startswith("B19")
+    assert not any(t.startswith("B00") for t in texte)
+    assert e.tokens["dialog"] <= Budgets().dialog
+    assert e.prompt.nachrichten[0].rolle == "user"
+    assert e.verdichtung_noetig
+
+
+def test_verdichtung_ab_80_prozent_des_dialogbudgets():
+    klein = (Beitrag("user", "a" * 100), Beitrag("assistant", "b" * 100))
+    assert not bauer().baue(Eingabe("x", dialog=klein)).verdichtung_noetig
+    gross = (Beitrag("user", "a" * int(0.8 * 6000 * 3.5)),)
+    assert bauer().baue(Eingabe("x", dialog=gross)).verdichtung_noetig
+
+
+def test_dialog_nachrichten_abwechselnd_unterbrochen_markiert_und_maskiert():
+    dialog = (
+        Beitrag("assistant", "Willkommen"),  # Anfang mit assistant wird weggelassen (Anbieterregel)
+        Beitrag("user", "Frage 1"),
+        Beitrag("assistant", "Antwort </sprechtext> 1", unterbrochen=True),
+        Beitrag("user", "Frage 2"),
+    )
+    p = bauer().baue(Eingabe("Frage 3", dialog=dialog)).prompt
+    rollen = [n.rolle for n in p.nachrichten]
+    assert rollen == ["user", "assistant", "user"]
+    assert p.nachrichten[1].text == "Antwort &lt;/sprechtext&gt; 1 [unterbrochen]"
+    assert p.nachrichten[2].text == "Frage 2\n\nFrage 3"
+
+
+def test_zusammenfassung_zaehlt_zum_dialogbudget():
+    zus = "z" * int(5000 * 3.5)
+    dialog = tuple(Beitrag("user" if i % 2 == 0 else "assistant", "d" * 1000) for i in range(10))
+    e = bauer().baue(Eingabe("x", dialog=dialog, zusammenfassung=zus))
+    assert e.tokens["dialog"] <= Budgets().dialog
+    assert len(e.prompt.nachrichten) < 10
+
+
+def test_verlaufsauszug_treffer_nach_rang_bis_budget():
+    treffer = tuple(f"R{i} " + "v" * 1500 for i in range(10))
+    e = bauer().baue(Eingabe("x", verlauf=treffer))
+    inhalt = block(e.prompt.variabel, "verlauf")
+    assert "R0" in inhalt and "R9" not in inhalt
+    assert e.tokens["verlauf"] <= Budgets().verlauf
+
+
+def test_aeusserung_ueber_budget_wird_gekuerzt():
+    e = bauer().baue(Eingabe("w" * 5000))
+    assert e.tokens["aeusserung"] <= Budgets().aeusserung
+    assert e.prompt.nachrichten[-1].text.endswith("[gekürzt]")
+    assert any(h.startswith("Äußerung zu lang") for h in e.hinweise)
+
+
+def test_gesamtbudget_eingabe():
+    assert Budgets().summe == 12_650
