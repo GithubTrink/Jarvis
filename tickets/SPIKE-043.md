@@ -97,3 +97,4 @@ history:
 - 2026-12-17: Kriterien 2 und 3 auf Wunsch des PO umgeschrieben (Wechsel auf Parakeet, ARCH-001 Nachtrag 2026-12-17): statt Fenster 10/20/30 s jetzt Vergleich der Parakeet-Fassungen mit `alternativen.py`.
 - 2026-12-17: Auswertung auf 50 Aufnahmen (369 Wörter ohne Zahlensätze): whisper-base 21,1 % · Parakeet deutsch 4,9 % · **Parakeet v3 4,1 %** (Befehle 0 %) · Whisper-turbo-de 7,6 %. Bericht `docs/spikes/SPIKE-044-bericht.md` Abschnitt „Ergebnis auf 50 Aufnahmen“. Empfehlung an den PO: Parakeet v3, Grenze SWR-VOICE-002 ≤ 8 % – Entscheidung beim PO.
 - 2026-12-17: **PO-Entscheidung: Parakeet v3 freigegeben, Grenze SWR-VOICE-002 ≤ 8 % bestätigt.** Eingetragen in ARCH-001, requirements/software.yaml (Fachbegriffe auf 50 Aufnahmen: ≥ 24 von 33, gleicher Anteil wie 10/14), TASK-021, third-party.md.
+- 2026-12-17: PO bestätigt Fachbegriff-Schwelle ≥ 24 von 33.
