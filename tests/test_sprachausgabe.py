@@ -292,3 +292,85 @@ def test_fehlende_stimme_wird_gemeldet_und_nicht_geladen(tmp_path):
 def test_stimmenname_darf_keinen_pfad_enthalten(tmp_path, name):
     with pytest.raises(ValueError):
         PiperSynthese(name, tmp_path)
+
+
+# ── TASK-065: Ausgabe ab dem ersten Block, Synthese des Rests läuft währenddessen weiter ──────────────────────
+class _ZweiSaetze:
+    """Synthese mit zwei Stücken; das zweite wird erst fertig, wenn der erste Block schon bei der Senke ist."""
+
+    rate = RATE
+    stimme = "t"
+
+    def __init__(self, erster_block: threading.Event, zweites_gestartet: threading.Event) -> None:
+        self.erster_block, self.zweites_gestartet = erster_block, zweites_gestartet
+        self.zweites_nach_erstem_block: bool | None = None
+
+    def saetze(self, text):
+        yield np.full(200, 0.5, dtype=np.float32)
+        self.zweites_gestartet.set()
+        self.zweites_nach_erstem_block = self.erster_block.wait(2.0)
+        yield np.full(200, 0.5, dtype=np.float32)
+
+
+class _WartendeSenke(FakeSenke):
+    """Wie ein Lautsprecher: ``schreibe`` blockiert, solange der Puffer voll ist (hier: bis das 2. Stück läuft)."""
+
+    def __init__(self, erster_block: threading.Event, zweites_gestartet: threading.Event) -> None:
+        super().__init__()
+        self.erster_block, self.zweites_gestartet = erster_block, zweites_gestartet
+        self.synthese_lief_waehrend_ausgabe: bool | None = None
+
+    def schreibe(self, block):
+        if not self.bloecke:
+            self.erster_block.set()
+            self.synthese_lief_waehrend_ausgabe = self.zweites_gestartet.wait(2.0)
+        super().schreibe(block)
+
+
+def test_ausgabe_beginnt_mit_dem_ersten_block_und_synthese_laeuft_parallel():
+    erster, zweites = threading.Event(), threading.Event()
+    synthese, senke = _ZweiSaetze(erster, zweites), _WartendeSenke(erster, zweites)
+    ergebnis = Sprachausgabe(synthese, senke, vorsynthese=True).sprich("Eins. Zwei.")
+    assert synthese.zweites_nach_erstem_block is True      # Stück 2 wartete nicht auf Stück 1 ganz zu Ende
+    assert senke.synthese_lief_waehrend_ausgabe is True    # Synthese von Stück 2 lief, während Stück 1 ausgegeben wurde
+    assert ergebnis.saetze == 2 and ergebnis.samples == 400 and senke.beendet
+
+
+def test_fehler_der_synthese_erreicht_den_aufrufer():
+    class Kaputt:
+        rate, stimme = RATE, "t"
+
+        def saetze(self, text):
+            yield np.full(100, 0.5, dtype=np.float32)
+            raise RuntimeError("Synthese kaputt")
+
+    with pytest.raises(RuntimeError, match="Synthese kaputt"):
+        Sprachausgabe(Kaputt(), FakeSenke(), vorsynthese=True).sprich("Eins. Zwei.")
+
+
+def test_aus_konfiguration_schaltet_die_vorsynthese_ein():
+    sprecher = aus_konfiguration(lade(), senke=FakeSenke(),
+                                 synthese_fabrik=lambda stimme, ordner: FakeSynthese(rate=RATE))
+    assert sprecher.vorsynthese is True
+
+
+def test_stopp_wirkt_auch_waehrend_die_vorsynthese_rechnet():
+    freigabe = threading.Event()
+
+    class Langsam:
+        rate, stimme = RATE, "t"
+
+        def saetze(self, text):
+            yield np.full(100, 0.5, dtype=np.float32)
+            freigabe.wait(5.0)
+            yield np.full(100, 0.5, dtype=np.float32)
+
+    sprecher = Sprachausgabe(Langsam(), FakeSenke(), vorsynthese=True)
+    ergebnisse = []
+    t = threading.Thread(target=lambda: ergebnisse.append(sprecher.sprich("Eins. Zwei.")))
+    t.start()
+    time.sleep(0.3)
+    sprecher.stopp()
+    t.join(1.0)
+    freigabe.set()
+    assert not t.is_alive() and ergebnisse[0].abgebrochen
