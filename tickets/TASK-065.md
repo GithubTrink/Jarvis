@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_sprachausgabe.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -77,6 +77,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-17T23:00:00Z, by: R4, event: created, to: backlog, note: "Auslagerung aus TASK-064 Kriterium 4, Entscheidung PO" }
+  - { ts: 2026-12-17T23:20:00Z, by: R4-BE, event: note, note: "Untersuchung und Vorsynthese umgesetzt, Kriterien 1 und 2 erfüllt, Kriterium 3 offen" }
 ---
 
 ## Beschreibung
@@ -93,9 +94,10 @@ history:
 - **Abhängigkeiten/Risiken:** Messung mit echtem Modell über `spikes/echt-messen` (TASK-066), Kostenprotokoll, Grenze 1 USD. Risiko R-01: Zielwert ist vorläufig, der PO legt ihn endgültig fest.
 
 ## Akzeptanzkriterien
-- [ ] Zeitanteile von Erkennung und Piper je Stufe gemessen und Ursache benannt (Bericht)
-- [ ] Piper gibt ab dem ersten synthetisierten Block aus (Test mit Fake-Ausgabe)
+- [x] Zeitanteile von Erkennung und Piper je Stufe gemessen und Ursache benannt (Bericht `docs/spikes/SPIKE-065-latenz.md`)
+- [x] Piper gibt ab dem ersten synthetisierten Block aus, Synthese des nächsten Satzes läuft parallel (Test mit Fake-Ausgabe, `tests/test_sprachausgabe.py`)
 - [ ] Wiederholter Messlauf SPIKE-063 `latenz` ohne Nebenlast: Median < 2 s, P90 < 2,5 s
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus TASK-064 Kriterium 4 ausgelagert (Entscheidung PO).
+- 2026-12-17: Untersuchung (`docs/spikes/SPIKE-065-latenz.md`): Erkennung – Einzelsätze ohne Binnenpause, `VorabErkennung` schneidet erst am Satzende, das ganze Stück (2,3–4,2 s) wird nach Satzende erkannt; Zeit folgt der Rechnerlast (Load 19 auf 8 Kernen beim Probelauf). Piper – Produkt und Spike gleich, Zeit wächst mit der Satzlänge; behoben: Synthese des Folgesatzes begann erst nach dem Ende der Ausgabe des vorigen. Kriterium 3 offen (Messlauf ohne Nebenlast durch die Hauptsession). **Entscheidung PO:** `stt.stueck_s`/`pause_ms` (audio.yaml) kleiner, damit Binnenpausen Stücke schneiden; nicht geändert.
