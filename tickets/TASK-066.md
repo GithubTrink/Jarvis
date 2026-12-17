@@ -44,7 +44,8 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests:
+    - tests/test_echt_messen.py
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -93,7 +94,10 @@ history:
 - [x] Ungültige Spike-ID und fehlendes Messskript brechen mit Rückgabewert 2 ab (manuell geprüft)
 - [x] `probe` läuft ohne Schlüssel (manuell geprüft mit `--help`)
 - [x] Durchsicht des Skripts durch den PO (2026-12-17: „Skript passt“)
-- [ ] Erster echter Lauf über das Skript mit Kostenprotokoll
+- [x] Security-Audit Runde 1 (SECURITY-2026-12-17-task-066): hoch SEC-F-01 und mittel -02/-03 behoben (nur Projekt-venv, committeter und unveränderter Code, strenge Kostengrenzenprüfung, Minimalumgebung); -04/-05/-06 mit behoben
+- [ ] Security-Audit Runde 2 bestanden
+- [ ] Erster echter Lauf über das Skript mit Kostenprotokoll (prüft zugleich Schlüsselübergabe und Minimalumgebung, die ohne Schlüsseldatei nicht testbar sind)
 
 ## Notizen & Entscheidungen
 - 2026-12-17: Durchsicht PO ok, committet. Offen: Security-Audit, erster echter Lauf (mit TASK-065).
+- 2026-12-17: Audit Runde 1 zurück (SEC-F-01 hoch). Behoben im Skript. Test der Schlüsselübergabe nicht möglich, weil die Testleitplanke das Öffnen einer Schlüsseldatei verbietet; ein Parameter für einen anderen Dateinamen wurde vom Auto-Modus blockiert und nicht umgesetzt. Restrisiko für den PO: Löschen von `docs/spikes/SPIKE-063-kosten.csv` setzt die Gesamtsumme zurück (SEC-F-02); optional eigener Spike-Schlüssel mit Ausgabenlimit (SEC-F-01).

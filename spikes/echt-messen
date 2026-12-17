@@ -1,51 +1,80 @@
 #!/usr/bin/env bash
-# Startskript für Spike-Messläufe mit echtem Modell (TASK-065, Freigabe PO 2026-12-17).
+# Startskript für Spike-Messläufe mit echtem Modell (TASK-066, Freigabe PO 2026-12-17).
 #
 #   spikes/echt-messen SPIKE-NNN messen [Argumente …]   # echter Lauf, lädt den API-Schlüssel
 #   spikes/echt-messen SPIKE-NNN probe  [Argumente …]   # ohne Schlüssel, ohne Kosten
 #
-# Regeln:
-# - Startet ausschließlich spikes/SPIKE-NNN/messung.py.
-# - Das Messskript muss KOSTEN_GRENZE_USD mit höchstens 1.00 festlegen (harte Kostengrenze mit Kostenprotokoll),
-#   sonst bricht dieses Skript vor jedem Aufruf ab.
-# - Der Schlüssel wird nur für „messen“ gelesen: nur die Zeile ANTHROPIC_API_KEY, ohne die Datei auszuführen.
-#   Er geht ausschließlich in die Umgebung des Messprozesses und wird nie ausgegeben.
+# Schutzmaßnahmen (Security-Audit SECURITY-2026-12-17-task-066):
+# - Startet ausschließlich spikes/SPIKE-NNN/messung.py mit dem Python der Projekt-venv. JARVIS_PY gilt nur für „probe“.
+# - „messen“ läuft nur, wenn src/ und spikes/SPIKE-NNN/ versioniert und gegenüber HEAD unverändert sind: Der
+#   Schlüssel erreicht nur Code, der committet (und damit durchgesehen) ist (SEC-F-01).
+# - Das Messskript muss genau eine Zuweisung „KOSTEN_GRENZE_USD = <Zahl>“ mit Wert in (0, 1.00] enthalten; weitere
+#   Zuweisungen, „grenze=“-Argumente und dynamische Ausführung sind verboten (SEC-F-02).
+# - Der Messprozess bekommt eine Minimalumgebung (env -i, Allowlist) – ohne geerbte ANTHROPIC_BASE_URL u. Ä. (SEC-F-03).
+# - Der Schlüssel wird nur für „messen“ gelesen: nur die Zeile ANTHROPIC_API_KEY, ohne die Datei auszuführen; er geht
+#   ausschließlich in die Umgebung des Messprozesses und wird nie ausgegeben.
 set -euo pipefail
 set +x
 
 GRENZE_MAX="1.00"
-WURZEL="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PY="${JARVIS_PY:-$WURZEL/.venv/bin/python}"
+SKRIPT_PFAD="$(readlink -f "${BASH_SOURCE[0]}")"
+WURZEL="$(CDPATH='' cd -P "$(dirname "$SKRIPT_PFAD")/.." && pwd)"
+PY_PROJEKT="$WURZEL/.venv/bin/python"
 
 fehler() { echo "echt-messen: $*" >&2; exit 2; }
 
 [ $# -ge 2 ] || fehler "Aufruf: spikes/echt-messen SPIKE-NNN messen|probe [Argumente …]"
 SPIKE="$1"; shift
 [[ "$SPIKE" =~ ^SPIKE-[0-9]{3}$ ]] || fehler "ungültige Spike-ID: $SPIKE"
+MODUS="$1"
+[ "$MODUS" = "messen" ] || [ "$MODUS" = "probe" ] || fehler "Modus muss messen oder probe sein"
 SKRIPT="$WURZEL/spikes/$SPIKE/messung.py"
 [ -f "$SKRIPT" ] || fehler "kein Messskript: spikes/$SPIKE/messung.py"
 
-# Kostengrenze im Messskript prüfen: genau eine Zuweisung KOSTEN_GRENZE_USD = <Zahl>, Wert ≤ GRENZE_MAX.
-GRENZE="$(grep -E '^KOSTEN_GRENZE_USD[[:space:]]*=' "$SKRIPT" | sed -E 's/^[^=]*=[[:space:]]*([0-9.]+).*/\1/' || true)"
-[ "$(printf '%s\n' "$GRENZE" | grep -c .)" = "1" ] || fehler "$SPIKE: KOSTEN_GRENZE_USD fehlt oder ist mehrfach gesetzt"
-awk -v g="$GRENZE" -v m="$GRENZE_MAX" 'BEGIN { exit !(g + 0 > 0 && g + 0 <= m + 0) }' \
-  || fehler "$SPIKE: KOSTEN_GRENZE_USD = $GRENZE liegt nicht in (0, $GRENZE_MAX]"
-
-cd "$WURZEL"
-if [ "$1" != "messen" ]; then
-  exec env -u ANTHROPIC_API_KEY "$PY" "$SKRIPT" "$@"
+if [ "$MODUS" = "probe" ]; then
+  cd "$WURZEL"
+  exec env -u ANTHROPIC_API_KEY -u ANTHROPIC_BASE_URL -u ANTHROPIC_AUTH_TOKEN "${JARVIS_PY:-$PY_PROJEKT}" "$SKRIPT" "$@"
 fi
 
+# ── ab hier: echter Lauf ──────────────────────────────────────────────────────────────────────────
+[ -x "$PY_PROJEKT" ] || fehler "Projekt-Python fehlt: .venv/bin/python"
+
+# 1. Nur geprüfter, committeter Code bekommt den Schlüssel.
+git -C "$WURZEL" ls-files --error-unmatch "spikes/$SPIKE/messung.py" >/dev/null 2>&1 \
+  || fehler "$SPIKE/messung.py ist nicht versioniert"
+ZUSTAND="$(git -C "$WURZEL" status --porcelain --untracked-files=all -- src "spikes/$SPIKE" spikes/echt-messen)"
+[ -z "$ZUSTAND" ] || fehler "src/, spikes/$SPIKE/ oder dieses Skript haben uncommittete Änderungen – erst committen"
+
+# 2. Kostengrenze: genau eine einfache Zuweisung, Wert in (0, GRENZE_MAX].
+ZUWEISUNGEN="$(grep -cE 'KOSTEN_GRENZE_USD[^=]*=[^=]' "$SKRIPT" || true)"
+[ "$ZUWEISUNGEN" = "1" ] || fehler "$SPIKE: KOSTEN_GRENZE_USD muss genau einmal zugewiesen werden"
+ZEILE_G="$(grep -E '^KOSTEN_GRENZE_USD = [0-9]+(\.[0-9]+)?[[:space:]]*(#.*)?$' "$SKRIPT" || true)"
+[ "$(printf '%s\n' "$ZEILE_G" | grep -c .)" = "1" ] || fehler "$SPIKE: Zuweisung muss die Form „KOSTEN_GRENZE_USD = <Zahl>“ haben"
+GRENZE="$(printf '%s\n' "$ZEILE_G" | sed -E 's/^KOSTEN_GRENZE_USD = ([0-9]+(\.[0-9]+)?).*$/\1/')"
+awk -v g="$GRENZE" -v m="$GRENZE_MAX" 'BEGIN { exit !(g + 0 > 0 && g + 0 <= m + 0) }' \
+  || fehler "$SPIKE: KOSTEN_GRENZE_USD = $GRENZE liegt nicht in (0, $GRENZE_MAX]"
+if grep -qE '(^|[^.A-Za-z_])grenze[[:space:]]*=[^=]|globals\(|setattr\(|\bexec\(|\beval\(' "$SKRIPT"; then
+  fehler "$SPIKE: Grenzwert überschreibende oder dynamische Konstrukte im Messskript"
+fi
+
+# 3. Schlüssel lesen (nur die eine Zeile, ohne Ausführung).
 SCHLUESSELDATEI="$WURZEL/.env"
 [ -f "$SCHLUESSELDATEI" ] || fehler "Schlüsseldatei im Projektstamm fehlt"
 ZEILE="$(grep -E '^[[:space:]]*(export[[:space:]]+)?ANTHROPIC_API_KEY=' "$SCHLUESSELDATEI" | tail -n 1 || true)"
 [ -n "$ZEILE" ] || fehler "ANTHROPIC_API_KEY nicht in der Schlüsseldatei"
 WERT="${ZEILE#*=}"
 WERT="${WERT%$'\r'}"
+WERT="${WERT%%[[:space:]]#*}"            # Kommentar am Zeilenende
+WERT="${WERT%"${WERT##*[![:space:]]}"}"  # Leerraum am Ende
 WERT="${WERT#\"}"; WERT="${WERT%\"}"
 WERT="${WERT#\'}"; WERT="${WERT%\'}"
-[ -n "$WERT" ] || fehler "ANTHROPIC_API_KEY ist leer"
 unset ZEILE
+[ -n "$WERT" ] || fehler "ANTHROPIC_API_KEY ist leer"
 
 echo "echt-messen: $SPIKE $* · Kostengrenze $GRENZE USD (Kostenprotokoll im Messskript)" >&2
-ANTHROPIC_API_KEY="$WERT" exec "$PY" "$SKRIPT" "$@"
+cd "$WURZEL"
+ALLOW=()
+for name in LANG LC_ALL XDG_CONFIG_HOME XDG_DATA_HOME XDG_RUNTIME_DIR JARVIS_SPIKE_DATEN; do
+  [ -z "${!name:-}" ] || ALLOW+=("$name=${!name}")
+done
+exec env -i PATH="/usr/bin:/bin" HOME="$HOME" "${ALLOW[@]}" ANTHROPIC_API_KEY="$WERT" "$PY_PROJEKT" "$SKRIPT" "$@"

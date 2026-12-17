@@ -51,7 +51,7 @@ Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks):
 - **Nächstes Ticket:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben
 - **Blockiert:** TASK-023 (blocked (wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006)); TASK-025 (blocked (PO: SWR-CORE-006 Statusleiste, TASK-032))
 - **Wartet auf dich:** TASK-023 blockiert: wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006; TASK-025 blockiert: PO: SWR-CORE-006 Statusleiste, TASK-032; 10 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
-- **Board:** Backlog 17 · Geplant 21 · In Arbeit 1 · Prüfung & Abnahme 1 · Erledigt 24 · Blockiert 2 · Verworfen 0
+- **Board:** Backlog 0 · Geplant 38 · In Arbeit 1 · Prüfung & Abnahme 1 · Erledigt 24 · Blockiert 2 · Verworfen 0
 <!-- msdp:stand:end -->
 
 ## Verweise
