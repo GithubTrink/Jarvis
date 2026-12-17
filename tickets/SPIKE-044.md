@@ -10,7 +10,7 @@ release: null
 timebox_days: 3
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R3
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-17T05:40:00Z, by: PO, event: created, to: ready, note: "Auftrag PO: zwei Alternativen, ähnlich weit optimieren" }
   - { ts: 2026-12-17T05:40:00Z, by: R4, event: status, from: ready, to: implementation }
+  - { ts: 2026-12-17T15:00:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -93,7 +94,7 @@ history:
 - [x] Beide Alternativen auf denselben Aufnahmen wie whisper-base gemessen: Wortfehler ohne Zahlensätze, Fachbegriffe, Rechenzeit nach Sprechende (`docs/spikes/SPIKE-044-alternativen.md`)
 - [x] Je Alternative die Optimierungen versucht und mit Ergebnis dokumentiert (übernommen / verworfen)
 - [x] Empfehlung an den PO mit Abschätzung der Gesamtantwortzeit (Bezug SPIKE-041: 1,54 s Median)
-- [ ] Auswertung auf allen 50 Aufnahmen, sobald s21–s50 vorliegen (gemeinsam mit SPIKE-043)
+- [x] Auswertung auf allen 50 Aufnahmen, sobald s21–s50 vorliegen (gemeinsam mit SPIKE-043)
 
 ## Notizen & Entscheidungen
 - 2026-12-17: Gemessen auf 20 Aufnahmen + 8 langen Äußerungen (`docs/spikes/SPIKE-044-alternativen.md`, Bericht `SPIKE-044-bericht.md`): whisper-base 16,8 % · Parakeet deutsch 2,4 % · Parakeet v3 2,4 % · Whisper-turbo-de 4,0 %; Warten 0,41 / 0,61 / 0,58 / 1,80 s (Last 7–9).
@@ -102,3 +103,4 @@ history:
 - Neue Pakete nur in der Spike-venv: onnx-asr 0.13 (MIT), onnx 1.23 (Apache-2.0).
 - 2026-12-17: Messlauf mit Haiku (SPIKE-045) bestätigt: Parakeet +0,16–0,20 s Median, P90 unverändert 1,57–1,58 s, alle < 2 s.
 - 2026-12-17: **PO-Entscheidung (G2): Wechsel auf Parakeet TDT freigegeben; SWR-VOICE-006 endgültig bestätigt.** Eingetragen in ARCH-001 (Nachtrag), requirements/software.yaml, architecture.md, model-setup.md, third-party.md, TASK-021.
+- 2026-12-17: 50 Aufnahmen ausgewertet (mit SPIKE-043): v3 4,1 %, deutsch 4,9 %, base 21,1 %, turbo 7,6 %. Empfehlung v3 (1b).

@@ -1,113 +1,245 @@
 variante,fall,art,zahl,sprechdauer_s,warten_s,stuecke,fehler_roh,fehler,woerter,begriffe,treffer,text
-base,01,einzeln,False,1.13,0.452,2,0,0,2,0,0,jarvis weiter
-base,02,einzeln,False,0.49,0.34,1,0,0,1,0,0,stopp
-base,03,einzeln,False,1.03,0.516,2,0,0,2,0,0,bitte kürzer
-base,04,einzeln,False,0.68,0.345,1,0,0,1,0,0,mute
-base,05,einzeln,False,1.67,0.391,2,2,2,3,0,0,der klärt das ausführlicher
-base,06,einzeln,False,1.7,0.351,2,0,0,5,0,0,Was haben wir heute besprochen?
-base,07,einzeln,False,3.18,0.402,4,1,1,8,1,1,Wie funktioniert eigentlich ein Transformer in einen Sprachmodell?
-base,08,einzeln,False,3.94,0.425,4,3,3,12,2,1,"Erklemme Schritt für Schritt, wie ich einen Brans in Git anlege."
-base,09,einzeln,True,3.94,0.42,4,2,2,13,0,0,"Wie spät ist es in Tokyo, wenn es bei uns halb neuen ist?"
-base,10,einzeln,False,3.69,0.391,4,2,2,11,2,0,Was ist der Unterschied zwischen einem Pool-Request und einem Merch?
-base,11,einzeln,False,3.94,0.401,4,1,1,11,1,1,"Fass mir bitte zusammen, was wir gestern zum Backend entschieden haben."
-base,12,einzeln,False,2.7,0.387,3,5,5,9,0,0,Wie viel gut haben habe ich diese Monat noch über ich?
-base,13,einzeln,False,2.7,0.414,3,0,0,9,1,1,"Kannst du mir erklären, was ein Docker Container ist?"
-base,14,einzeln,True,4.17,0.417,5,4,4,12,1,1,Ich möchte morgen frühen 7 Uhr an die Deadline ehenat werden.
-base,15,einzeln,False,4.14,0.464,5,0,0,12,3,3,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
-base,16,einzeln,False,3.66,0.43,4,6,6,11,2,1,"Warum sagt man Respiratory Pine, hat im Update kein Bild mehr?"
-base,17,einzeln,False,2.7,0.377,3,1,1,8,0,0,Lasst uns über die Architektur der Anzeige reden.
-base,18,einzeln,True,4.17,0.463,5,5,5,8,0,0,Wir rechnen nicht 23 Prozent von 480 aus.
-base,19,einzeln,False,2.98,0.394,3,0,0,10,1,1,Was bedeutet prompt Injection und wie schützt man sich davor?
-base,20,einzeln,False,2.82,0.439,3,0,0,10,0,0,"Nein, das meinte ich nicht. Ich meinte den zweiten Punkt."
-base,06+07,lang,False,5.13,0.522,6,0,0,13,1,1,Was haben wir heute besprochen? Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
-base,08+10,lang,False,7.88,0.479,8,4,4,23,4,2,"Erkleime Schritt für Schritt, wie ich einen Branch in Git anlege. Was ist der Unterschied zwischen einem Pool-Request und einem Merch?"
-base,11+12,lang,False,6.89,0.561,7,15,15,20,1,1,"Fast wir mir bitte zusammen, was wir gestern zum Backend entschieden haben. Wie viel gut haben habe ich diese Monat noch übrig? Wie viel gut haben habe ich diese Monat noch übrig?"
-base,13+15,lang,False,7.08,0.698,8,0,0,21,4,4,"Kannst du mir erklären, was ein Docker-Container ist? Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?"
-base,16+17,lang,False,6.6,0.521,7,4,4,19,2,1,Warum zeigt man Respiratory Pi nach dem Update kein Bild mehr? Lasst uns über die Architektur der Anzeiger reden.
-base,19+20,lang,False,6.06,0.666,7,0,0,20,1,1,"Was bedeutet prompt injection und wie schützt man sich davor? Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
-base,07+16,lang,False,7.08,0.757,8,3,3,19,3,3,Wie funktioniert eigentlich ein Transformer in allen Sprachmodellen? Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr?
-base,10+15,lang,False,8.07,0.685,9,2,2,23,5,3,Was ist der Unterschied zwischen einem Pool-Request und einem Merch? Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
-parakeet-de,01,einzeln,False,1.13,0.391,1,1,0,2,0,0,jarvis weiter
-parakeet-de,02,einzeln,False,0.49,0.357,1,1,0,1,0,0,stopp
-parakeet-de,03,einzeln,False,1.03,0.443,1,0,0,2,0,0,bitte kürzer
-parakeet-de,04,einzeln,False,0.68,0.411,1,0,0,1,0,0,mute
-parakeet-de,05,einzeln,False,1.67,0.496,1,0,0,3,0,0,erklär das ausführlicher
-parakeet-de,06,einzeln,False,1.7,0.469,1,0,0,5,0,0,Was haben wir heute besprochen?
-parakeet-de,07,einzeln,False,3.18,0.612,1,0,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
-parakeet-de,08,einzeln,False,3.94,0.682,1,0,0,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege."
-parakeet-de,09,einzeln,True,3.94,0.67,1,0,0,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?"
-parakeet-de,10,einzeln,False,3.69,0.664,1,0,0,11,2,2,Was ist der Unterschied zwischen einem Pull-Request und einem Merge?
-parakeet-de,11,einzeln,False,3.94,0.687,1,2,2,11,1,1,"Fassen wir bitte zusammen, was wir gestern zum Backend entschieden haben."
-parakeet-de,12,einzeln,False,2.7,0.537,1,0,0,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?
-parakeet-de,13,einzeln,False,2.7,0.595,1,0,0,9,1,1,"Kannst du mir erklären, was ein Docker-Container ist?"
-parakeet-de,14,einzeln,True,4.17,0.668,1,0,0,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.
-parakeet-de,15,einzeln,False,4.14,0.698,1,1,1,12,3,2,Welche Vor- und Nachteile hat Pyth gegenüber Kotlin für eine Desktop-App?
-parakeet-de,16,einzeln,False,3.66,0.641,1,0,0,11,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?
-parakeet-de,17,einzeln,False,2.7,0.561,1,0,0,8,0,0,Lass uns über die Architektur der Anzeige reden.
-parakeet-de,18,einzeln,True,4.17,0.768,1,2,2,8,0,0,Wie rechne ich 23 % von vierhundertachtzig aus?
-parakeet-de,19,einzeln,False,2.98,0.639,1,0,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?
-parakeet-de,20,einzeln,False,2.82,0.599,1,0,0,10,0,0,"Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
-parakeet-de,06+07,lang,False,5.13,0.764,1,0,0,13,1,1,"Was haben wir heute besprochen, wie funktioniert eigentlich ein Transformer in einem Sprachmodell?"
-parakeet-de,08+10,lang,False,7.88,0.739,2,0,0,23,4,4,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. Was ist der Unterschied zwischen einem Pull-Request und einem Merge?"
-parakeet-de,11+12,lang,False,6.89,0.572,2,1,1,20,1,1,"Fassen mir bitte zusammen, was wir gestern zum Backend entschieden haben. Wie viel Guthaben habe ich diesen Monat noch übrig?"
-parakeet-de,13+15,lang,False,7.08,0.758,2,1,1,21,4,3,"Kannst du mir erklären, was ein Docker-Container ist? Welche Vor- und Nachteile hat Pyth gegenüber Kotlin für eine Desktop-App?"
-parakeet-de,16+17,lang,False,6.6,0.587,2,0,0,19,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr? Lass uns über die Architektur der Anzeige reden.
-parakeet-de,19+20,lang,False,6.06,0.584,2,0,0,20,1,1,"Was bedeutet Prompt Injection und wie schützt man sich davor? Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
-parakeet-de,07+16,lang,False,7.08,0.679,2,1,1,19,3,3,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr?
-parakeet-de,10+15,lang,False,8.07,0.719,2,1,1,23,5,4,Was ist der Unterschied zwischen einem Pull-Request und einem Merge? Welche Vor- und Nachteile hat Pyth gegenüber Kotlin für eine Desktop-App?
-parakeet-v3,01,einzeln,False,1.13,0.407,1,0,0,2,0,0,jarvis weiter
-parakeet-v3,02,einzeln,False,0.49,0.357,1,1,0,1,0,0,stopp
-parakeet-v3,03,einzeln,False,1.03,0.419,1,0,0,2,0,0,bitte kürzer
-parakeet-v3,04,einzeln,False,0.68,0.406,1,0,0,1,0,0,mute
-parakeet-v3,05,einzeln,False,1.67,0.45,1,0,0,3,0,0,erklär das ausführlicher
-parakeet-v3,06,einzeln,False,1.7,0.462,1,0,0,5,0,0,Was haben wir heute besprochen?
-parakeet-v3,07,einzeln,False,3.18,0.658,1,0,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
-parakeet-v3,08,einzeln,False,3.94,0.691,1,0,0,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege."
-parakeet-v3,09,einzeln,True,3.94,0.67,1,0,0,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?"
-parakeet-v3,10,einzeln,False,3.69,0.632,1,0,0,11,2,2,Was ist der Unterschied zwischen einem Pull Request und einem Merge?
-parakeet-v3,11,einzeln,False,3.94,0.673,1,1,1,11,1,1,"Fassen mir bitte zusammen, was wir gestern zum Backend entschieden haben."
-parakeet-v3,12,einzeln,False,2.7,0.554,1,0,0,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?
-parakeet-v3,13,einzeln,False,2.7,0.567,1,2,2,9,1,0,"Kannst du mir erklären, was ein Dockercontainer ist?"
-parakeet-v3,14,einzeln,True,4.17,0.807,1,0,0,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.
-parakeet-v3,15,einzeln,False,4.14,0.712,1,0,0,12,3,3,Welche Vor und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
-parakeet-v3,16,einzeln,False,3.66,0.657,1,0,0,11,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?
-parakeet-v3,17,einzeln,False,2.7,0.554,1,0,0,8,0,0,Lass uns über die Architektur der Anzeige reden.
-parakeet-v3,18,einzeln,True,4.17,0.78,1,0,0,8,0,0,Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus?
-parakeet-v3,19,einzeln,False,2.98,0.6,1,0,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?
-parakeet-v3,20,einzeln,False,2.82,0.57,1,0,0,10,0,0,"Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
-parakeet-v3,06+07,lang,False,5.13,0.752,1,0,0,13,1,1,"Was haben wir heute besprochen, wie funktioniert eigentlich ein Transformer in einem Sprachmodell?"
-parakeet-v3,08+10,lang,False,7.88,0.689,2,0,0,23,4,4,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. Was ist der Unterschied zwischen einem Pull Request und einem Merge?"
-parakeet-v3,11+12,lang,False,6.89,0.582,2,2,2,20,1,1,"Fassen wir bitte zusammen, was wir gestern zum Backend entschieden haben. Wie viel Guthaben habe ich diesen Monat noch übrig?"
-parakeet-v3,13+15,lang,False,7.08,0.717,2,0,0,21,4,4,"Kannst du mir erklären, was ein Docker-Container ist? Welche Vor und Nachteile hat Python gegenüber Kotlin für eine Desktop App?"
-parakeet-v3,16+17,lang,False,6.6,0.59,2,0,0,19,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr? Lass uns über die Architektur der Anzeige reden.
-parakeet-v3,19+20,lang,False,6.06,0.582,2,0,0,20,1,1,"Was bedeutet Prompt Injection und wie schützt man sich davor? Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
-parakeet-v3,07+16,lang,False,7.08,0.701,2,0,0,19,3,3,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?
-parakeet-v3,10+15,lang,False,8.07,0.699,2,0,0,23,5,5,Was ist der Unterschied zwischen einem Pull Request und einem Merge? Welche Vor und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
-turbo-de,01,einzeln,False,1.13,1.723,1,0,0,2,0,0,jarvis weiter
-turbo-de,02,einzeln,False,0.49,1.989,1,2,1,1,0,0,stopp stopp
-turbo-de,03,einzeln,False,1.03,1.795,1,0,0,2,0,0,bitte kürzer
-turbo-de,04,einzeln,False,0.68,1.717,1,1,1,1,0,0,mute mute
-turbo-de,05,einzeln,False,1.67,1.71,1,1,1,3,0,0,erklärt das ausführlicher
-turbo-de,06,einzeln,False,1.7,1.576,1,0,0,5,0,0,Was haben wir heute besprochen?
-turbo-de,07,einzeln,False,3.18,1.658,1,0,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
-turbo-de,08,einzeln,False,3.94,1.746,1,0,0,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege."
-turbo-de,09,einzeln,True,3.94,1.679,1,0,0,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?"
-turbo-de,10,einzeln,False,3.69,1.616,1,0,0,11,2,2,Was ist der Unterschied zwischen einem Pull Request und einem Merge?
-turbo-de,11,einzeln,False,3.94,1.688,1,1,1,11,1,1,"Passt mir bitte zusammen, was wir gestern zum Backend entschieden haben."
-turbo-de,12,einzeln,False,2.7,1.81,1,0,0,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?
-turbo-de,13,einzeln,False,2.7,1.805,1,0,0,9,1,1,"Kannst du mir erklären, was ein Docker-Container ist?"
-turbo-de,14,einzeln,True,4.17,2.169,1,0,0,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.
-turbo-de,15,einzeln,False,4.14,2.106,1,0,0,12,3,3,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop-App?
-turbo-de,16,einzeln,False,3.66,1.818,1,1,1,11,2,2,Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr?
-turbo-de,17,einzeln,False,2.7,1.8,1,0,0,8,0,0,Lass uns über die Architektur der Anzeige reden.
-turbo-de,18,einzeln,True,4.17,2.02,1,3,3,8,0,0,Wie rechne ich 23 % von 480 aus?
-turbo-de,19,einzeln,False,2.98,1.847,1,0,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?
-turbo-de,20,einzeln,False,2.82,1.832,1,0,0,10,0,0,"Nein, das meinte ich nicht. Ich meinte den zweiten Punkt."
-turbo-de,06+07,lang,False,5.13,2.608,1,0,0,13,1,1,Was haben wir heute besprochen? Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
-turbo-de,08+10,lang,False,7.88,3.614,1,0,0,23,4,4,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. Was ist der Unterschied zwischen einem Pull Request und einem Merge?"
-turbo-de,11+12,lang,False,6.89,3.14,1,6,6,20,1,1,"Fass mir bitte zusammen, was wir gestern zum Backend entschieden haben. Wie viel Guthaben habe ich diesen Monat noch übrig? Wie viel Guthaben habe ich"
-turbo-de,13+15,lang,False,7.08,3.529,1,0,0,21,4,4,"Kannst du mir erklären, was ein Docker-Container ist? Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop-App?"
-turbo-de,16+17,lang,False,6.6,3.064,1,1,1,19,2,2,Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr? Lass uns über die Architektur der Anzeige reden.
-turbo-de,19+20,lang,False,6.06,3.038,1,0,0,20,1,1,"Was bedeutet Prompt Injection und wie schützt man sich davor? Nein, das meinte ich nicht. Ich meinte den zweiten Punkt."
-turbo-de,07+16,lang,False,7.08,3.285,1,1,1,19,3,3,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr?
-turbo-de,10+15,lang,False,8.07,3.503,1,0,0,23,5,5,Was ist der Unterschied zwischen einem Pull-Request und einem Merge? Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop-App?
+base,01,einzeln,False,1.13,0.579,2,0,0,2,0,0,jarvis weiter
+base,02,einzeln,False,0.49,0.429,1,0,0,1,0,0,stopp
+base,03,einzeln,False,1.03,0.684,2,0,0,2,0,0,bitte kürzer
+base,04,einzeln,False,0.68,0.421,1,0,0,1,0,0,mute
+base,05,einzeln,False,1.67,0.489,2,2,2,3,0,0,der klärt das ausführlicher
+base,06,einzeln,False,1.7,0.444,2,0,0,5,0,0,Was haben wir heute besprochen?
+base,07,einzeln,False,3.18,0.58,4,1,1,8,1,1,Wie funktioniert eigentlich ein Transformer in einen Sprachmodell?
+base,08,einzeln,False,3.94,0.595,4,3,3,12,2,1,"Erklemme Schritt für Schritt, wie ich einen Brans in Git anlege."
+base,09,einzeln,True,3.94,0.923,4,2,2,13,0,0,"Wie spät ist es in Tokyo, wenn es bei uns halb neuen ist?"
+base,10,einzeln,False,3.69,0.505,4,2,2,11,2,0,Was ist der Unterschied zwischen einem Pool-Request und einem Merch?
+base,11,einzeln,False,3.94,0.55,4,1,1,11,1,1,"Fass mir bitte zusammen, was wir gestern zum Backend entschieden haben."
+base,12,einzeln,False,2.7,0.505,3,5,5,9,0,0,Wie viel gut haben habe ich diese Monat noch über ich?
+base,13,einzeln,False,2.7,0.597,3,0,0,9,1,1,"Kannst du mir erklären, was ein Docker Container ist?"
+base,14,einzeln,True,4.17,0.796,5,4,4,12,1,1,Ich möchte morgen frühen 7 Uhr an die Deadline ehenat werden.
+base,15,einzeln,False,4.14,0.816,5,0,0,12,3,3,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
+base,16,einzeln,False,3.66,0.73,4,6,6,11,2,1,"Warum sagt man Respiratory Pine, hat im Update kein Bild mehr?"
+base,17,einzeln,False,2.7,0.523,3,1,1,8,0,0,Lasst uns über die Architektur der Anzeige reden.
+base,18,einzeln,True,4.17,0.791,5,5,5,8,0,0,Wir rechnen nicht 23 Prozent von 480 aus.
+base,19,einzeln,False,2.98,0.556,3,0,0,10,1,1,Was bedeutet prompt Injection und wie schützt man sich davor?
+base,20,einzeln,False,2.82,0.552,3,0,0,10,0,0,"Nein, das meinte ich nicht. Ich meinte den zweiten Punkt."
+base,21,einzeln,False,0.65,0.495,1,0,0,1,0,0,zurück
+base,22,einzeln,False,1.19,0.548,2,0,0,2,0,0,anzeige schliessen
+base,23,einzeln,False,1.19,0.586,2,1,1,3,0,0,skräumen mal runter
+base,24,einzeln,False,0.97,0.523,1,0,0,2,0,0,jarvis stopp
+base,25,einzeln,False,1.29,0.517,2,2,2,3,0,0,noch mal von vorne
+base,26,einzeln,False,2.89,0.566,3,2,2,11,1,0,Was ist ein Mötzkonflikt und wie löse ich ihn auf?
+base,27,einzeln,False,3.62,0.585,4,1,1,11,1,1,Wie installiere ich ein Paket mit Pip in einer Bittuellen Umgebung?
+base,28,einzeln,False,2.66,0.562,3,1,1,9,1,0,Warum bricht mein Gradle-Bills mit einem Fehler ab?
+base,29,einzeln,False,3.18,0.74,4,5,5,10,1,0,Erklemmen den Unterschied zwischen Alms Red und Alm Prozess.
+base,30,einzeln,False,3.56,0.558,4,2,2,10,1,0,Welche Einstellungen im Sleiser helfen gegen Fedenz zwischen den Teilen?
+base,31,einzeln,False,3.33,0.671,4,5,5,9,1,1,Wie leh es sich mit dem Arduino eine Temperatur aus?
+base,32,einzeln,False,2.5,0.547,3,1,1,6,1,1,Was macht eigentlich eine reverse proxy?
+base,33,einzeln,False,2.95,0.609,3,1,1,9,1,0,"Kannst du mir kurz erklären, wofür man KÜBANETES braucht?"
+base,34,einzeln,False,2.57,0.596,3,0,0,6,0,0,Wie sagt man trotzdem auf Französisch?
+base,35,einzeln,False,3.71,0.6,4,4,4,8,1,0,"Ich verstehe die Fehlambellung 0, pro unter Exception nicht."
+base,36,einzeln,False,4.62,0.563,5,3,3,8,1,1,Welche Vorteil hat SQLite gegenüber einer einfachen Texte teil?
+base,37,einzeln,False,3.21,0.863,4,2,2,12,0,0,"Märkt hier bitte, dass ich Antworten lieber kurz und mit Beispiel mag."
+base,38,einzeln,False,2.6,0.549,3,0,0,8,0,0,Was hatten wir letzte Woche zur Anzeige besprochen?
+base,39,einzeln,False,2.57,0.546,3,2,2,9,0,0,Zeigt mir das bitte noch einmal auf der Handzeuge.
+base,40,einzeln,False,2.41,0.631,3,4,4,8,2,0,Wie schreibe ich an Junetist mit Peitest.
+base,41,einzeln,False,3.08,1.082,4,1,1,8,2,1,Was ist der Unterschied zwischen Rest und Kraftquell?
+base,42,einzeln,False,3.85,0.598,4,2,2,11,1,1,"Warum ist man Laptops so langsam, wenn die virtuelle Maschine läuft?"
+base,43,einzeln,False,3.59,0.666,4,1,1,12,0,0,Liff mir eine höfliche Absage für das Treffen am Freitag zu formulieren.
+base,44,einzeln,False,2.79,0.583,3,3,3,7,1,0,W funktioniert promm-caching bei Sprachmodellen.
+base,45,einzeln,False,3.34,0.686,4,5,5,10,1,0,"Erklemmen einfach in Worten, was die Gabitsch-Kollektion macht."
+base,46,einzeln,True,3.21,0.743,4,6,6,9,0,0,"Wie für sind 12% Arbeit auf 89,8 Euro."
+base,47,einzeln,True,2.25,0.636,3,2,2,6,0,0,Stell ein timer auf 15 Minuten.
+base,48,einzeln,True,3.27,0.87,4,4,4,10,0,0,Wie viel Tage sehen das noch bis zum 24. Dezember?
+base,49,einzeln,False,9.32,1.219,10,8,8,28,2,1,"Ich habe im meinem Android-Projekt das Problem, dass sie nach dem Drehendes Bild des Bildschirms die eingegebenden Daten verliert. Woran liegt das und wie behäbig es?"
+base,50,einzeln,False,9.13,1.366,10,1,1,23,0,0,"Lass uns heute Abend Schritt für Schritt durchgehen, wie ich die Anzeige für Jarvis aufbauen, angefangen beim Fenster bis zur Ausgabe der Antworten."
+base,06+07,lang,False,5.13,1.055,6,0,0,13,1,1,Was haben wir heute besprochen? Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
+base,08+10,lang,False,7.88,0.693,8,4,4,23,4,2,"Erkleime Schritt für Schritt, wie ich einen Branch in Git anlege. Was ist der Unterschied zwischen einem Pool-Request und einem Merch?"
+base,11+12,lang,False,6.89,0.757,7,15,15,20,1,1,"Fast wir mir bitte zusammen, was wir gestern zum Backend entschieden haben. Wie viel gut haben habe ich diese Monat noch übrig? Wie viel gut haben habe ich diese Monat noch übrig?"
+base,13+15,lang,False,7.08,1.149,8,0,0,21,4,4,"Kannst du mir erklären, was ein Docker-Container ist? Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?"
+base,16+17,lang,False,6.6,0.608,7,4,4,19,2,1,Warum zeigt man Respiratory Pi nach dem Update kein Bild mehr? Lasst uns über die Architektur der Anzeiger reden.
+base,19+20,lang,False,6.06,1.006,7,0,0,20,1,1,"Was bedeutet prompt injection und wie schützt man sich davor? Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
+base,07+16,lang,False,7.08,0.964,8,3,3,19,3,3,Wie funktioniert eigentlich ein Transformer in allen Sprachmodellen? Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr?
+base,10+15,lang,False,8.07,1.142,9,2,2,23,5,3,Was ist der Unterschied zwischen einem Pool-Request und einem Merch? Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
+base,26+27,lang,False,6.76,0.699,7,5,5,22,2,1,Was ist ein Möldsch konflikt und wie löse ich ihn auf? Wie installiere ich ein Paket mit Pip in einer Bithöhe nun Gebunk?
+base,30+35,lang,False,7.52,0.722,8,6,6,18,2,0,"Welche Einstellungen im Sleiser helfen gegen Fedenz zwischen den Teilen? Ich verstehe die Fehlambellung 0, pro Inter-Exception nicht."
+base,40+44,lang,False,5.45,1.048,6,6,6,15,3,0,Wie schreibe ich an Unity Test mit Pay Test. Wie funktioniert eigentlich Prom Caching bei Sprachmodell?
+parakeet-de,01,einzeln,False,1.13,0.905,1,1,0,2,0,0,jarvis weiter
+parakeet-de,02,einzeln,False,0.49,0.776,1,1,0,1,0,0,stopp
+parakeet-de,03,einzeln,False,1.03,0.8,1,0,0,2,0,0,bitte kürzer
+parakeet-de,04,einzeln,False,0.68,1.017,1,0,0,1,0,0,mute
+parakeet-de,05,einzeln,False,1.67,1.032,1,0,0,3,0,0,erklär das ausführlicher
+parakeet-de,06,einzeln,False,1.7,0.804,1,0,0,5,0,0,Was haben wir heute besprochen?
+parakeet-de,07,einzeln,False,3.18,0.844,1,0,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
+parakeet-de,08,einzeln,False,3.94,0.983,1,0,0,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege."
+parakeet-de,09,einzeln,True,3.94,0.817,1,0,0,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?"
+parakeet-de,10,einzeln,False,3.69,0.93,1,0,0,11,2,2,Was ist der Unterschied zwischen einem Pull-Request und einem Merge?
+parakeet-de,11,einzeln,False,3.94,0.893,1,2,2,11,1,1,"Fassen wir bitte zusammen, was wir gestern zum Backend entschieden haben."
+parakeet-de,12,einzeln,False,2.7,0.728,1,0,0,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?
+parakeet-de,13,einzeln,False,2.7,0.836,1,0,0,9,1,1,"Kannst du mir erklären, was ein Docker-Container ist?"
+parakeet-de,14,einzeln,True,4.17,0.86,1,0,0,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.
+parakeet-de,15,einzeln,False,4.14,1.016,1,1,1,12,3,2,Welche Vor- und Nachteile hat Pyth gegenüber Kotlin für eine Desktop-App?
+parakeet-de,16,einzeln,False,3.66,0.976,1,0,0,11,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?
+parakeet-de,17,einzeln,False,2.7,0.792,1,0,0,8,0,0,Lass uns über die Architektur der Anzeige reden.
+parakeet-de,18,einzeln,True,4.17,1.031,1,2,2,8,0,0,Wie rechne ich 23 % von vierhundertachtzig aus?
+parakeet-de,19,einzeln,False,2.98,0.867,1,0,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?
+parakeet-de,20,einzeln,False,2.82,0.74,1,0,0,10,0,0,"Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
+parakeet-de,21,einzeln,False,0.65,0.497,1,0,0,1,0,0,zurück
+parakeet-de,22,einzeln,False,1.19,0.587,1,0,0,2,0,0,anzeige schliessen
+parakeet-de,23,einzeln,False,1.19,0.508,1,0,0,3,0,0,scroll mal runter
+parakeet-de,24,einzeln,False,0.97,0.536,1,1,0,2,0,0,jarvis stopp
+parakeet-de,25,einzeln,False,1.29,0.57,1,2,2,3,0,0,noch mal von vorne
+parakeet-de,26,einzeln,False,2.89,0.834,1,2,2,11,1,0,Was ist ein Merch-Konflikt und wie löse ich ihn auf?
+parakeet-de,27,einzeln,False,3.62,0.8,1,0,0,11,1,1,Wie installiere ich ein Paket mit Pip in einer virtuellen Umgebung?
+parakeet-de,28,einzeln,False,2.66,0.766,1,1,1,9,1,0,Warum bricht mein Graddle-Build mit einem Fehler ab?
+parakeet-de,29,einzeln,False,3.18,0.824,1,2,2,10,1,1,Erklären wir den Unterschied zwischen einem Thread und einem Prozess?
+parakeet-de,30,einzeln,False,3.56,0.849,1,0,0,10,1,1,Welche Einstellungen im Slicer helfen gegen Fäden zwischen den Teilen?
+parakeet-de,31,einzeln,False,3.33,0.81,1,0,0,9,1,1,Wie lese ich mit dem Arduino einen Temperatursensor aus?
+parakeet-de,32,einzeln,False,2.5,0.771,1,1,1,6,1,1,Was macht eigentlich eine Reverse-Proxy?
+parakeet-de,33,einzeln,False,2.95,0.745,1,0,0,9,1,1,"Kannst du mir kurz erklären, wofür man Kubernetes braucht?"
+parakeet-de,34,einzeln,False,2.57,0.818,1,0,0,6,0,0,Wie sagt man trotzdem auf Französisch?
+parakeet-de,35,einzeln,False,3.71,0.919,1,0,0,8,1,1,Ich verstehe die Fehlermeldung null pointer exception nicht.
+parakeet-de,36,einzeln,False,4.62,0.936,1,0,0,8,1,1,Welche Vorteile hat SQLite gegenüber einer einfachen Textdatei?
+parakeet-de,37,einzeln,False,3.21,0.783,1,0,0,12,0,0,"Merk dir bitte, dass ich Antworten lieber kurz und mit Beispiel mag."
+parakeet-de,38,einzeln,False,2.6,0.774,1,0,0,8,0,0,Was hatten wir letzte Woche zur Anzeige besprochen?
+parakeet-de,39,einzeln,False,2.57,0.74,1,1,1,9,0,0,Zeigt mir das bitte noch einmal auf der Anzeige.
+parakeet-de,40,einzeln,False,2.41,0.759,1,4,4,8,2,0,Wie schreibe ich einen Unitest mit Py-Test?
+parakeet-de,41,einzeln,False,3.08,0.741,1,0,0,8,2,2,Was ist der Unterschied zwischen REST und GraphQL?
+parakeet-de,42,einzeln,False,3.85,0.833,1,0,0,11,1,1,"Warum ist mein Laptop so langsam, wenn die virtuelle Maschine läuft?"
+parakeet-de,43,einzeln,False,3.59,0.897,1,0,0,12,0,0,"Hilf mir, eine höfliche Absage für das Treffen am Freitag zu formulieren."
+parakeet-de,44,einzeln,False,2.79,0.813,1,2,2,7,1,0,Wie funktioniert eigentlich Promptcaching bei Sprachmodellen?
+parakeet-de,45,einzeln,False,3.34,0.908,1,0,0,10,1,1,"Erklär mir in einfachen Worten, was die Garbage Collection macht."
+parakeet-de,46,einzeln,True,3.21,0.8,1,5,5,9,0,0,Wiefür sind 12 % Rabatt auf 89 Euro?
+parakeet-de,47,einzeln,True,2.25,0.643,1,1,1,6,0,0,Stell einen Timer auf 15 Minuten.
+parakeet-de,48,einzeln,True,3.27,0.755,1,1,1,10,0,0,Wie viele Tage sind es noch bis zum 24. Dezember?
+parakeet-de,49,einzeln,False,9.32,1.814,1,0,0,28,2,2,"Ich habe in meinem Android-Projekt das Problem, dass die App nach dem Drehen des Bildschirms die eingegebenen Daten verliert. Woran liegt das und wie behebe ich es?"
+parakeet-de,50,einzeln,False,9.13,0.555,3,0,0,23,0,0,"Lass uns heute Abend Schritt für Schritt durchgehen. Wie ich die Anzeige für Jarvis aufbaue, angefangen beim Fenster bis zur Ausgabe der Antworten."
+parakeet-de,06+07,lang,False,5.13,1.175,1,0,0,13,1,1,"Was haben wir heute besprochen, wie funktioniert eigentlich ein Transformer in einem Sprachmodell?"
+parakeet-de,08+10,lang,False,7.88,0.879,2,0,0,23,4,4,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. Was ist der Unterschied zwischen einem Pull-Request und einem Merge?"
+parakeet-de,11+12,lang,False,6.89,0.812,2,1,1,20,1,1,"Fassen mir bitte zusammen, was wir gestern zum Backend entschieden haben. Wie viel Guthaben habe ich diesen Monat noch übrig?"
+parakeet-de,13+15,lang,False,7.08,1.064,2,1,1,21,4,3,"Kannst du mir erklären, was ein Docker-Container ist? Welche Vor- und Nachteile hat Pyth gegenüber Kotlin für eine Desktop-App?"
+parakeet-de,16+17,lang,False,6.6,0.718,2,0,0,19,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr? Lass uns über die Architektur der Anzeige reden.
+parakeet-de,19+20,lang,False,6.06,0.846,2,0,0,20,1,1,"Was bedeutet Prompt Injection und wie schützt man sich davor? Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
+parakeet-de,07+16,lang,False,7.08,0.962,2,1,1,19,3,3,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr?
+parakeet-de,10+15,lang,False,8.07,1.047,2,1,1,23,5,4,Was ist der Unterschied zwischen einem Pull-Request und einem Merge? Welche Vor- und Nachteile hat Pyth gegenüber Kotlin für eine Desktop-App?
+parakeet-de,26+27,lang,False,6.76,1.04,2,2,2,22,2,1,Was ist ein Merch-Konflikt und wie löse ich ihn auf? Wie installiere ich ein Paket mit Pip in einer virtuellen Umgebung?
+parakeet-de,30+35,lang,False,7.52,0.909,2,0,0,18,2,2,Welche Einstellungen im Slicer helfen gegen Fäden zwischen den Teilen? Ich verstehe die Fehlermeldung null Pointer Exception nicht.
+parakeet-de,40+44,lang,False,5.45,0.735,2,4,4,15,3,1,Wie schreibe ich einen Unitest mit Py-Test? Wie funktioniert eigentlich Prompt-Caching bei Sprachmodellen?
+parakeet-v3,01,einzeln,False,1.13,0.531,1,0,0,2,0,0,jarvis weiter
+parakeet-v3,02,einzeln,False,0.49,0.444,1,1,0,1,0,0,stopp
+parakeet-v3,03,einzeln,False,1.03,0.532,1,0,0,2,0,0,bitte kürzer
+parakeet-v3,04,einzeln,False,0.68,0.507,1,0,0,1,0,0,mute
+parakeet-v3,05,einzeln,False,1.67,0.606,1,0,0,3,0,0,erklär das ausführlicher
+parakeet-v3,06,einzeln,False,1.7,0.556,1,0,0,5,0,0,Was haben wir heute besprochen?
+parakeet-v3,07,einzeln,False,3.18,0.875,1,0,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
+parakeet-v3,08,einzeln,False,3.94,0.876,1,0,0,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege."
+parakeet-v3,09,einzeln,True,3.94,0.948,1,0,0,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?"
+parakeet-v3,10,einzeln,False,3.69,0.789,1,0,0,11,2,2,Was ist der Unterschied zwischen einem Pull Request und einem Merge?
+parakeet-v3,11,einzeln,False,3.94,0.955,1,1,1,11,1,1,"Fassen mir bitte zusammen, was wir gestern zum Backend entschieden haben."
+parakeet-v3,12,einzeln,False,2.7,0.69,1,0,0,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?
+parakeet-v3,13,einzeln,False,2.7,0.784,1,2,2,9,1,0,"Kannst du mir erklären, was ein Dockercontainer ist?"
+parakeet-v3,14,einzeln,True,4.17,0.972,1,0,0,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.
+parakeet-v3,15,einzeln,False,4.14,0.956,1,0,0,12,3,3,Welche Vor und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
+parakeet-v3,16,einzeln,False,3.66,0.936,1,0,0,11,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?
+parakeet-v3,17,einzeln,False,2.7,0.79,1,0,0,8,0,0,Lass uns über die Architektur der Anzeige reden.
+parakeet-v3,18,einzeln,True,4.17,0.918,1,0,0,8,0,0,Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus?
+parakeet-v3,19,einzeln,False,2.98,0.907,1,0,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?
+parakeet-v3,20,einzeln,False,2.82,0.767,1,0,0,10,0,0,"Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
+parakeet-v3,21,einzeln,False,0.65,0.454,1,0,0,1,0,0,zurück
+parakeet-v3,22,einzeln,False,1.19,0.484,1,0,0,2,0,0,anzeige schliessen
+parakeet-v3,23,einzeln,False,1.19,0.606,1,0,0,3,0,0,scroll mal runter
+parakeet-v3,24,einzeln,False,0.97,0.606,1,1,0,2,0,0,jarvis stopp
+parakeet-v3,25,einzeln,False,1.29,0.568,1,0,0,3,0,0,nochmal von vorne
+parakeet-v3,26,einzeln,False,2.89,0.789,1,2,2,11,1,0,Was ist ein Merchekonflikt und wie löse ich ihn auf?
+parakeet-v3,27,einzeln,False,3.62,0.886,1,0,0,11,1,1,Wie installiere ich ein Paket mit Pip in einer virtuellen Umgebung?
+parakeet-v3,28,einzeln,False,2.66,0.757,1,1,1,9,1,0,Warum bricht mein Gradle Bild mit einem Fehler ab?
+parakeet-v3,29,einzeln,False,3.18,0.74,1,0,0,10,1,1,Erklär mir den Unterschied zwischen einem Thread und einem Prozess.
+parakeet-v3,30,einzeln,False,3.56,0.999,1,0,0,10,1,1,Welche Einstellungen im Slicer helfen gegen Fäden zwischen den Teilen?
+parakeet-v3,31,einzeln,False,3.33,0.939,1,0,0,9,1,1,Wie lese ich mit dem Arduino einen Temperatursensor aus?
+parakeet-v3,32,einzeln,False,2.5,0.755,1,1,1,6,1,1,Was macht eigentlich eine Reverse Proxy?
+parakeet-v3,33,einzeln,False,2.95,0.825,1,0,0,9,1,1,Kannst du mir kurz erklären wofür man Kubernetes braucht?
+parakeet-v3,34,einzeln,False,2.57,0.684,1,0,0,6,0,0,Wie sagt man trotzdem auf Französisch?
+parakeet-v3,35,einzeln,False,3.71,0.922,1,0,0,8,1,1,Ich verstehe die Fehlermeldung null pointer exception nicht.
+parakeet-v3,36,einzeln,False,4.62,1.05,1,2,2,8,1,0,Welche Vorteile hat Esq Lite gegenüber einer einfachen Textdatei?
+parakeet-v3,37,einzeln,False,3.21,0.783,1,0,0,12,0,0,"Merk dir bitte, dass ich Antworten lieber kurz und mit Beispiel mag."
+parakeet-v3,38,einzeln,False,2.6,0.788,1,0,0,8,0,0,Was hatten wir letzte Woche zur Anzeige besprochen?
+parakeet-v3,39,einzeln,False,2.57,0.736,1,0,0,9,0,0,Zeig mir das bitte noch einmal auf der Anzeige!
+parakeet-v3,40,einzeln,False,2.41,0.755,1,4,4,8,2,0,Wie schreibe ich einen Unitest mit Py-Test?
+parakeet-v3,41,einzeln,False,3.08,0.752,1,0,0,8,2,2,Was ist der Unterschied zwischen Rest und GraphQL?
+parakeet-v3,42,einzeln,False,3.85,0.833,1,0,0,11,1,1,"Warum ist mein Laptop so langsam, wenn die virtuelle Maschine läuft?"
+parakeet-v3,43,einzeln,False,3.59,0.931,1,0,0,12,0,0,"Hilf mir, eine höfliche Absage für das Treffen am Freitag zu formulieren."
+parakeet-v3,44,einzeln,False,2.79,0.755,1,2,2,7,1,0,Wie funktioniert eigentlich Promptcaching bei Sprachmodellen?
+parakeet-v3,45,einzeln,False,3.34,0.81,1,0,0,10,1,1,"Erklär mir in einfachen Worten, was die Garbage Collection macht."
+parakeet-v3,46,einzeln,True,3.21,0.832,1,2,2,9,0,0,Wiefür sind zwölf Prozent Rabatt auf neunundachtzig Euro?
+parakeet-v3,47,einzeln,True,2.25,0.684,1,0,0,6,0,0,Stell einen Timer auf fünfzehn Minuten.
+parakeet-v3,48,einzeln,True,3.27,0.749,1,1,1,10,0,0,Wie viele Tage sind es noch bis zum vierundzwanzigten Dezember?
+parakeet-v3,49,einzeln,False,9.32,1.538,1,0,0,28,2,2,"Ich habe in meinem Android-Projekt das Problem, dass die App nach dem Drehen des Bildschirms die eingegebenen Daten verliert. Woran liegt das und wie behebe ich es?"
+parakeet-v3,50,einzeln,False,9.13,0.545,3,0,0,23,0,0,"Lass uns heute Abend Schritt für Schritt durchgehen. Wie ich die Anzeige für Jarvis aufbaue, angefangen beim Fenster bis zur Ausgabe der Antworten"
+parakeet-v3,06+07,lang,False,5.13,1.057,1,0,0,13,1,1,"Was haben wir heute besprochen, wie funktioniert eigentlich ein Transformer in einem Sprachmodell?"
+parakeet-v3,08+10,lang,False,7.88,0.965,2,0,0,23,4,4,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. Was ist der Unterschied zwischen einem Pull Request und einem Merge?"
+parakeet-v3,11+12,lang,False,6.89,0.831,2,2,2,20,1,1,"Fassen wir bitte zusammen, was wir gestern zum Backend entschieden haben. Wie viel Guthaben habe ich diesen Monat noch übrig?"
+parakeet-v3,13+15,lang,False,7.08,1.025,2,0,0,21,4,4,"Kannst du mir erklären, was ein Docker-Container ist? Welche Vor und Nachteile hat Python gegenüber Kotlin für eine Desktop App?"
+parakeet-v3,16+17,lang,False,6.6,0.859,2,0,0,19,2,2,Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr? Lass uns über die Architektur der Anzeige reden.
+parakeet-v3,19+20,lang,False,6.06,0.832,2,0,0,20,1,1,"Was bedeutet Prompt Injection und wie schützt man sich davor? Nein, das meinte ich nicht, ich meinte den zweiten Punkt."
+parakeet-v3,07+16,lang,False,7.08,0.829,2,0,0,19,3,3,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr?
+parakeet-v3,10+15,lang,False,8.07,1.101,2,0,0,23,5,5,Was ist der Unterschied zwischen einem Pull Request und einem Merge? Welche Vor und Nachteile hat Python gegenüber Kotlin für eine Desktop App?
+parakeet-v3,26+27,lang,False,6.76,0.985,2,2,2,22,2,1,Was ist ein Merchekonflikt und wie löse ich ihn auf? Wie installiere ich ein Paket mit Pip in einer virtuellen Umgebung?
+parakeet-v3,30+35,lang,False,7.52,0.913,2,0,0,18,2,2,Welche Einstellungen im Slicer helfen gegen Fäden zwischen den Teilen? Ich verstehe die Fehlermeldung null Pointer Exception nicht.
+parakeet-v3,40+44,lang,False,5.45,0.792,2,6,6,15,3,0,Wie schreibe ich einen Unitest mit Py-Test? Wie funktioniert eigentlich Promptcaching bei Sprachmodellen?
+turbo-de,01,einzeln,False,1.13,2.939,1,0,0,2,0,0,jarvis weiter
+turbo-de,02,einzeln,False,0.49,2.374,1,2,1,1,0,0,stopp stopp
+turbo-de,03,einzeln,False,1.03,2.803,1,0,0,2,0,0,bitte kürzer
+turbo-de,04,einzeln,False,0.68,2.596,1,1,1,1,0,0,mute mute
+turbo-de,05,einzeln,False,1.67,2.703,1,1,1,3,0,0,erklärt das ausführlicher
+turbo-de,06,einzeln,False,1.7,2.736,1,0,0,5,0,0,Was haben wir heute besprochen?
+turbo-de,07,einzeln,False,3.18,2.997,1,0,0,8,1,1,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
+turbo-de,08,einzeln,False,3.94,2.764,1,0,0,12,2,2,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege."
+turbo-de,09,einzeln,True,3.94,2.861,1,0,0,13,0,0,"Wie spät ist es in Tokio, wenn es bei uns halb neun ist?"
+turbo-de,10,einzeln,False,3.69,2.611,1,0,0,11,2,2,Was ist der Unterschied zwischen einem Pull Request und einem Merge?
+turbo-de,11,einzeln,False,3.94,2.667,1,1,1,11,1,1,"Passt mir bitte zusammen, was wir gestern zum Backend entschieden haben."
+turbo-de,12,einzeln,False,2.7,2.661,1,0,0,9,0,0,Wie viel Guthaben habe ich diesen Monat noch übrig?
+turbo-de,13,einzeln,False,2.7,2.506,1,0,0,9,1,1,"Kannst du mir erklären, was ein Docker-Container ist?"
+turbo-de,14,einzeln,True,4.17,3.137,1,0,0,12,1,1,Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden.
+turbo-de,15,einzeln,False,4.14,2.955,1,0,0,12,3,3,Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop-App?
+turbo-de,16,einzeln,False,3.66,2.596,1,1,1,11,2,2,Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr?
+turbo-de,17,einzeln,False,2.7,2.589,1,0,0,8,0,0,Lass uns über die Architektur der Anzeige reden.
+turbo-de,18,einzeln,True,4.17,3.263,1,3,3,8,0,0,Wie rechne ich 23 % von 480 aus?
+turbo-de,19,einzeln,False,2.98,2.534,1,0,0,10,1,1,Was bedeutet Prompt Injection und wie schützt man sich davor?
+turbo-de,20,einzeln,False,2.82,2.728,1,0,0,10,0,0,"Nein, das meinte ich nicht. Ich meinte den zweiten Punkt."
+turbo-de,21,einzeln,False,0.65,2.606,1,1,1,1,0,0,zurück zurück
+turbo-de,22,einzeln,False,1.19,2.786,1,0,0,2,0,0,anzeige schliessen
+turbo-de,23,einzeln,False,1.19,2.551,1,0,0,3,0,0,scroll mal runter
+turbo-de,24,einzeln,False,0.97,2.592,1,1,0,2,0,0,jarvis stopp
+turbo-de,25,einzeln,False,1.29,2.539,1,0,0,3,0,0,nochmal von vorne
+turbo-de,26,einzeln,False,2.89,2.643,1,2,2,11,1,0,Was ist ein Merch-Konflikt und wie löse ich ihn auf?
+turbo-de,27,einzeln,False,3.62,2.498,1,0,0,11,1,1,Wie installiere ich ein Paket mit Pip in einer virtuellen Umgebung?
+turbo-de,28,einzeln,False,2.66,2.817,1,3,3,9,1,0,Darum bricht mein Grettlebills mit einem Fehler ab.
+turbo-de,29,einzeln,False,3.18,2.533,1,0,0,10,1,1,Erklär mir den Unterschied zwischen einem Thread und einem Prozess.
+turbo-de,30,einzeln,False,3.56,3.244,1,0,0,10,1,1,Welche Einstellungen im Slicer helfen gegen Fäden zwischen den Teilen?
+turbo-de,31,einzeln,False,3.33,3.113,1,0,0,9,1,1,Wie lese ich mit dem Arduino einen Temperatursensor aus?
+turbo-de,32,einzeln,False,2.5,2.842,1,1,1,6,1,1,Was macht eigentlich eine Reverse Proxy?
+turbo-de,33,einzeln,False,2.95,2.808,1,1,1,9,1,0,"Kannst du mir kurz erklären, wofür man Kybernetis braucht?"
+turbo-de,34,einzeln,False,2.57,2.722,1,0,0,6,0,0,Wie sagt man trotzdem auf Französisch?
+turbo-de,35,einzeln,False,3.71,2.865,1,1,1,8,1,1,Ich verstehe die Fehlanmeldung Null-Pointer-Exception nicht
+turbo-de,36,einzeln,False,4.62,3.126,1,0,0,8,1,1,Welche Vorteile hat SQLite gegenüber einer einfachen Textdatei?
+turbo-de,37,einzeln,False,3.21,2.412,1,0,0,12,0,0,"Merk dir bitte, dass ich Antworten lieber kurz und mit Beispiel mag."
+turbo-de,38,einzeln,False,2.6,2.46,1,0,0,8,0,0,Was hatten wir letzte Woche zur Anzeige besprochen?
+turbo-de,39,einzeln,False,2.57,2.671,1,2,2,9,0,0,Zeigt mir das bitte noch einmal auf der Anzeuge.
+turbo-de,40,einzeln,False,2.41,2.462,1,4,4,8,2,1,Wie schraube ich ein Unitist mit PyTest?
+turbo-de,41,einzeln,False,3.08,2.747,1,2,2,8,2,1,Was ist der Unterschied zwischen Rest und Graph QL?
+turbo-de,42,einzeln,False,3.85,2.594,1,0,0,11,1,1,"Warum ist mein Laptop so langsam, wenn die virtuelle Maschine läuft?"
+turbo-de,43,einzeln,False,3.59,3.104,1,0,0,12,0,0,"Hilf mir, eine höfliche Absage für das Treffen am Freitag zu formulieren."
+turbo-de,44,einzeln,False,2.79,2.491,1,3,3,7,1,0,Wie funktioniert eigentlich Promcaching bei Sprachmodell?
+turbo-de,45,einzeln,False,3.34,2.695,1,0,0,10,1,1,"Erklär mir in einfachen Worten, was die Garbage Collection macht."
+turbo-de,46,einzeln,True,3.21,2.544,1,5,5,9,0,0,Wif es sind 12% Rabatt auf 89 Euro
+turbo-de,47,einzeln,True,2.25,2.728,1,2,2,6,0,0,Stell ein Timer auf 15 Minuten.
+turbo-de,48,einzeln,True,3.27,2.757,1,1,1,10,0,0,Wie viele Tage sind es noch bis zum 24. Dezember?
+turbo-de,49,einzeln,False,9.32,6.016,1,3,3,28,2,2,"Ich habe in meinem Android-Projekt das Problem, dass die App nach dem Drehen des Bildschirms die eingegebenen Daten verliert. Woran liegt das und wie behäbig ist?"
+turbo-de,50,einzeln,False,9.13,5.88,1,0,0,23,0,0,"Lass uns heute Abend Schritt für Schritt durchgehen. Wie ich die Anzeige für Jarvis aufbaue, angefangen beim Fenster bis zur Ausgabe der Antworten."
+turbo-de,06+07,lang,False,5.13,3.662,1,0,0,13,1,1,Was haben wir heute besprochen? Wie funktioniert eigentlich ein Transformer in einem Sprachmodell?
+turbo-de,08+10,lang,False,7.88,4.978,1,0,0,23,4,4,"Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. Was ist der Unterschied zwischen einem Pull Request und einem Merge?"
+turbo-de,11+12,lang,False,6.89,4.546,1,6,6,20,1,1,"Fass mir bitte zusammen, was wir gestern zum Backend entschieden haben. Wie viel Guthaben habe ich diesen Monat noch übrig? Wie viel Guthaben habe ich"
+turbo-de,13+15,lang,False,7.08,5.311,1,0,0,21,4,4,"Kannst du mir erklären, was ein Docker-Container ist? Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop-App?"
+turbo-de,16+17,lang,False,6.6,4.177,1,1,1,19,2,2,Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr? Lass uns über die Architektur der Anzeige reden.
+turbo-de,19+20,lang,False,6.06,4.141,1,0,0,20,1,1,"Was bedeutet Prompt Injection und wie schützt man sich davor? Nein, das meinte ich nicht. Ich meinte den zweiten Punkt."
+turbo-de,07+16,lang,False,7.08,4.802,1,1,1,19,3,3,Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? Warum zeigt man Raspberry Pi nach dem Update kein Bild mehr?
+turbo-de,10+15,lang,False,8.07,5.359,1,0,0,23,5,5,Was ist der Unterschied zwischen einem Pull-Request und einem Merge? Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop-App?
+turbo-de,26+27,lang,False,6.76,4.26,1,1,1,22,2,1,Was ist ein Merge-Konflikt und wie löse ich ihn auf? Wie installiere ich ein Paket mit Pip in einer virtuellen Umgebung?
+turbo-de,30+35,lang,False,7.52,4.622,1,0,0,18,2,2,Welche Einstellungen im Slicer helfen gegen Fäden zwischen den Teilen? Ich verstehe die Fehlermeldung Null-Pointer-Exception nicht
+turbo-de,40+44,lang,False,5.45,3.869,1,4,4,15,3,1,Wie schreibe ich einen Unitist mit PyTest? Wie funktioniert eigentlich Promcaching bei Sprachmodellen?

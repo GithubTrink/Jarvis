@@ -89,6 +89,25 @@ Bei whisper-base sind es dagegen Fehler wie „Brans“ (Branch), „Pool-Reques
 3. **Stufe 2 mit Parakeet messen**, bevor die Entscheidung fällt (Gesamtzeit; P90 gegen 2,5 s).
 4. **Neue Abhängigkeiten im Produkt:** `onnx-asr` und `onnxruntime`. Dazu kommen das Modell (0,9 GB) und ein Quantisierungsschritt bei der Einrichtung (braucht `onnx`) oder fertig quantisierte Dateien.
 
+## Ergebnis auf 50 Aufnahmen (SPIKE-043, 2026-12-17)
+Ein gemeinsamer Lauf, 50 Aufnahmen und 10 lange Äußerungen. 369 Wörter ohne Zahlensätze, 1 Wort ≈ 0,27 Prozentpunkte. Die Rechnerlast lag bei 13,6, deshalb liegen die Wartezeiten höher als im ersten Lauf. Tabelle und Einzelfälle: `SPIKE-044-alternativen.md`.
+
+| Erkenner | Wortfehler | davon nur Schreibweise¹ | Fachbegriffe | Befehle (20 Wörter) | lange Äußerungen | Warten Median / P90 |
+|---|---|---|---|---|---|---|
+| whisper-base (bisher) | 21,1 % | 2 | 17/33 | 25 % | 21,1 % | 0,59 / 0,86 s |
+| Parakeet deutsch (1a) | 4,9 % | 4 | 27/33 | 10 % | 4,7 % | 0,81 / 0,98 s |
+| **Parakeet v3 (1b)** | **4,1 %** | 4 | 26/33 | **0 %** | 4,7 % | 0,78 / 0,95 s |
+| Whisper-turbo deutsch | 7,6 % | 2 | 27/33 | 20 % | 6,1 % | 2,71 / 3,13 s |
+
+¹ Wörter, die nur anders zusammen- oder getrennt geschrieben sind („Promptcaching“ statt „Prompt Caching“, „Dockercontainer“). Ohne sie: v3 3,0 %, deutsch 3,8 %.
+
+- Mit den 30 neuen Sätzen steigen alle Fehlerquoten. Die neuen Sätze enthalten deutlich mehr Fachbegriffe. Der Abstand zu whisper-base bleibt gleich groß (Faktor 4–5).
+- **v3 ist hier knapp besser als die deutsche Fassung.** Den Unterschied machen die Befehle: Die deutsche Fassung erkennt „Noch mal von vorne“ falsch, v3 erkennt alle Befehle richtig. Die übrigen Fehler sind bei beiden fast dieselben: „Merge-Konflikt“, „Gradle-Build“, „Unit Test mit pytest“.
+- Der Unterschied von 3 Wörtern ist klein. Für v3 sprechen außerdem die Herkunft direkt von NVIDIA und dass v3 auch englische Sätze erkennt (siehe oben).
+- Die verbleibenden echten Fehler betreffen englische Fachbegriffe in deutschen Sätzen (SQLite, Build, Merge). Wenn das stört, wäre der nächste Hebel eine Liste mit Fachbegriffen zur Nachkorrektur. Ein eigenes Ticket ist dafür erst sinnvoll, wenn es im Betrieb auffällt.
+
+**Empfehlung:** Parakeet v3 (1b) und Grenze SWR-VOICE-002 ≤ 8 %. Gemessen sind 4,1 %. Die doppelte Reserve deckt andere Tagesform, Raum und Last ab und liegt trotzdem weit unter den bisherigen 15 %.
+
 ## Grenzen der Aussage
 - Ein Sprecher, ein Raum, 20 Sätze (125 Wörter, 1 Wort ≈ 0,8 Prozentpunkte). Die langen Äußerungen sind zusammengesetzt, nicht frei gesprochen.
 - Zeiten unter starker Last (VM). Zu vergleichen sind nur die Werte innerhalb eines Laufs.

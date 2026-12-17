@@ -10,7 +10,7 @@ release: null
 timebox_days: 2
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R3
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-16T21:17:38Z, by: PO, event: created, to: ready, note: "Option C" }
   - { ts: 2026-12-16T21:17:38Z, by: R4, event: status, from: ready, to: implementation }
+  - { ts: 2026-12-17T15:00:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -87,10 +88,11 @@ history:
 - **Abgrenzung:** Keine Modellaufrufe, keine Kosten.
 
 ## Akzeptanzkriterien
-- [ ] 30 weitere Aufnahmen des PO liegen vor (s21–s50, nur lokal)
-- [ ] Wortfehler ohne Zahlensätze und Fachbegriffe je Erkenner (Parakeet v3, Parakeet deutsch; whisper-base als Bezug) auf allen 50 Aufnahmen gemessen (`docs/spikes/SPIKE-044-alternativen.md`)
-- [ ] Empfehlung für die Parakeet-Fassung und die Grenze von SWR-VOICE-002 (Vorschlag ≤ 8 %) liegt dem PO vor
+- [x] 30 weitere Aufnahmen des PO liegen vor (s21–s50, nur lokal)
+- [x] Wortfehler ohne Zahlensätze und Fachbegriffe je Erkenner (Parakeet v3, Parakeet deutsch; whisper-base als Bezug) auf allen 50 Aufnahmen gemessen (`docs/spikes/SPIKE-044-alternativen.md`)
+- [x] Empfehlung für die Parakeet-Fassung und die Grenze von SWR-VOICE-002 (Vorschlag ≤ 8 %) liegt dem PO vor
 
 ## Notizen & Entscheidungen
 - 2026-12-16: Entscheidung PO: Fenster einstellbar, Start 10 s; 30 weitere Sätze. Auswerteskript auf den 20 vorhandenen Aufnahmen geprüft (10 s: 16,8 %, wie SPIKE-041).
 - 2026-12-17: Kriterien 2 und 3 auf Wunsch des PO umgeschrieben (Wechsel auf Parakeet, ARCH-001 Nachtrag 2026-12-17): statt Fenster 10/20/30 s jetzt Vergleich der Parakeet-Fassungen mit `alternativen.py`.
+- 2026-12-17: Auswertung auf 50 Aufnahmen (369 Wörter ohne Zahlensätze): whisper-base 21,1 % · Parakeet deutsch 4,9 % · **Parakeet v3 4,1 %** (Befehle 0 %) · Whisper-turbo-de 7,6 %. Bericht `docs/spikes/SPIKE-044-bericht.md` Abschnitt „Ergebnis auf 50 Aufnahmen“. Empfehlung an den PO: Parakeet v3, Grenze SWR-VOICE-002 ≤ 8 % – Entscheidung beim PO.
