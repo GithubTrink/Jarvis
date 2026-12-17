@@ -57,3 +57,4 @@
 | TASK-053  | CI-Lieferkette: srt ohne ungehashten Build, pip-audit-Pflicht in der CI |
 | TASK-054  | IPC-Server härten: Zeilengröße beim Senden, zweite Instanz, Drosselung |
 | TASK-055  | Modell-Gateway härten: Parser-Grenzen, Schema im Paket, Überlastung im Strom |
+| TASK-056  | Sprachausgabe: Fehlerpfad, Pegel-Ende, Stopp vor Start, Satzpause |

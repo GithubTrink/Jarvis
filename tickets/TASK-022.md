@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R4-INT
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [integration, review]
-  tests: []
+  tests: [tests/test_sprachausgabe.py, tests/test_sprachausgabe_piper.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -79,6 +79,7 @@ history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-17T19:40:00Z, by: R4, event: status, from: ready, to: implementation, note: "parallel in eigener Worktree" }
+  - { ts: 2026-12-17T20:30:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
@@ -89,7 +90,7 @@ history:
 - **Abgrenzung:** Stimme nur per Konfiguration wählbar.
 
 ## Akzeptanzkriterien
-- [ ] SWR-VOICE-005: Sprachausgabe funktioniert bei getrennter Netzverbindung; die Stimme ist de_DE-thorsten (Konfiguration).
+- [x] SWR-VOICE-005: Sprachausgabe funktioniert bei getrennter Netzverbindung; die Stimme ist de_DE-thorsten (Konfiguration).
 
 ## Auswirkungsanalyse
 Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
@@ -98,3 +99,6 @@ Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - 2026-12-16 (SPIKE-041): Anfangsstille der Piper-Ausgabe abschneiden (0,21 s); ersten Satz sofort synthetisieren. Bericht `docs/spikes/SPIKE-041-bericht.md`.
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17: Umsetzung parallel in eigener Git-Worktree (Wunsch PO); Zusammenführen, Kritiker und Abschluss in der Hauptsitzung.
+- 2026-12-17: umgesetzt in Worktree (Commit ad0b2dd): Port `Sprecher` (`jarvis.voice.tts`), Piper-Adapter `tts_piper`, Audioausgabe `audio_aus` (50-ms-Blöcke, Pegel, Abbruch ≤ 0,1 s getestet). Echte Synthese de_DE-thorsten bei gesperrtem Netz grün; 420 Tests, Abdeckung 99 %.
+- Abweichungen (Kritiker F-01): Piper läuft als Bibliothek im Prozess (Thread-Pool nach ARCH-009) statt als Unterprozess – Auflage A-9 (minimale Umgebung) daher nicht anwendbar; Piper 1.9.2 lädt nichts aus dem Netz und startet keinen Kindprozess. Stimmenverzeichnis fest `$XDG_DATA_HOME/jarvis/modelle/piper`. „Erster Satz ≤ 0,3 s“ nicht gemessen. Ein Stopp während der Synthese wirkt erst vor dem nächsten Satz.
+- Kritiker bestanden (`docs/reviews/REVIEW-2026-12-17-task-022.md`); Funde F-02..F-05 → TASK-056.
