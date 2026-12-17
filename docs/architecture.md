@@ -35,7 +35,7 @@ Kennungen: **ARCH-001 … ARCH-009 sind ADRs**, **ARCH-010 … ARCH-039 Komponen
 | ID | Komponente | Paket (Vorschlag) | Domäne | Aufgabe | Budget (Zeit / Speicher) |
 |---|---|---|---|---|---|
 | ARCH-010 | Audioeingang | `jarvis.voice.audio_in` | BE | liest die echo-bereinigte PipeWire-Quelle (16 kHz mono, 32-ms-Blöcke), Silero-VAD, schneidet Äußerungen aus, meldet „Sprachbeginn“/„Sprachende“; im Debugmodus Mitschnitt | VAD je Block < 5 ms; Sprachbeginn-Meldung ≤ 100 ms nach Sprachbeginn; Sprachende-Nachlauf (Hangover) konfigurierbar, Start 400 ms / ≤ 50 MB |
-| ARCH-011 | Spracherkennung | `jarvis.voice.stt` | INT | Port `Erkenner.erkenne(audio) → Text`; Adapter whisper-base int8 mit Steuerwort-Vorgabe (ARCH-001); Adapter Vosk klein mit fester Wortliste nur im Mute | whisper ≤ 1,3 s je Äußerung (gemessen 1,18 s Median) / ≤ 350 MB; Vosk ≤ 0,1 s / ≤ 300 MB |
+| ARCH-011 | Spracherkennung | `jarvis.voice.stt` | INT | Port `Erkenner.erkenne(audio) → Text`; Adapter Parakeet TDT 0.6B v3 int8 mit Vorab-Erkennung an Sprechpausen und Steuerwort-Abgleich (ARCH-001, Nachtrag 2026-12-17); Adapter Vosk klein mit fester Wortliste nur im Mute | Parakeet ≤ 0,8 s nach Sprechende (gemessen 0,47–0,50 s Median) / ≤ 1,5 GB; Vosk ≤ 0,1 s / ≤ 300 MB |
 | ARCH-012 | Sprachausgabe | `jarvis.voice.tts` | INT | Port `Sprecher`; Adapter Piper `de_DE-thorsten-medium`; satzweise Synthese, Wiedergabe mit kleinem Puffer, Lautstärke, Pegelwerte für die Anzeige, sofortiges Abbrechen | erster Satz synthetisiert ≤ 0,3 s (zu messen); Abbruch ≤ 0,1 s; Ausgabepuffer ≤ 100 ms / ≤ 150 MB |
 | ARCH-013 | Dialogsteuerung | `jarvis.core.dialog` | BE | Zustandsautomat (§4), Antwortmodi, Schrittführung, Zwischenmeldung nach 3 s (nur Anzeige, „Ich denke …“, nicht gesprochen), Unterbrechen, Moduswechsel-Ansage, Pausen-Timer für das Aufräumen | Zustandswechsel < 10 ms |
 | ARCH-014 | Befehlserkennung | `jarvis.core.befehle` | BE | erkennt Befehle aus erkanntem Text (Normalisierung, Befehlsliste aus Konfiguration, Varianten), ohne Modell | < 10 ms je Text |
@@ -310,7 +310,9 @@ Prüfung: 8 VOICE + 22 CORE + 7 UI + 7 MEM = 44, jede mindestens einmal zugeordn
 | Piper erster Satz + Ausgabepuffer | 0,12 s | nicht gemessen |
 | **Summe** | **2,00 s** | |
 
-**Bewertung:** Die 2-s-Grenze ist mit whisper-base nur erreichbar, wenn das Modell den ersten Satz in ~0,25 s liefert – das ist unwahrscheinlich. Machbarkeitsrisiko **R-01**, Klärung im Durchstich (ARCH-001 Prüfpunkt 1). Maßnahmen in der Architektur: Streaming mit Sprechtext zuerst (ARCH-003), Ausgabe ab dem ersten Satz, Prompt-Caching des festen Prompt-Anfangs (ARCH-002), kurzer VAD-Nachlauf, Verbindung zum Anbieter warm halten. Reicht das nicht: Erkennung während der Äußerung (ARCH-001 Prüfpunkt 3) oder Anpassung der Anforderung durch den PO (siehe Offene Punkte P-02).
+**Stand 2026-12-17 (SPIKE-045, echt gemessen):** Mit Erkennung während der Äußerung, kurzem Einstiegssatz und Parakeet TDT: Erkennung bereit 0,47–0,50 s, erster Satz 0,70 s, Piper 0,17 s – gesamt 1,41–1,45 s Median, P90 1,58 s, 20/20 unter 2 s. R-01 ist damit erledigt; SWR-VOICE-006 vom PO bestätigt. Die Budgettabelle oben ist der Stand vor dem Durchstich.
+
+**Bewertung (Stand G2, 2026-12-16):** Die 2-s-Grenze ist mit whisper-base nur erreichbar, wenn das Modell den ersten Satz in ~0,25 s liefert – das ist unwahrscheinlich. Machbarkeitsrisiko **R-01**, Klärung im Durchstich (ARCH-001 Prüfpunkt 1). Maßnahmen in der Architektur: Streaming mit Sprechtext zuerst (ARCH-003), Ausgabe ab dem ersten Satz, Prompt-Caching des festen Prompt-Anfangs (ARCH-002), kurzer VAD-Nachlauf, Verbindung zum Anbieter warm halten. Reicht das nicht: Erkennung während der Äußerung (ARCH-001 Prüfpunkt 3) oder Anpassung der Anforderung durch den PO (siehe Offene Punkte P-02).
 
 ### 7.2 Weitere Budgets
 
@@ -321,8 +323,8 @@ Prüfung: 8 VOICE + 22 CORE + 7 UI + 7 MEM = 44, jede mindestens einmal zugeordn
 | Statusleiste ≤ 200 ms (SWR-UI-002, -007) | Kern ≤ 50 ms + Socket < 5 ms + Qt-Ereignisschleife ≤ 150 ms – machbar |
 | Suche < 0,2 s (SWR-MEM-006) | FTS5 über ~365 Zusammenfassungen + 7 Tage Wortlaut (< 50 MB) – deutlich unter 50 ms zu erwarten; Nachweis per Analyse |
 | Neustart ≤ 10 s (SWR-CORE-017) | systemd `RestartSec=1` + Python-Start + whisper/Vosk/Piper laden (~2–3 s, zu messen) + echo-cancel eingeschwungen (Modul bleibt geladen) – machbar |
-| CPU | whisper belegt 4 Kerne ~1,2 s je Äußerung; VAD < 5 % eines Kerns; Vosk nur im Mute (1 Kern); Piper nur beim Sprechen. Gleichzeitig whisper + Piper (Unterbrechen) ist möglich, verlängert beide – zu messen |
-| RAM | Kern ≤ 1,2 GB (whisper 0,35 + Vosk 0,3 + Piper 0,15 + Python/Qt-frei 0,2), Anzeige ≤ 0,3 GB – unkritisch bei 31 GB |
+| CPU | Parakeet belegt 4 Kerne ≈ 0,3–0,6 s je Äußerung (vorher whisper ~1,2 s); VAD < 5 % eines Kerns; Vosk nur im Mute (1 Kern); Piper nur beim Sprechen. Gleichzeitig whisper + Piper (Unterbrechen) ist möglich, verlängert beide – zu messen |
+| RAM | Kern ≤ 2,4 GB (Parakeet ≈ 1,5, nicht genau gemessen + Vosk 0,3 + Piper 0,15 + Python/Qt-frei 0,2), Anzeige ≤ 0,3 GB – unkritisch bei 31 GB |
 | Grafik/Anzeige-Last (R-02) | HUD mit Dauer-Animation (Ring, Puls, Leuchten) rendert über Qt Quick/OpenGL auf der Intel UHD 620 (integriert, keine eigene GPU); laufende Animation bedeutet laufendes Rendern, das CPU und Speicherbandbreite mit whisper teilt; Ausgabe auf DisplayLink-Monitore (DVI-I-*) kostet zusätzlich CPU. **Nicht gemessen** – Machbarkeitsrisiko R-02, Prüfpunkt ARCH-004 #3. Gegenmaßnahmen: Animation nur im passenden Zustand, Bildrate begrenzt (Start 30/s), statische Ebenen zwischengespeichert, „Bewegung reduzieren“ als Rückfall-Standard |
 
 ## 8 Sicherheit (Überblick)
@@ -359,7 +361,7 @@ Vom PO bzw. Tech Lead zu entscheiden. Keine dieser Fragen ist in den Dokumenten 
 | ID | Punkt | Vorschlag des Architekten | Betrifft |
 |---|---|---|---|
 | P-01 | **Laufzeit/Modellzugang**: direkte Messages-API (`anthropic`-SDK) statt Claude Agent SDK – weicht von konzept §4 („erste Umsetzung: Agent SDK“) ab, RB-03 lässt beides zu | Option B (ARCH-002); Agent SDK vor Stufe 2 neu bewerten | ARCH-002, G2-Pflicht „Runtime-ADR entschieden“ |
-| P-02 | **Latenz SWR-VOICE-006** ist voraussichtlich nicht haltbar (R-01). Falls der Durchstich > 2 s zeigt: Grenze lockern, Erkennung während der Äußerung bauen, oder lokale Sofortquittung? | Durchstich als erstes Umsetzungsticket; Entscheidung danach | SWR-VOICE-006 |
+| P-02 | **Latenz SWR-VOICE-006** ist voraussichtlich nicht haltbar (R-01). Falls der Durchstich > 2 s zeigt: Grenze lockern, Erkennung während der Äußerung bauen, oder lokale Sofortquittung? | **Erledigt 2026-12-17:** 1,41–1,45 s Median, P90 1,58 s (SPIKE-045); Grenze vom PO bestätigt | SWR-VOICE-006 |
 | P-03 | **„arbeitet mit Thema“** (SWR-UI-002): In Stufe 1 gibt es kein Werkzeug als Thema. Woher kommt das Thema? | Anfang des erkannten Texts (max. 4 Wörter), nach der Antwort ersetzt durch `thema` aus dem Antwortformat | SWR-UI-002 |
 | P-04 | **Aufräumen und Tageszusammenfassung sind zeitgesteuerte Modellaufrufe ohne Live-Dialog.** DEC-001 begründet „keine Tageslimits“ damit, dass Jarvis Modelle nur im Live-Dialog aufruft – das stimmt für diese Hintergrundaufrufe nicht | Eigene Kostenkategorie `hintergrund`, Obergrenze Aufräumläufe je Tag (Konfiguration, Start 30); DEC-001 vom PO ergänzen lassen | DEC-001, A4, Profil §6 |
 | P-05 | **Restguthaben** ist laut Anbieter-Doku (abgerufen 2026-12-16) nicht als Schnittstelle dokumentiert; Jarvis kennt nur die eigene Monatssumme (bestätigt + geschätzt). Aufrufe außerhalb von Jarvis mit derselben Organisation (Spikes, Tests mit echtem Modell) erscheinen in den Anbieterkosten nur, wenn nicht nach API-Schlüssel gefiltert wird | Restguthaben = Monatsbudget − Anbieterkosten der Organisation (ungefiltert) − noch nicht bestätigte Schätzungen; Korrekturbuchung von Hand bleibt möglich; PO prüft in der Konsole, ob ein Restguthaben-Wert anders abrufbar ist | SWR-CORE-015/016 |

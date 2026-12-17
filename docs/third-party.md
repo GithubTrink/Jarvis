@@ -18,11 +18,13 @@ Lizenzangaben sind nach bestem Wissen aus den Paketangaben bzw. SPIKE-003 übern
 | `httpx` (+ Abhängigkeiten des SDK) | HTTP | über SDK | BSD-3-Clause | ja | | offen |
 | PySide6 (Qt 6: QtCore, QtGui, QtQuick, QtQml, QtQuick.Shapes, QtNetwork) | Anzeige (ARCH-004) | festlegen | LGPL-3.0 (alternativ GPL/kommerziell) | ja | dynamisch gelinkt; bei Weitergabe LGPL-Pflichten | offen |
 | Qt Quick 3D (später, STL) | Stufe 3 | – | GPL-3.0 (bzw. kommerziell) | ja | nicht in Stufe 1 | – |
-| `faster-whisper` | Spracherkennung (ARCH-001) | 1.2.1 | MIT | ja | PyAV-Pfad meiden | SPIKE-003 |
+| `onnx-asr` | Spracherkennung Parakeet (ARCH-001 Nachtrag 2026-12-17) | 0.13.0 | MIT | ja | nur im STT-Adapter | SPIKE-044 |
+| `onnx` | Quantisierung des Modells bei der Einrichtung | 1.23.2 | Apache-2.0 | ja | nicht zur Laufzeit | SPIKE-044 |
+| `faster-whisper` | Rückweg Spracherkennung (nicht eingebaut) | 1.2.1 | MIT | ja | PyAV-Pfad meiden | SPIKE-003 |
 | `ctranslate2` | whisper-Laufzeit | 4.9.3 | MIT | ja | | SPIKE-003 |
 | `vosk` | „Jarvis weiter“ im Mute | 0.3.45 | Apache-2.0 | ja | | SPIKE-003 |
 | `piper-tts` | Sprachausgabe | 1.9.2 | **GPL-3.0** | ja (privat) | Weitergabe nur unter GPL-3.0-Bedingungen (ARCH-001) | SPIKE-003 |
-| `onnxruntime` | Piper, Silero-VAD | 1.32.0 | MIT | ja | | SPIKE-003 |
+| `onnxruntime` | Parakeet, Piper, Silero-VAD | 1.32.0 | MIT | ja | | SPIKE-003 |
 | Silero-VAD (Modell + ggf. Paket) | Sprechpausen (ARCH-009) | festlegen | MIT | ja | ohne PyTorch einsetzen | offen |
 | `numpy` | Audio-Puffer | 2.5.5 | BSD-3-Clause | ja | | SPIKE-003 |
 | `sounddevice` | Audio-E/A (ARCH-009) | festlegen | MIT | ja | nutzt PortAudio (MIT, System) | offen |
@@ -39,7 +41,8 @@ Ausweichzugang (SWR-CORE-016, P-15): Bibliothek und Lizenz werden mit der eigene
 
 | Modell | Lizenz | Quelle | Privat ok | Hinweis |
 |---|---|---|---|---|
-| faster-whisper `base` (Gewichte OpenAI Whisper) | MIT | HF `Systran/faster-whisper-base` | ja | |
+| NVIDIA Parakeet TDT 0.6B v3 (ggf. Nachschulung primeLine) | CC-BY-4.0 | HF `istupakov/parakeet-tdt-0.6b-v3-onnx` bzw. `OpenVoiceOS-Model-Exports/primeline-parakeet-onnx` | ja | Namensnennung; Umwandlung von Dritten, Prüfsumme bei Einrichtung |
+| faster-whisper `base` (Gewichte OpenAI Whisper, Rückweg) | MIT | HF `Systran/faster-whisper-base` | ja | |
 | `vosk-model-small-de-0.15` | Apache-2.0 | alphacephei.com | ja | |
 | Piper-Stimme `de_DE-thorsten-medium` | Datensatz Thorsten CC0; Modellkarte der Stimme prüfen | HF `rhasspy/piper-voices` | ja (vorbehaltlich Modellkarte) | |
 | Silero-VAD | MIT | GitHub `snakers4/silero-vad` | ja | |

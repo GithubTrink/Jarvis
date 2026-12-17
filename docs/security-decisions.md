@@ -92,7 +92,7 @@ Stufe 1 kennt nur `stefan`/Creator. Werkzeug-Spalten je konkretem Werkzeug (E-Ma
 
 | # | Entscheidung | Grund |
 |---|---|---|
-| SD-01 | Modelldateien (whisper, Vosk, Piper, Silero) werden bei der Einrichtung geladen, Prüfsumme festgehalten; zur Laufzeit kein Download (`HF_HUB_OFFLINE=1`) | Lieferkette, kein ungeplanter Netzverkehr |
+| SD-01 | Modelldateien (Parakeet, Vosk, Piper, Silero) werden bei der Einrichtung geladen, Prüfsumme festgehalten; zur Laufzeit kein Download (`HF_HUB_OFFLINE=1`) | Lieferkette, kein ungeplanter Netzverkehr |
 | SD-02 | Anzeige (Qt Quick/QML) zeigt Markdown nur als in Python bereinigtes HTML ohne HTML-Eingaben, Bilder und Links; QML-Netzzugriff gesperrt; QML nur aus dem Paket | Modellantworten sind unvertrauenswürdig |
 | SD-03 | Abhängigkeiten mit festen Versionen (Lockdatei), Abhängigkeitsprüfung im CI (S4) | – |
 | SD-04 | Keine Telemetrie, kein Absturzbericht nach außen | S6 |

@@ -82,7 +82,7 @@ history:
 ## Beschreibung
 - **Ziel:** Der Ring zeigt den Zustand, der Puls folgt der Stimme, ohne Lichtblitze und ohne den Laptop zu belasten.
 - **Technischer Inhalt:** vorgerenderte Grafik, nur Drehung/Deckkraft, höchstens zwei Animationen; Puls aus Pegel 10 Hz, geglättet, ≤ 3 Wechsel/s; Ruhemodus nach 5 min; Einstellung `anzeige.bewegung_reduzieren`.
-- **Messung:** CPU-/GPU-Last auf Intel UHD 620 neben whisper (R-02, ARCH-004 #3); Ergebnis an den PO für Zielwerte.
+- **Messung:** CPU-/GPU-Last auf Intel UHD 620 neben der Spracherkennung (R-02, ARCH-004 #3); Ergebnis an den PO für Zielwerte.
 
 ## Akzeptanzkriterien
 - [ ] SWR-UI-004: Helligkeitsänderung ≤ 3 Wechsel pro Sekunde mit weichem Übergang (Prüfung gegen WCAG 2.3.1); Pulsieren nur während der Ausgabe.

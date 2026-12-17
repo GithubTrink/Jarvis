@@ -2,7 +2,7 @@
 # ── Identifikation ─────────────────────────────────────────────
 id: TASK-021
 type: TASK
-title: "Spracherkennung (whisper-base, Vosk für „Jarvis weiter“)"
+title: "Spracherkennung (Parakeet TDT, Vosk für „Jarvis weiter“)"
 parent: STORY-005
 depends_on: [TASK-015]
 sprint: null
@@ -80,19 +80,23 @@ history:
 ---
 
 ## Beschreibung
-- **Ziel:** Deutsche Erkennung mit Fachbegriffen nach ARCH-001 C′.
+- **Ziel:** Deutsche Erkennung mit Fachbegriffen nach ARCH-001 C′ mit Nachtrag 2026-12-17 (Parakeet TDT).
 - **Technischer Inhalt:**
-  - Port `Erkenner.erkenne(audio) → Text`; Adapter faster-whisper base int8 mit Steuerwort-`initial_prompt`; Adapter Vosk small mit fester Wortliste nur für „Jarvis weiter“.
+  - Port `Erkenner.erkenne(audio) → Text`; Adapter Parakeet TDT 0.6B v3 (ONNX über `onnx-asr`, int8 U8U8, 0,3 s Randstille, Vorab-Erkennung an Sprechpausen, Steuerwort-Abgleich); Adapter Vosk small mit fester Wortliste nur für „Jarvis weiter“.
+  - Einrichtung: Modell laden und mit U8U8 quantisieren (Vorlage `spikes/SPIKE-014/alternativen.py vorbereiten`), SHA-256 festhalten.
+  - Vorlage für Adapter und Schwellen: `Parakeet` in `spikes/SPIKE-014/alternativen.py`.
   - Modelldateien offline (`HF_HUB_OFFLINE=1`) mit SHA-256-Prüfung.
   - Audio laden über ffmpeg (PyAV-Inkompatibilität aus SPIKE-003).
 - **Prüfdaten:** Aufnahmen aus SPIKE-003 (lokal, nicht im Repo) bzw. synthetische Testdateien im Repo.
 
 ## Akzeptanzkriterien
 - [ ] SWR-VOICE-002: Auf dem Referenzsatz SPIKE-003 (20 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 15 % und ≥ 10 von 14 Fachbegriffen erkannt.
-- [ ] Fenstergröße des Encoders über `stt.fenster_s` einstellbar, Standard 10 s; Äußerungen länger als das Fenster vergrößern es (Test mit synthetischem Audio)
+- [ ] Vorab-Erkennung: Stücke bis zu einer Sprechpause (≥ `stt.pause_ms`, Standard 200 ms; Stück ≥ `stt.stueck_s`, Standard 2 s) werden während der Äußerung erkannt, nach Sprechende nur der Rest (Test mit synthetischem Audio)
+- [ ] Steuerwort-Abgleich: kurze Äußerungen (≤ 4 Wörter) mit ähnlichen Wörtern („Javis“, „Stop“) ergeben die Steuerworte der Liste (Unit-Test)
 
 ## Auswirkungsanalyse
 Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
 - 2026-12-16 (SPIKE-041): Erkennung während der Äußerung nach `spikes/SPIKE-014/inkrementell.py`: Fenster (Entscheidung PO zu SPIKE-041), Teildurchläufe je 1 s mit LocalAgreement, Schluss ab Pausenbeginn mit Präfix, Audio mit Stille auffüllen, Textlänge nach Sprechdauer begrenzen, 4 Threads (8 sind langsamer). Bericht `docs/spikes/SPIKE-041-bericht.md`.
+- 2026-12-17: PO-Entscheidung (G2): Parakeet TDT statt whisper-base (ARCH-001 Nachtrag, SPIKE-044/045). Fenster-Kriterium `stt.fenster_s` entfällt, ersetzt durch Vorab-Erkennung und Steuerwort-Abgleich. Neue Abhängigkeiten `onnx-asr`, `onnx` (nur Einrichtung).

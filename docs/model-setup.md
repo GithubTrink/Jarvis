@@ -51,7 +51,8 @@ zeitlimits_s: { verbindung: 3, erstes_token: 10, gesamt: 60 }
 
 | Modell | Zweck | Quelle | Lizenz | Größe | Voraussetzung |
 |---|---|---|---|---|---|
-| faster-whisper `base` (CTranslate2, int8) | Spracherkennung | Hugging Face `Systran/faster-whisper-base` (Gewichte OpenAI Whisper) | MIT | Teil von 605 MB (base+small, SPIKE-003) | CPU mit AVX2, ~300 MB RAM |
+| NVIDIA Parakeet TDT 0.6B v3 (ONNX, bei der Einrichtung nach int8 U8U8 quantisiert) | Spracherkennung (ARCH-001 Nachtrag 2026-12-17) | Hugging Face `istupakov/parakeet-tdt-0.6b-v3-onnx` (fp32); alternativ deutsche Nachschulung primeLine `OpenVoiceOS-Model-Exports/primeline-parakeet-onnx` – Wahl nach SPIKE-043/044 | CC-BY-4.0 (Namensnennung) | 2,5 GB fp32 laden, 0,9 GB int8 | CPU mit AVX2, ≈ 1–1,5 GB RAM |
+| faster-whisper `base` (CTranslate2, int8) | Rückweg, nicht eingebaut | Hugging Face `Systran/faster-whisper-base` (Gewichte OpenAI Whisper) | MIT | Teil von 605 MB (base+small, SPIKE-003) | CPU mit AVX2, ~300 MB RAM |
 | Vosk `vosk-model-small-de-0.15` | „Jarvis weiter“ im Mute | alphacephei.com/vosk/models | Apache-2.0 | 92 MB | 1 Kern, ~260 MB RAM |
 | Piper-Stimme `de_DE-thorsten-medium` | Sprachausgabe | Hugging Face `rhasspy/piper-voices` | Datensatz Thorsten: CC0 (Modellkarte vor Einsatz prüfen) | 61 MB | onnxruntime |
 | Silero VAD (ONNX) | Sprechpausen | GitHub `snakers4/silero-vad` | MIT | ~2 MB (prüfen) | onnxruntime, ohne PyTorch |

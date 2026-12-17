@@ -32,7 +32,7 @@ Alle px-Angaben gelten bei 1920×1080 und werden mit `Bildschirmhöhe / 1080` sk
 | Ä12 | Kosten mit Kennzeichnung **„≈ … · GESCHÄTZT“**, wenn nicht vom Anbieter gemeldet | SWR-CORE-015 |
 | Ä13 | Guthaben 100 %: Segment **„Modell: OpenRouter (Ausweich)“** bzw. **„Modell: gesperrt“** in der Statusleiste plus Banner | SWR-CORE-016 (neu) |
 | Ä14 | Hilfe ist ein **Zusatzfenster** wie der Verlauf (statt Panelinhalt); Zusatzfenster liegen über dem Panelbereich, der Ring bleibt sichtbar | IPC `fenster_oeffnen{art: hilfe}`; Leitidee „Kern immer sichtbar“ |
-| Ä15 | Debugzeile ist zweite Zeile der Statusleiste und nennt den Erkenner (whisper/vosk) | ARCH-004, IPC `debug_text.erkenner` |
+| Ä15 | Debugzeile ist zweite Zeile der Statusleiste und nennt den Erkenner (parakeet/vosk) | ARCH-004, IPC `debug_text.erkenner` |
 | Ä16 | Allgemeine Meldungen (`meldung` info/warnung/fehler) als Banner, z. B. Lautstärke, „Echo-Unterdrückung fehlt“ | IPC `meldung` |
 | Ä17 | Kleines Zustandssymbol (Mini-Ring) links in der Statusleiste statt Punkt | Zustand auch bei Zusatzfenster/Debug eindeutig |
 

@@ -101,3 +101,4 @@ history:
 - Empfehlung: Umstieg auf Parakeet TDT (Änderung ARCH-001, G2 beim PO); 1a/1b nach 50 Aufnahmen; vorher Stufe-2-Messlauf mit Parakeet.
 - Neue Pakete nur in der Spike-venv: onnx-asr 0.13 (MIT), onnx 1.23 (Apache-2.0).
 - 2026-12-17: Messlauf mit Haiku (SPIKE-045) bestätigt: Parakeet +0,16–0,20 s Median, P90 unverändert 1,57–1,58 s, alle < 2 s.
+- 2026-12-17: **PO-Entscheidung (G2): Wechsel auf Parakeet TDT freigegeben; SWR-VOICE-006 endgültig bestätigt.** Eingetragen in ARCH-001 (Nachtrag), requirements/software.yaml, architecture.md, model-setup.md, third-party.md, TASK-021.

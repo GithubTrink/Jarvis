@@ -60,6 +60,7 @@ Nicht getestet: Cloud-Dienst, Gesamtlatenz mit Sprachmodell und Piper, Wartezeit
 ## Alternativen, nicht weiterverfolgt
 - Vosk groß (1,9 GB): Vosk klein trifft die Steuerworte bereits; für freie Sätze ist Vosk bei Fachbegriffen deutlich schwächer als Whisper.
 - whisper-small ohne Vorgabe: langsamer als base und schlechter bei Steuerworten als mit Vorgabe.
+- Whisper large-v3-turbo, deutsch nachtrainiert (SPIKE-044): Güte wie Parakeet (4,0 % Wortfehler, 14/14 Fachbegriffe), aber auch optimiert (5-s-Fenster, Längenbegrenzung, Wiederholungen abschneiden) 1,4–1,8 s nach Sprechende, lange Äußerungen 3,2 s – auf diesem Laptop ohne GPU zu langsam für SWR-VOICE-006.
 
 ## Konsequenzen
 - Zu bauen: Audiokette (PipeWire-Quelle mit echo-cancel → VAD → Puffer für Whisper; Vosk-Strom im Mute), Adapter, Steuerwortliste. Der Vosk-Adapter muss Zwischenergebnisse sammeln, wenn `AcceptWaveform` mitten im Satz abschließt (im Spike verworfen).
@@ -71,3 +72,11 @@ Nicht getestet: Cloud-Dienst, Gesamtlatenz mit Sprachmodell und Piper, Wartezeit
 Tech Lead: Stefan Trinkert · Datum: 2026-12-16 · Entscheidung: **C′**. Cloud-Vergleich für diesen Spike gestrichen; Cloud bleibt dokumentierter Ausweg (Option D). Offene Prüfpunkte 1–3 werden in der Umsetzung geklärt.
 
 **Nachtrag 2026-12-16 (PO, nach SPIKE-040/041):** Erkennung schon während der Äußerung (Teildurchläufe, Schlussdurchlauf ab Pausenbeginn). Fenstergröße des Encoders einstellbar (`stt.fenster_s`), Start mit **10 s** (Antwortbeginn 1,54 / 1,78 s). Fenster und Grenze von SWR-VOICE-002 legt der PO nach der Messung auf 50 Aufnahmen fest (SPIKE-043).
+
+**Nachtrag 2026-12-17 (PO, G2, nach SPIKE-044/045): Erkennung der Äußerungen mit NVIDIA Parakeet TDT 0.6B v3 statt whisper-base.** Der Nachtrag vom 2026-12-16 (Fenster `stt.fenster_s`, Teildurchläufe mit Präfix) ist damit überholt.
+- Grund: Wortfehler 16,8 → 2,4 % (Referenzsatz, offline) bzw. 18,6 → 2,6 % im echten Ablauf, Fachbegriffe 10 → 13 von 14, alle Befehle erkannt; Antwortbeginn 1,41–1,45 s Median, P90 1,58 s, 20/20 unter 2 s (whisper-base im selben Lauf 1,25 / 1,56 s).
+- Umsetzung: ONNX über `onnx-asr`; Modell bei der Einrichtung selbst nach int8 **U8U8** quantisiert (veröffentlichte U8S8-Dateien liefern auf AVX2-CPUs ohne VNNI leeren Text); 0,3 s Stille an beiden Rändern; Vorab-Erkennung fertiger Stücke an Sprechpausen während der Äußerung (Pause ≥ 200 ms, Stück ≥ 2 s); Steuerwort-Abgleich bei Äußerungen bis 4 Wörter (ersetzt die Steuerwort-Vorgabe, die Parakeet nicht kennt); 4 Threads.
+- Fassung mehrsprachig (NVIDIA) oder deutsch nachtrainiert (primeLine): Entscheidung nach 50 Aufnahmen (SPIKE-043/044); bei Gleichstand mehrsprachig.
+- Unverändert: Vosk klein für „Jarvis weiter“ im Mute, Unterbrechen über die VAD, PipeWire-echo-cancel, Adapter `erkenne(audio) → Text`. Rückweg: whisper-base-Adapter (Stand SPIKE-041).
+- Last: 4 Kerne ≈ 0,3–0,6 s je Äußerung, Modell 0,9 GB. Neue Abhängigkeiten `onnx-asr` (MIT), `onnx` (Apache-2.0, nur zur Quantisierung bei der Einrichtung); Modell CC-BY-4.0 (Namensnennung).
+- Bericht: `docs/spikes/SPIKE-044-bericht.md`, `docs/spikes/SPIKE-045-bericht.md`.

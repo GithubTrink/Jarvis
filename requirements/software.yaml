@@ -19,7 +19,7 @@ requirements:
   - id: SWR-VOICE-002
     parent: SYS-REQ-DLG-001
     title: Spracherkennung Deutsch mit Fachbegriffen
-    text: Die Spracherkennung muss deutsche Äußerungen mit eingestreuten englischen Fachbegriffen in Text umwandeln (ARCH-001, whisper-base mit Steuerwort-Vorgabe).
+    text: Die Spracherkennung muss deutsche Äußerungen mit eingestreuten englischen Fachbegriffen in Text umwandeln (ARCH-001, Parakeet TDT mit Steuerwort-Abgleich).
     acceptance: Auf dem Referenzsatz SPIKE-003 (20 Aufnahmen) Wortfehlerrate ohne Zahlensätze ≤ 15 % und ≥ 10 von 14 Fachbegriffen erkannt.
     verification: [integration, analysis]
     source: [SPR-02, NFA-09, ARCH-001]
@@ -48,7 +48,7 @@ requirements:
     parent: SYS-REQ-DLG-001
     title: Antwortbeginn
     text: Bei einfachen Anfragen muss die gesprochene Antwort nach Ende der Äußerung schnell beginnen.
-    acceptance: Satzende bis erste hörbare Silbe im Median < 2 s, P90 < 2,5 s über 20 einfache Anfragen (Messung mit echtem Modell, Kostenprotokoll). Vorläufiger Zielwert (Risiko R-01); der PO legt ihn nach der Messung im Durchstich endgültig fest.
+    acceptance: Satzende bis erste hörbare Silbe im Median < 2 s, P90 < 2,5 s über 20 einfache Anfragen (Messung mit echtem Modell, Kostenprotokoll). Zielwert vom PO am 2026-12-17 endgültig festgelegt (gemessen in SPIKE-045 – 1,41–1,45 s Median, P90 1,58 s).
     verification: [e2e, analysis]
     source: [NFA-01, ARCH-001]
   - id: SWR-VOICE-007
