@@ -71,3 +71,4 @@
 | TASK-067  | Antwortvorgabe: lokale Aktionen von der Regel „nur nach Werkzeugergebnis bestätigen“ ausnehmen |
 | TASK-068  | Steuerblock: Zeitzone zur Zeile „Jetzt“ ergänzen |
 | TASK-069  | Teststrategie: ci/local schnell (betroffene Tests) und --voll (Release, G9, CI) |
+| TASK-070  | IPC-Härtung Rest: Schemagrenzen, NaN/große Zahlen, Warnungsdrosselung, Kürzung der Schrittanzeige |

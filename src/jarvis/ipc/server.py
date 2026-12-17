@@ -9,6 +9,8 @@ sendet der Kern das vollständige Zustandsabbild – so stellt sich die Anzeige 
 from __future__ import annotations
 
 import asyncio
+import errno
+import fcntl
 import json
 import logging
 import os
@@ -26,15 +28,37 @@ from jarvis.sec.schwaerzung import Schwaerzer
 
 MAX_ZEILE = 1024 * 1024  # Bytes je Zeile ohne Trenner
 PUFFER = 256  # Nachrichten im Sendepuffer
+MAX_ABLEHNUNGEN = 20  # abgewiesene Nachrichten je Verbindung, danach wird getrennt (N-2)
 _PFAD_MAX = 107  # sun_path abzüglich abschließender Null
 _KOPF = ("v", "typ", "id", "zeit")
 _LESBAR = re.compile(r"^[a-z_]{1,40}$")
+# Steuerzeichen außer \n und \t (C0, DEL, C1) sowie einzelne Surrogate (nicht als UTF-8 kodierbar)
+_STEUER = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\ud800-\udfff]")
+_SPERRDATEI = "anzeige.lock"
 
 log = logging.getLogger("jarvis.ipc")
 
 
 class IpcFehler(Exception):
     """Der IPC-Server kann nicht sicher gestartet werden."""
+
+
+def _eigene_uid() -> int:
+    return os.getuid()
+
+
+def _pruefe_laufzeitverzeichnis(basis: str) -> None:
+    """``XDG_RUNTIME_DIR`` muss ein eigenes, für andere unzugängliches Verzeichnis sein (N-3)."""
+    try:
+        st = os.lstat(basis)
+    except OSError:
+        raise IpcFehler("XDG_RUNTIME_DIR ist nicht vorhanden") from None
+    if not stat.S_ISDIR(st.st_mode):
+        raise IpcFehler("XDG_RUNTIME_DIR ist kein Verzeichnis (oder ein Link)")
+    if st.st_uid != _eigene_uid():
+        raise IpcFehler("XDG_RUNTIME_DIR hat einen fremden Eigentümer")
+    if st.st_mode & 0o077:
+        raise IpcFehler("XDG_RUNTIME_DIR hat nicht die Rechte 0700")
 
 
 def socket_pfad() -> Path:
@@ -44,7 +68,24 @@ def socket_pfad() -> Path:
     pfad = Path(basis) / "jarvis" / "anzeige.sock"
     if len(os.fsencode(pfad)) > _PFAD_MAX:
         raise IpcFehler(f"Socket-Pfad zu lang (> {_PFAD_MAX} Bytes)")
+    _pruefe_laufzeitverzeichnis(basis)
     return pfad
+
+
+def _kennung(pfad: Path) -> tuple[int, int]:
+    st = os.lstat(pfad)
+    return st.st_dev, st.st_ino
+
+
+def _filtere(wert):
+    """Entfernt Steuerzeichen (außer Zeilenumbruch und Tab) aus allen Zeichenketten einer Nachricht (M-1)."""
+    if isinstance(wert, str):
+        return _STEUER.sub("", wert)
+    if isinstance(wert, dict):
+        return {k: _filtere(v) for k, v in wert.items()}
+    if isinstance(wert, list):
+        return [_filtere(v) for v in wert]
+    return wert
 
 
 def _peer_uid(sock) -> int:
@@ -65,6 +106,7 @@ class _Verbindung:
         self.writer = writer
         self.puffer: asyncio.Queue[bytes] = asyncio.Queue(maxsize=puffer)
         self.naechste_id = 0
+        self.abgewiesen = 0
         self.offen = True
         self.schreiber: asyncio.Task | None = None
 
@@ -92,6 +134,8 @@ class AnzeigeServer:
         self._verbindung: _Verbindung | None = None
         self._aufgaben: set[asyncio.Task] = set()
         self.pfad: Path | None = None
+        self._sperre: int | None = None  # Dateideskriptor der flock-Sperre (eine Instanz je Laufzeitverzeichnis)
+        self._kennung: tuple[int, int] | None = None  # (Gerät, Inode) des eigenen Sockets
 
     @property
     def verbunden(self) -> bool:
@@ -104,8 +148,18 @@ class AnzeigeServer:
             raise IpcFehler("IPC-Server läuft bereits")
         self.pfad = self._pfad or socket_pfad()
         self._bereite_verzeichnis(self.pfad.parent)
-        sock = self._binde(self.pfad)
-        self._server = await asyncio.start_unix_server(self._bediene, sock=sock, limit=self._max_zeile)
+        self._sperre = self._hole_sperre(self.pfad.parent)
+        try:
+            sock = self._binde(self.pfad)
+            try:
+                self._kennung = _kennung(self.pfad)
+                self._server = await asyncio.start_unix_server(self._bediene, sock=sock, limit=self._max_zeile)
+            except BaseException:
+                sock.close()
+                raise
+        except BaseException:
+            self._raeume_auf()
+            raise
 
     async def stop(self) -> None:
         if self._server is None:
@@ -118,8 +172,28 @@ class AnzeigeServer:
         await asyncio.gather(*self._aufgaben, return_exceptions=True)
         await self._server.wait_closed()
         self._server = None
-        with suppress(FileNotFoundError):
-            os.unlink(self.pfad)
+        self._raeume_auf()
+
+    def _raeume_auf(self) -> None:
+        """Löscht nur den eigenen Socket (N-1) und gibt die Sperre frei."""
+        if self._kennung is not None and self.pfad is not None:
+            with suppress(FileNotFoundError):
+                if _kennung(self.pfad) == self._kennung:
+                    os.unlink(self.pfad)
+        self._kennung = None
+        if self._sperre is not None:
+            os.close(self._sperre)  # gibt auch die flock-Sperre frei
+            self._sperre = None
+
+    @staticmethod
+    def _hole_sperre(verzeichnis: Path) -> int:
+        fd = os.open(verzeichnis / _SPERRDATEI, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            os.close(fd)
+            raise IpcFehler("Eine andere Jarvis-Instanz läuft bereits (Sperre belegt)") from None
+        return fd
 
     @staticmethod
     def _bereite_verzeichnis(verzeichnis: Path) -> None:
@@ -131,6 +205,21 @@ class AnzeigeServer:
         os.chmod(verzeichnis, 0o700)
 
     @staticmethod
+    def _pruefe_veraltet(pfad: Path) -> None:
+        """Ersetzt wird nur ein Socket, an dem niemand lauscht (``ECONNREFUSED``); sonst Abbruch (N-1)."""
+        probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            probe.settimeout(1.0)
+            probe.connect(str(pfad))
+        except OSError as exc:
+            if exc.errno != errno.ECONNREFUSED:
+                raise IpcFehler("Vorhandener Socket ist nicht eindeutig veraltet") from None
+        else:
+            raise IpcFehler("Am Socket-Pfad lauscht bereits eine andere Instanz")
+        finally:
+            probe.close()
+
+    @staticmethod
     def _binde(pfad: Path) -> socket.socket:
         try:
             st = os.lstat(pfad)
@@ -139,6 +228,7 @@ class AnzeigeServer:
         else:
             if not stat.S_ISSOCK(st.st_mode):
                 raise IpcFehler("Am Socket-Pfad liegt eine andere Datei")
+            AnzeigeServer._pruefe_veraltet(pfad)
             os.unlink(pfad)  # veralteter Socket eines früheren Laufs
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         alte_maske = os.umask(0o077)
@@ -215,8 +305,15 @@ class AnzeigeServer:
             return False
         grund = pruefe(nachricht, EINGEHEND)
         if grund is not None:
+            verbindung.abgewiesen += 1
+            if verbindung.abgewiesen > MAX_ABLEHNUNGEN:
+                log.warning("IPC: zu viele abgewiesene Nachrichten (> %d) – Verbindung getrennt", MAX_ABLEHNUNGEN)
+                return False
             log.warning("IPC: Nachricht abgewiesen (typ=%s): %s", _lesbar(nachricht.get("typ")), grund)
             return True
+        if nachricht["typ"] == "anzeige_fehler":
+            log.warning("IPC: anzeige_fehler der Anzeige (art=%s, bezug_id=%s)", _lesbar(nachricht["art"]),
+                        nachricht.get("bezug_id"))
         if nachricht["typ"] == "hallo":
             self._sende_abbild(verbindung)
         elif self._bei_nachricht is not None:
@@ -250,7 +347,7 @@ class AnzeigeServer:
             return False  # Rückstau: Pegel ist entbehrlich
         nachricht = {"v": 1, "typ": typ, "id": verbindung.naechste_id, "zeit": self._jetzt().isoformat()}
         nachricht.update((k, w) for k, w in inhalt.items() if k not in _KOPF)
-        nachricht = self._schwaerzer.schwaerze_daten(nachricht)
+        nachricht = self._schwaerzer.schwaerze_daten(_filtere(nachricht))
         grund = pruefe(nachricht, AUSGEHEND)
         if grund is not None:
             log.error("IPC: ausgehende Nachricht verworfen (typ=%s): %s", _lesbar(typ), grund)
@@ -259,8 +356,12 @@ class AnzeigeServer:
             log.warning("IPC: Sendepuffer voll – Verbindung getrennt, die Anzeige holt sich das Abbild neu")
             self._trenne(verbindung)
             return False
-        zeile = json.dumps(nachricht, ensure_ascii=False, separators=(",", ":")) + "\n"
-        verbindung.puffer.put_nowait(zeile.encode("utf-8"))
+        daten = json.dumps(nachricht, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        if len(daten) > self._max_zeile:
+            log.error("IPC: ausgehende Nachricht zu groß verworfen (typ=%s, %d Bytes > %d)", _lesbar(typ), len(daten),
+                      self._max_zeile)
+            return False
+        verbindung.puffer.put_nowait(daten + b"\n")
         verbindung.naechste_id += 1
         return True
 
