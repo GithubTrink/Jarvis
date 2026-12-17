@@ -1,6 +1,6 @@
 # modelle.yaml – Ebenen und Modelle (docs/model-setup.md §1.1). IDs Stand 2026-12-17.
 ebenen:
-  ebene_1: { anbieter: anthropic, id: "claude-haiku-5-5", max_tokens: 1200 }
+  ebene_1: { anbieter: anthropic, id: "claude-haiku-5-5", max_tokens: 1200, denken: aus, effort: low }  # SPIKE-014/063: Antwortzeit
   ebene_2: { anbieter: anthropic, id: "claude-sonnet-5-5", max_tokens: 3000 }
   ebene_3: { anbieter: anthropic, id: "claude-opus-5-5", max_tokens: 4000 }
 eskalation:

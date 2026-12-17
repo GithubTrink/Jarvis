@@ -179,3 +179,22 @@ def test_fehlermeldung_des_adapters_wird_geschwaerzt():
     fake = FakeModell([FehlerAntwort("auth", meldung=f"abgelehnt: {KEY}")])
     ereignisse = list(Modell(fake, EBENEN, schwaerzer).frage(_prompt(), "ebene_1"))
     assert ereignisse == [Fehler("auth", f"abgelehnt: {MARKE}")]
+
+
+# ── TASK-064: Denken und Effort der Ebene gehen in die Anfrage ───────────────────────────
+
+
+def test_task064_frage_uebernimmt_denken_und_effort_der_ebene():
+    ebenen = {"ebene_1": Ebene(anbieter="anthropic", id="modell-klein", max_tokens=1200, denken="aus", effort="low")}
+    fake = FakeModell([Antwort("ok")])
+    list(Modell(fake, ebenen, Schwaerzer()).frage(_prompt(), "ebene_1"))
+    assert fake.anfragen[0].denken == "aus"
+    assert fake.anfragen[0].effort == "low"
+
+
+def test_task064_standard_ebene_1_ohne_thinking_mit_effort_low():
+    konf = lade(nutzer_dir=None)
+    e1 = konf.modelle.ebenen["ebene_1"]
+    assert (e1.denken, e1.effort) == ("aus", "low")
+    for name in ("ebene_2", "ebene_3"):
+        assert konf.modelle.ebenen[name].denken == "adaptiv"

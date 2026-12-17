@@ -49,9 +49,9 @@ Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks):
 - **Stufe:** M · **Version:** – · **letztes Release:** –
 - **In Arbeit / Prüfung:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben (implementation)
 - **Nächstes Ticket:** TASK-042 – Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben
-- **Blockiert:** TASK-023 (blocked (PO: Messung mit echtem Modell SWR-VOICE-006/SWR-CORE-001)); TASK-025 (blocked (PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021))
-- **Wartet auf dich:** TASK-023 blockiert: PO: Messung mit echtem Modell SWR-VOICE-006/SWR-CORE-001; TASK-025 blockiert: PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021; 10 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
-- **Board:** Backlog 17 · Geplant 21 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 23 · Blockiert 2 · Verworfen 0
+- **Blockiert:** TASK-023 (blocked (PO: Messung mit echtem Modell SWR-VOICE-006/SWR-CORE-001)); TASK-025 (blocked (PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021)); TASK-064 (blocked (PO: Wiederholungslauf SPIKE-063 wissen,latenz))
+- **Wartet auf dich:** TASK-023 blockiert: PO: Messung mit echtem Modell SWR-VOICE-006/SWR-CORE-001; TASK-025 blockiert: PO: e2e-Lauf mit echtem Modell SWR-CORE-003/-021; TASK-064 blockiert: PO: Wiederholungslauf SPIKE-063 wissen,latenz; 10 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
+- **Board:** Backlog 16 · Geplant 21 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 23 · Blockiert 3 · Verworfen 0
 <!-- msdp:stand:end -->
 
 ## Verweise

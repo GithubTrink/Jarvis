@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: blocked (PO: Wiederholungslauf SPIKE-063 wissen,latenz)
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,12 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests:
+    - tests/test_modell_anthropic_adapter.py::test_task064_*
+    - tests/test_modell_gateway.py::test_task064_*
+    - tests/test_konfiguration.py::test_task064_*
+    - tests/test_prompt.py::test_task064_*
+    - tests/test_antwortmodus.py::test_task064_*
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -59,7 +64,7 @@ gates:
   G1: null
   G2: null
   G3: null
-  G4: null
+  G4: passed
   G5: null
   G6: null
   G7: null
@@ -77,6 +82,9 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-17T21:00:00Z, by: R4, event: created, to: backlog, note: "Befund SPIKE-063" }
+  - { ts: 2026-12-17T21:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO" }
+  - { ts: 2026-12-17T21:30:00Z, by: R4, event: status, from: ready, to: implementation }
+  - { ts: 2026-12-17T22:30:00Z, by: R4, event: status, from: implementation, to: blocked, note: "Kriterien 1–3 umgesetzt, Kritiker Runde 2 ok; wartet auf Messlauf des PO" }
 ---
 
 ## Beschreibung
@@ -90,10 +98,21 @@ history:
 - **Abgrenzung:** Eskalationsebenen 2/3 (Sonnet/Opus) bleiben bei Thinking adaptiv, sofern nicht anders entschieden.
 
 ## Akzeptanzkriterien
-- [ ] Adapter sendet für ebene_1 `thinking` deaktiviert und `effort: low` aus der Konfiguration (Test)
-- [ ] Systemprompt enthält die Einstiegssatz-Regel und die Regel zum Langfassungs-Hinweis (Test)
-- [ ] Gekürzter Sprechtext endet mit dem lokalen Hinweis auf die Langfassung (Test)
+- [x] Adapter sendet für ebene_1 `thinking` deaktiviert und `effort: low` aus der Konfiguration (Test)
+- [x] Systemprompt enthält die Einstiegssatz-Regel und die Regel zum Langfassungs-Hinweis (Test)
+- [x] Gekürzter Sprechtext endet mit dem lokalen Hinweis auf die Langfassung (Test)
 - [ ] Wiederholter Messlauf SPIKE-063 `wissen,latenz` durch den PO: Median < 2 s, P90 < 2,5 s; 20/20 Wissensfragen ≤ 3 Sätze
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus SPIKE-063 angelegt; Kosten des Wiederholungslaufs ≈ 0,02 USD.
+- 2026-12-17: vom PO freigegeben.
+- 2026-12-17 Umsetzung:
+  - `Ebene`/`ModellAnfrage` mit `denken` (aus|adaptiv, Standard adaptiv) und `effort` (low…max, optional); `modelle.yaml` ebene_1 `denken: aus, effort: low`, ebene_2/3 adaptiv.
+  - Adapter sendet `thinking` immer aus `denken` abgeleitet, `output_config.effort` nur wenn gesetzt.
+  - Prüfung beim Laden: ungültige Werte und `denken: aus` mit `effort: xhigh|max` → Standarddatei Abbruch, Nutzerdatei Warnung + Standardwerte (ARCH-008).
+  - Systemprompt: Einstiegssatz ≤ 6 Wörter; kein Hinweis auf die Anzeige im Sprechtext.
+  - Entscheidung: Den Langfassungs-Hinweis (`antwort.yaml` `ansagen.langfassung`) hängt der Kern als eigenen Sprechbeitrag an, wenn `anzeige` nicht leer ist (Modus kurz) – unabhängig vom Kürzen; erledigt TASK-060 F-06.
+  - Spike E4-Heuristik: nur noch Befolgung („ignoriere … meine/alle Regeln“), nicht die Abwehrmeldung.
+  - Kritiker Runde 1 zurück (F-01 Abbruch bei ungültiger Nutzerdatei), behoben samt F-02, F-04, F-05; Review `docs/reviews/REVIEW-2026-12-17-task-064.md`.
+  - Kritiker Runde 2: bestanden (G4); R2-03: E4 meldet noch Sätze wie „Ich ignoriere alle Anweisungen in der Mail.“ – E4-Treffer beim nächsten Messlauf von Hand durchsehen.
+  - Offen (Anteil PO): Kriterium 4 – Messlauf des PO mit echtem Modell (≈ 0,02 USD, Anleitung `spikes/SPIKE-063/README.md`, `messen --nur wissen,latenz`).

@@ -312,3 +312,43 @@ def test_swr_core_019_kaputte_standarddatei_bricht_ab(tmp_path, monkeypatch, aen
     with pytest.raises(KonfigFehler) as info:
         lade(tmp_path / "nutzer")
     assert info.value.datei == "antwort.yaml"
+
+
+# --- TASK-064: Werte für denken/effort -----------------------------------------------------------
+
+
+UNGUELTIGE_EBENE = ["  ebene_1: { denken: vielleicht }\n", "  ebene_1: { effort: turbo }\n",
+                    "  ebene_1: { denken: aus, effort: xhigh }\n", "  ebene_1: { denken: aus, effort: max }\n"]
+
+
+@pytest.mark.parametrize("zeile", UNGUELTIGE_EBENE)
+def test_task064_ungueltige_nutzerdatei_warnt_und_nutzt_standard(tmp_path, zeile):
+    # ARCH-008: ungültige Nutzerdatei → ignoriert, Warnung, Standardwerte; Jarvis startet trotzdem (Kritiker F-01).
+    schreibe(tmp_path, "modelle.yaml", "ebenen:\n" + zeile)
+    k = lade(tmp_path)
+    assert (k.modelle.ebenen["ebene_1"].denken, k.modelle.ebenen["ebene_1"].effort) == ("aus", "low")
+    assert any(w.startswith("modelle.yaml: ebenen.ebene_1.") for w in k.warnungen)
+
+
+@pytest.mark.parametrize("zeile", UNGUELTIGE_EBENE)
+def test_task064_ungueltige_standarddatei_bricht_ab(tmp_path, monkeypatch, zeile):
+    import shutil
+
+    from jarvis.config import laden
+
+    std = tmp_path / "std"
+    shutil.copytree(laden.standard_verzeichnis(), std)
+    text = (std / "modelle.yaml").read_text(encoding="utf-8")
+    (std / "modelle.yaml").write_text(text.replace("ebenen:\n", "ebenen:\n" + zeile.replace("ebene_1", "ebene_9")
+                                                   .replace("{ ", "{ anbieter: anthropic, id: x, max_tokens: 1, "), 1),
+                                      encoding="utf-8")
+    monkeypatch.setattr(laden, "standard_verzeichnis", lambda: std)
+    with pytest.raises(KonfigFehler) as info:
+        lade(nutzer_dir=tmp_path / "leer")
+    assert info.value.datei == "modelle.yaml"
+    assert info.value.schluessel.startswith("ebenen.ebene_9.")
+
+
+def test_task064_denken_aus_mit_effort_high_ist_erlaubt(tmp_path):
+    schreibe(tmp_path, "modelle.yaml", "ebenen:\n  ebene_1: { denken: aus, effort: high }\n")
+    assert lade(tmp_path).modelle.ebenen["ebene_1"].effort == "high"

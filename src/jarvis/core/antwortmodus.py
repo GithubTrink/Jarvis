@@ -125,9 +125,11 @@ class Antwortmodus:
         self._vorgabe = ziel
         return self._wechsel(ziel)
 
-    def _kurz(self, text: str, ansage: str | None = None) -> Ausgabe:
+    def _kurz(self, text: str, ansage: str | None = None, langfassung: bool = False) -> Ausgabe:
         text, gekuerzt = kuerze(text, self._konf.kurz.saetze_max)
-        return Ausgabe((text,), ansage, gekuerzt=gekuerzt)
+        # Den Hinweis auf die Langfassung spricht der Kern, nicht das Modell (SWR-CORE-003, TASK-064).
+        hinweis = (self._konf.ansagen.langfassung,) if langfassung else ()
+        return Ausgabe((text, *hinweis), ansage, gekuerzt=gekuerzt)
 
     def verarbeite(self, objekt: dict[str, Any]) -> Ausgabe:
         """Schema-geprüfte Modellantwort → Sprechbeiträge; der Modus folgt Vorgabe, sonst ``meta.modus``."""
@@ -154,7 +156,7 @@ class Antwortmodus:
             beitraege = teile(text, self._konf.gespraech.sprechdauer_max_s, self._konf.gespraech.woerter_je_minute)
             danach = self._wechsel("kurz") if meta["thema_abgeschlossen"] else None
             return Ausgabe(tuple(beitraege), ansage, danach)
-        return self._kurz(text, ansage)
+        return self._kurz(text, ansage, langfassung=bool(objekt["anzeige"].strip()))
 
     def weiter(self) -> str | None:
         """Nächster Schritt (Befehl „weiter“); ohne Befehl wird nie ein weiterer Schritt gesprochen."""

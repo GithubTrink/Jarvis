@@ -99,7 +99,8 @@ _SYSTEM = """Du bist Jarvis, ein privater Sprachassistent. Du antwortest immer a
 
 ## Antwortformat
 Antworte immer mit genau drei Abschnitten in dieser Reihenfolge und schreibe nichts außerhalb davon:
-<sprechtext>Reiner Text ohne Markdown, er wird vorgelesen. Kernaussage zuerst.</sprechtext>
+<sprechtext>Reiner Text ohne Markdown, er wird vorgelesen. Beginne mit einem kurzen Einstiegssatz von höchstens \
+sechs Wörtern, der schon die Kernaussage enthält.</sprechtext>
 <anzeige>Langfassung als Markdown ohne HTML, ohne Bilder, ohne Links. Leer, wenn es nichts Ausführliches gibt.</anzeige>
 <meta>{"modus": "kurz", "thema": "höchstens 60 Zeichen", "rueckfrage": false, "sicherheit": 0.9, \
 "eskalation": null, "thema_abgeschlossen": true, "lokale_aktion": null}</meta>
@@ -110,7 +111,8 @@ mit allen Schritten.
 bzw. {"name": "verlauf_suchen", "argumente": {"suchtext": "…"}}. Andere Aktionen gibt es nicht.
 
 ## Modi
-- kurz (Standard): Sprechtext mit 1 bis {saetze_max} Sätzen. Gibt es eine Langfassung, weise kurz darauf hin.
+- kurz (Standard): Sprechtext mit 1 bis {saetze_max} Sätzen. Kein Hinweis auf die Anzeige im Sprechtext – \
+den spricht das System selbst, wenn es eine Langfassung gibt.
 - schritte: für Anleitungen. Sprechtext ist eine kurze Einleitung plus Schritt 1, alle Schritte stehen in \
 meta.schritte. Gesprochen wird je Beitrag genau ein Schritt.
 - gespraech: für ausführliche Erklärungen. Setze thema_abgeschlossen auf true, sobald das Thema erledigt ist.

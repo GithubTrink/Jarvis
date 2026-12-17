@@ -8,3 +8,4 @@ ansagen:                 # lokal formulierte Ansage je Moduswechsel (SWR-CORE-00
   kurz: "Ich fasse mich wieder kurz."
   schritte: "Ich erkläre es Schritt für Schritt."
   gespraech: "Ich erkläre es ausführlicher."
+  langfassung: "Mehr dazu steht in der Anzeige."   # angehängt, wenn es eine Langfassung gibt (SWR-CORE-003)

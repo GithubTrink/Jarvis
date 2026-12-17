@@ -37,6 +37,8 @@ class ModellAnfrage:
     modell_id: str
     max_tokens: int
     prompt: Prompt
+    denken: str = "adaptiv"     # aus | adaptiv (TASK-064)
+    effort: str | None = None
 
 
 @dataclass(frozen=True)
@@ -120,7 +122,7 @@ class Modell:
             konf = self._ebenen[ebene]
         except KeyError:
             raise ValueError(f"Ebene {ebene!r} ist nicht konfiguriert") from None
-        anfrage = ModellAnfrage(konf.id, konf.max_tokens, self._schwaerze(prompt))
+        anfrage = ModellAnfrage(konf.id, konf.max_tokens, self._schwaerze(prompt), konf.denken, konf.effort)
         return self._lauf(anfrage, abbruch or Abbruchsignal())
 
     def _lauf(self, anfrage: ModellAnfrage, abbruch: Abbruchsignal) -> Iterator[Ereignis]:

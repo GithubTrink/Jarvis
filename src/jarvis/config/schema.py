@@ -48,6 +48,7 @@ class Ansagen:
     kurz: str
     schritte: str
     gespraech: str
+    langfassung: str   # Hinweis auf die Langfassung, vom Kern angehängt (SWR-CORE-003, TASK-064)
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,8 @@ class Ebene:
     anbieter: str
     id: str
     max_tokens: int
+    denken: str = "adaptiv"     # aus | adaptiv – Thinking des Modells (TASK-064, SPIKE-063)
+    effort: str | None = None   # low | medium | high | xhigh | max; None = Standard des Modells
 
 
 @dataclass(frozen=True)

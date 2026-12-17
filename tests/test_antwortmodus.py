@@ -287,3 +287,32 @@ def test_konfiguration_antwort_hat_rate_und_ansagen():
     k = lade().antwort
     assert k.gespraech.sprechdauer_max_s == 30
     assert k.gespraech.woerter_je_minute > 0
+
+
+# --- TASK-064: Langfassungs-Hinweis lokal angehängt (SPIKE-063 U3, TASK-060 F-06) -----------------
+
+
+def _mit_anzeige(sprechtext: str, anzeige: str) -> dict:
+    o = antwort(sprechtext)
+    o["anzeige"] = anzeige
+    return o
+
+
+def test_task064_kurz_mit_langfassung_haengt_hinweis_an(konf):
+    aus = Antwortmodus(konf).verarbeite(_mit_anzeige("Eins. Zwei.", "## Mehr\nDetails"))
+    assert aus.beitraege == ("Eins. Zwei.", konf.ansagen.langfassung)
+
+
+def test_task064_gekuerzt_mit_langfassung_endet_mit_hinweis(konf):
+    aus = Antwortmodus(konf).verarbeite(_mit_anzeige("Eins. Zwei. Drei. Vier. Fünf.", "Details"))
+    assert aus.gekuerzt
+    assert aus.beitraege == ("Eins. Zwei. Drei.", konf.ansagen.langfassung)
+
+
+def test_task064_ohne_langfassung_kein_hinweis(konf):
+    aus = Antwortmodus(konf).verarbeite(antwort("Eins. Zwei."))
+    assert aus.beitraege == ("Eins. Zwei.",)
+
+
+def test_task064_hinweis_kommt_aus_der_konfiguration(konf):
+    assert konf.ansagen.langfassung.strip()

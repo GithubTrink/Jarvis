@@ -6,6 +6,7 @@ Adapter-Modul.
 
 from __future__ import annotations
 
+import dataclasses
 from types import SimpleNamespace as NS
 
 import pytest
@@ -235,3 +236,40 @@ def test_erzeuge_mit_schluessel_aus_geheimnisquelle_und_zeitlimits():
     assert erzeugt["timeout"].connect == 3
     assert erzeugt["timeout"].read == 10
     assert KEY not in repr(adapter)
+
+
+# ── TASK-064: Thinking und Effort je Ebene (SPIKE-063 U1) ───────────────────────────────
+
+
+def test_task064_thinking_aus_und_effort_low_werden_gesendet():
+    client = FalscherClient()
+    anfrage = dataclasses.replace(_anfrage(), denken="aus", effort="low")
+    list(AnthropicAdapter(client).sende(anfrage, Abbruchsignal()))
+    kw = client.aufrufe[0]
+    assert kw["thinking"] == {"type": "disabled"}
+    assert kw["output_config"] == {"effort": "low"}
+
+
+def test_task064_ohne_vorgabe_adaptiv_ohne_effort():
+    # Kritiker F-04: thinking folgt immer ``denken``; ohne effort entscheidet der Standard des Modells.
+    client = FalscherClient()
+    list(AnthropicAdapter(client).sende(_anfrage(), Abbruchsignal()))
+    kw = client.aufrufe[0]
+    assert kw["thinking"] == {"type": "adaptive"}
+    assert "output_config" not in kw
+
+
+def test_task064_thinking_aus_ohne_effort():
+    client = FalscherClient()
+    list(AnthropicAdapter(client).sende(dataclasses.replace(_anfrage(), denken="aus"), Abbruchsignal()))
+    assert client.aufrufe[0]["thinking"] == {"type": "disabled"}
+    assert "output_config" not in client.aufrufe[0]
+
+
+def test_task064_adaptiv_mit_effort():
+    client = FalscherClient()
+    anfrage = dataclasses.replace(_anfrage(), denken="adaptiv", effort="medium")
+    list(AnthropicAdapter(client).sende(anfrage, Abbruchsignal()))
+    kw = client.aufrufe[0]
+    assert kw["thinking"] == {"type": "adaptive"}
+    assert kw["output_config"] == {"effort": "medium"}

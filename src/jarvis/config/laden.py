@@ -61,6 +61,7 @@ def lade(nutzer_dir: Path | None = None) -> Konfiguration:
         standard = _lies(standard_dir / datei, datei, pflicht=True)
         try:
             basis = _baue(schema, standard, "", [])
+            _pruefe_inhalt(datei, basis)
         except _Ungueltig as fehler:
             raise KonfigFehler(datei, fehler.schluessel, f"Standardwert ungültig: {fehler.grund}") from fehler
         ergebnis = basis
@@ -80,6 +81,7 @@ def _mit_nutzerwerten(schema, standard, pfad: Path, datei: str, warnungen: list[
             raise _Ungueltig(geheim, "Geheimnisse gehören nicht in die Konfiguration")
         hinweise: list[str] = []
         ergebnis = _baue(schema, _zusammenfuehren(standard, nutzer), "", hinweise)
+        _pruefe_inhalt(datei, ergebnis)
     except _Ungueltig as fehler:
         warnungen.append(f"{datei}: {fehler.schluessel}: {fehler.grund} – Datei ignoriert, Standardwerte gelten")
         return basis
@@ -188,6 +190,27 @@ def _baue(typ: object, wert: object, pfad: str, unbekannt: list[str]) -> object:
             raise _Ungueltig(pfad, "Text erwartet")
         return wert
     raise TypeError(f"Schema-Typ nicht unterstützt: {typ!r}")  # Programmierfehler im Schema
+
+
+DENKEN = frozenset({"aus", "adaptiv"})
+EFFORT = frozenset({"low", "medium", "high", "xhigh", "max"})
+OHNE_DENKEN_VERBOTEN = frozenset({"xhigh", "max"})  # API lehnt thinking disabled oberhalb von high ab
+
+
+def _pruefe_inhalt(datei: str, wert) -> None:
+    """Wertprüfungen über den Typ hinaus; ``_Ungueltig`` → Standarddatei: Abbruch, Nutzerdatei: Warnung (ARCH-008)."""
+    if datei == "modelle.yaml":
+        _pruefe_ebenen(wert)
+
+
+def _pruefe_ebenen(modelle) -> None:
+    for name, ebene in modelle.ebenen.items():
+        if ebene.denken not in DENKEN:
+            raise _Ungueltig(f"ebenen.{name}.denken", f"erlaubt: {', '.join(sorted(DENKEN))}")
+        if ebene.effort is not None and ebene.effort not in EFFORT:
+            raise _Ungueltig(f"ebenen.{name}.effort", f"erlaubt: {', '.join(sorted(EFFORT))}")
+        if ebene.denken == "aus" and ebene.effort in OHNE_DENKEN_VERBOTEN:
+            raise _Ungueltig(f"ebenen.{name}.effort", "denken: aus nur mit effort high oder darunter")
 
 
 def _pruefe_ausweich(modelle) -> None:

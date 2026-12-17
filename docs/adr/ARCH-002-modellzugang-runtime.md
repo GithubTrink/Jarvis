@@ -103,3 +103,6 @@ Offen (architecture.md P-14, K-05): ob die mit dem Max-Abo verknüpfte Organisat
 
 ## Entscheidung
 Tech Lead: ______ · Datum: ______ · Entscheidung: A / B / C / weitere Prüfung
+
+## Nachtrag 2026-12-17 (TASK-064, SPIKE-063)
+- `ModellAnfrage` trägt zusätzlich `denken` (`aus | adaptiv`) und `effort` aus der Ebenen-Konfiguration (`modelle.yaml`); der Adapter übersetzt sie in `thinking` und `output_config.effort`. Ebene 1 läuft ohne Denken mit Effort `low` (Antwortzeit SWR-VOICE-006), Ebene 2/3 adaptiv. Keine Strukturänderung am Port.

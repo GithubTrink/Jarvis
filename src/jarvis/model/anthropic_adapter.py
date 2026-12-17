@@ -59,13 +59,19 @@ class AnthropicAdapter:
         system: list[dict[str, Any]] = [{"type": "text", "text": prompt.fest, "cache_control": {"type": "ephemeral"}}]
         if prompt.variabel:
             system.append({"type": "text", "text": prompt.variabel})
-        return {
+        parameter: dict[str, Any] = {
             "model": anfrage.modell_id,
             "max_tokens": anfrage.max_tokens,
             "system": system,
             "messages": [{"role": n.rolle, "content": n.text} for n in prompt.nachrichten],
             "stream": True,
         }
+        # Thinking und Effort je Ebene (TASK-064): Dialog-Ebene ohne Thinking, Effort low – sonst denkt Haiku 5.5
+        # standardmäßig, das erste Token kommt spät und Ausgabe-Tokens fehlen für die Antwort (SPIKE-063).
+        parameter["thinking"] = {"type": "disabled" if anfrage.denken == "aus" else "adaptive"}
+        if anfrage.effort is not None:
+            parameter["output_config"] = {"effort": anfrage.effort}
+        return parameter
 
     def sende(self, anfrage: ModellAnfrage, abbruch: Abbruchsignal) -> Iterator[Ereignis]:
         if abbruch.abgebrochen:

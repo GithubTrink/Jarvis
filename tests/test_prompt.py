@@ -248,3 +248,17 @@ def test_aeusserung_ueber_budget_wird_gekuerzt():
 
 def test_gesamtbudget_eingabe():
     assert Budgets().summe == 12_650
+
+
+# --- TASK-064: kurzer Einstiegssatz, Langfassungs-Hinweis spricht der Kern (SPIKE-063 U2/U3) -------
+
+
+def test_task064_system_verlangt_kurzen_einstiegssatz():
+    s = systemtext(3)
+    assert "Einstiegssatz" in s and "sechs Wörter" in s
+
+
+def test_task064_system_hinweis_auf_langfassung_spricht_das_system():
+    s = systemtext(3)
+    assert "Kein Hinweis auf die Anzeige im Sprechtext" in s
+    assert "weise kurz darauf hin" not in s

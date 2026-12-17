@@ -21,12 +21,14 @@
 
 Zugang: API-Organisation des Max-Abos, Schlüssel per `.env` (ARCH-002, `docs/security-decisions.md` §2). Lizenz/Nutzung: Anthropic-Nutzungsbedingungen für die API (Prüfung durch PO, privater Einsatz). Ersatzmodell (Profil §3): jede Ebene kann in der Konfiguration auf ein anderes Modell zeigen; Ausfall Ebene 2/3 → Antwort von Ebene 1 mit Hinweis; Ausfall des Anbieters → Offline-Meldung (SWR-CORE-018).
 
+**Denken und Effort je Ebene** (TASK-064, Messung SPIKE-063): `denken: aus | adaptiv` (Standard `adaptiv`) und `effort: low | medium | high | xhigh | max` (fehlt → Standard des Modells). Ebene 1 (Dialog) läuft mit `denken: aus`, `effort: low` – sonst denkt das Modell standardmäßig, das erste Token kommt erst nach rund 2 s, und ein Teil der Antworten endet an `max_tokens`. Ebene 2 und 3 behalten adaptives Denken. Abschalten ist nur bei Effort `high` oder darunter erlaubt; der Adapter sendet `thinking: {type: disabled}` bzw. `{type: adaptive}` und `output_config: {effort}`.
+
 **Eskalationskriterien** (konfigurierbar, SWR-CORE-013):
 
 ```yaml
 # config/default/modelle.yaml (Entwurf)
 ebenen:
-  ebene_1: { anbieter: anthropic, id: "<Haiku-ID – vor Umsetzung prüfen>",  max_tokens: 1200 }
+  ebene_1: { anbieter: anthropic, id: "<Haiku-ID – vor Umsetzung prüfen>",  max_tokens: 1200, denken: aus, effort: low }
   ebene_2: { anbieter: anthropic, id: "<Sonnet-ID – vor Umsetzung prüfen>", max_tokens: 3000 }
   ebene_3: { anbieter: anthropic, id: "<Opus-ID – vor Umsetzung prüfen>",   max_tokens: 4000 }
 eskalation:
