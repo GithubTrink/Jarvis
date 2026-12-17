@@ -47,8 +47,8 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** M · **Version:** – · **letztes Release:** –
-- **In Arbeit / Prüfung:** SPIKE-043 – Erkennungsgüte auf 50 Aufnahmen: Fenstergröße und Grenze für SWR-VOICE-002 (implementation); SPIKE-044 – Zwei Alternativen zur Spracherkennung: Parakeet TDT und Whisper large-v3-turbo (deutsch), optimiert und verglichen (implementation)
-- **Nächstes Ticket:** SPIKE-043 – Erkennungsgüte auf 50 Aufnahmen: Fenstergröße und Grenze für SWR-VOICE-002
+- **In Arbeit / Prüfung:** SPIKE-043 – Erkennungsgüte auf 50 Aufnahmen: Parakeet-Fassung und Grenze für SWR-VOICE-002 (implementation); SPIKE-044 – Zwei Alternativen zur Spracherkennung: Parakeet TDT und Whisper large-v3-turbo (deutsch), optimiert und verglichen (implementation)
+- **Nächstes Ticket:** SPIKE-043 – Erkennungsgüte auf 50 Aufnahmen: Parakeet-Fassung und Grenze für SWR-VOICE-002
 - **Wartet auf dich:** 32 Ticket(s) im Backlog warten auf deine Freigabe (backlog → ready): STORY-005, STORY-006, STORY-007, STORY-008, STORY-009, STORY-010, STORY-011, STORY-012 …
 - **Board:** Backlog 33 · Geplant 1 · In Arbeit 2 · Prüfung & Abnahme 0 · Erledigt 9 · Blockiert 0 · Verworfen 0
 <!-- msdp:stand:end -->
