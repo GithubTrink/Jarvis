@@ -1,0 +1,98 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-047
+type: TASK
+title: "Konfiguration härten: Wertebereiche, YAML-Aliase, Geheimnis-Muster"
+parent: STORY-012
+depends_on: [TASK-016]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: review_finding
+  trigger: "Kritiker-Review TASK-016 (docs/reviews/REVIEW-2026-12-17-task-016.md)"
+  summary: "Funde F-01, F-02, F-03, F-07 aus dem Review TASK-016"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-OPS-001]
+  swr: [SWR-CORE-019]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-023, ARCH-028]
+  adr: [ARCH-008]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: true
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-17T16:40:00Z, by: R4, event: created, to: backlog, note: "Fund Kritiker TASK-016" }
+---
+
+## Beschreibung
+- **Ziel:** Ungültige Werte in Nutzerdateien führen zu Warnung und Standardwert statt zu falschem Verhalten oder Absturz (ARCH-008).
+- **Technischer Inhalt:**
+  - F-01: Beträge und Prozente nur endlich und ≥ 0 (`budget_usd: .nan` bisher angenommen → Budgetsperre greift nie).
+  - F-02: `budget.stichtag` nur 1–28 (sonst später ValueError der Uhr beim Start).
+  - F-03: rekursive Aliase / Alias-Bomben abfangen (RecursionError, Hängen) → Datei ignorieren.
+  - F-07: Geheimnis-Muster um `private_key`, `*_key` von Anbietern erweitern; leere Befehlslisten und Verweise auf unbekannte Ebenen (eskalation, hintergrund) als ungültig; Obergrenze für PyYAML (`<7`).
+- **Abgrenzung:** keine neuen Konfigurationsschlüssel.
+
+## Akzeptanzkriterien
+- [ ] `budget_usd: .nan`, negative Beträge und Prozente > 1000 werden mit Warnung abgelehnt (Test)
+- [ ] `stichtag: 31` wird mit Warnung abgelehnt, Standard 11 gilt (Test)
+- [ ] Datei mit rekursivem Alias bzw. Alias-Bombe wird binnen 1 s ignoriert, Jarvis startet (Test)
+- [ ] `private_key`, leere `woerter` und Verweis auf unbekannte Ebene führen zu Warnung (Test)
+
+## Notizen & Entscheidungen
+- 2026-12-17: aus Review TASK-016 angelegt.

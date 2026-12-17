@@ -24,3 +24,4 @@ docs/store/index.html
 # Testabdeckung (erzeugt von ci/local)
 .coverage
 reports/coverage/
+*.egg-info/

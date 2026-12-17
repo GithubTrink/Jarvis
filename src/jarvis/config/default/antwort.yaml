@@ -1,0 +1,5 @@
+# antwort.yaml – Antwortlängen (ARCH-008).
+kurz:
+  saetze_max: 3          # Satzgrenze „kurz“
+gespraech:
+  sprechdauer_max_s: 30  # 30-s-Grenze „Gespräch“

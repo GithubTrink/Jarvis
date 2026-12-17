@@ -28,8 +28,8 @@ Lizenzangaben sind nach bestem Wissen aus den Paketangaben bzw. SPIKE-003 übern
 | Silero-VAD (Modell + ggf. Paket) | Sprechpausen (ARCH-009) | festlegen | MIT | ja | ohne PyTorch einsetzen | offen |
 | `numpy` | Audio-Puffer | 2.5.5 | BSD-3-Clause | ja | | SPIKE-003 |
 | `sounddevice` | Audio-E/A (ARCH-009) | festlegen | MIT | ja | nutzt PortAudio (MIT, System) | offen |
-| `PyYAML` | Konfiguration (ARCH-008) | festlegen | MIT | ja | nur `safe_load` | offen |
-| `pydantic` (Kandidat) | Typen für IPC/Konfiguration | festlegen | MIT | ja | alternativ `dataclasses` + `jsonschema` | offen |
+| `PyYAML` | Konfiguration (ARCH-008) | >=6 (6.0.x) | MIT | ja | nur `safe_load` | eingesetzt (TASK-016) |
+| `pydantic` (Kandidat) | Typen für IPC | festlegen | MIT | ja | Konfiguration nutzt dataclasses (PO 2026-12-17) | offen |
 | `jsonschema` (Kandidat) | Schema-Prüfung IPC/Antwort | festlegen | MIT | ja | | offen |
 | SQLite (über `sqlite3`) | Persistenz, FTS5 (ARCH-006) | 3.45.1 (System) | Public Domain | ja | FTS5 vorhanden (geprüft) | 2026-12-16 |
 | `sqlite-vec` (später) | Vektorsuche, Stufe 4 | – | Apache-2.0 / MIT | ja | nicht in Stufe 1 | – |

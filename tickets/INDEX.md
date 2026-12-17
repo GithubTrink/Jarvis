@@ -48,3 +48,6 @@
 | SPIKE-044 | Zwei Alternativen zur Spracherkennung (Parakeet TDT, Whisper-turbo deutsch) |
 | SPIKE-045 | Messlauf Stufe 2 je Spracherkenner: whisper-base gegen Parakeet TDT |
 | TASK-046  | Anforderungen: Automatisierung (Auslöser, Aufträge per Mail) |
+| TASK-047  | Konfiguration härten: Wertebereiche, YAML-Aliase, Geheimnis-Muster |
+| TASK-048  | Echtzeituhr robust: Zeitumstellung, Fehler in Rückrufen, verpasste Tage |
+| TASK-049  | Konfigurationsschema an ARCH-008 und Architektur angleichen, Preise belegen |

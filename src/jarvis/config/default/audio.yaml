@@ -1,0 +1,11 @@
+# audio.yaml – Geräte, VAD, Erkennung, Stimme (ARCH-008, ARCH-001, ARCH-009).
+quelle: null              # null = Standardgerät (PipeWire echo-cancel)
+senke: null
+vad:
+  nachlauf_s: 0.3
+  block_s: 0.032
+stt:
+  pause_ms: 200
+  stueck_s: 2.0
+stimme: "de_DE-thorsten-medium"
+lautstaerke: 0.8

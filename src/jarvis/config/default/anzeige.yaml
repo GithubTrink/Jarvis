@@ -1,0 +1,5 @@
+# anzeige.yaml – Monitor und Fenster (ARCH-004).
+monitor: null             # null = primärer Monitor
+fenster:
+  breite: 1280
+  hoehe: 800

@@ -1,0 +1,7 @@
+# budget.yaml – Monatsbudget und Warnungen (docs/model-setup.md §4.1, DEC-001).
+monatsbudget_usd: 100
+stichtag: 11              # Tag des Monatswechsels (P-06)
+warnung_ab_prozent: 80
+sperre_ab_prozent: 100
+tageswarnung_usd: 10
+korrekturen: []           # z. B. { monat: "2026-12", usd: 3.20, grund: "SPIKE-Kosten" }

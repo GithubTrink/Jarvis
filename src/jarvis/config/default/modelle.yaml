@@ -1,0 +1,21 @@
+# modelle.yaml – Ebenen und Modelle (docs/model-setup.md §1.1). IDs Stand 2026-12-17.
+ebenen:
+  ebene_1: { anbieter: anthropic, id: "claude-haiku-5-5", max_tokens: 1200 }
+  ebene_2: { anbieter: anthropic, id: "claude-sonnet-5-5", max_tokens: 3000 }
+  ebene_3: { anbieter: anthropic, id: "claude-opus-5-5", max_tokens: 4000 }
+eskalation:
+  sicherheit_unter: 0.6
+  modell_wunsch_erlaubt: true
+  modell_wunsch_max: ebene_2      # ebene_3 nur auf Stichwort oder per Konfiguration (A-2)
+  max_stufen_je_anfrage: 1
+  stichworte_ebene_3: []
+ausweich:                         # SWR-CORE-016; aktiv: true verlangt budget_usd (Auflage A-6)
+  aktiv: false
+  adapter: null
+  budget_usd: null
+hintergrund:
+  aufraeumen: ebene_1
+  verdichtung: ebene_1
+  tageszusammenfassung: ebene_2
+  max_laeufe_je_tag: 30
+zeitlimits_s: { verbindung: 3, erstes_token: 10, gesamt: 60 }

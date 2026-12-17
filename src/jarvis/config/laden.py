@@ -1,0 +1,197 @@
+"""Konfiguration laden: Standardwerte aus dem Paket, Nutzerwerte aus ~/.config/jarvis (ARCH-008).
+
+- Nur ``yaml.safe_load``.
+- Nutzerwerte überschreiben Standardwerte schlüsselweise (tief zusammengeführt; Listen werden ersetzt).
+- Ungültige Nutzerdatei → ignoriert, Standardwerte gelten, Warnung mit Datei und Schlüssel.
+- Unbekannte Schlüssel → ignoriert, Warnung. Geheimnis-Schlüssel (``api_key`` …) → Datei abgelehnt.
+- Auflage A-6: ``ausweich.aktiv: true`` ohne ``ausweich.budget_usd`` bricht den Start ab (``KonfigFehler``).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import os
+import types
+import typing
+from collections.abc import Mapping
+from importlib import resources
+from pathlib import Path
+
+import yaml
+
+from jarvis.config.schema import DATEIEN, Konfiguration
+
+GEHEIM_SCHLUESSEL = {"api_key", "apikey", "token", "access_token", "passwort", "password", "secret", "client_secret"}
+GEHEIM_ENDUNGEN = ("_api_key", "_secret", "_passwort", "_password")
+
+
+class KonfigFehler(Exception):
+    """Konfiguration verhindert den Start (Standarddatei kaputt oder Auflage A-6 verletzt)."""
+
+    def __init__(self, datei: str, schluessel: str, grund: str) -> None:
+        super().__init__(f"{datei}: {schluessel}: {grund}")
+        self.datei = datei
+        self.schluessel = schluessel
+        self.grund = grund
+
+
+class _Ungueltig(Exception):
+    def __init__(self, schluessel: str, grund: str) -> None:
+        super().__init__(f"{schluessel}: {grund}")
+        self.schluessel = schluessel
+        self.grund = grund
+
+
+def standard_verzeichnis() -> Path:
+    return Path(str(resources.files("jarvis.config") / "default"))
+
+
+def nutzer_verzeichnis() -> Path:
+    basis = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(basis) / "jarvis"
+
+
+def lade(nutzer_dir: Path | None = None) -> Konfiguration:
+    """Lädt alle Konfigurationsdateien einmal; das Ergebnis ist unveränderlich (Wirkung nach Neustart)."""
+    nutzer_dir = nutzer_verzeichnis() if nutzer_dir is None else Path(nutzer_dir)
+    standard_dir = standard_verzeichnis()
+    warnungen: list[str] = []
+    werte: dict[str, object] = {}
+    for datei, (feld, schema) in DATEIEN.items():
+        standard = _lies(standard_dir / datei, datei, pflicht=True)
+        try:
+            basis = _baue(schema, standard, "", [])
+        except _Ungueltig as fehler:
+            raise KonfigFehler(datei, fehler.schluessel, f"Standardwert ungültig: {fehler.grund}") from fehler
+        ergebnis = basis
+        nutzer_pfad = nutzer_dir / datei
+        if nutzer_pfad.is_file():
+            ergebnis = _mit_nutzerwerten(schema, standard, nutzer_pfad, datei, warnungen, basis)
+        werte[feld] = ergebnis
+    _pruefe_ausweich(werte["modelle"])
+    return Konfiguration(**werte, warnungen=tuple(warnungen))
+
+
+def _mit_nutzerwerten(schema, standard, pfad: Path, datei: str, warnungen: list[str], basis):
+    try:
+        nutzer = _lies(pfad, datei, pflicht=False)
+        geheim = _geheimer_schluessel(nutzer, "")
+        if geheim:
+            raise _Ungueltig(geheim, "Geheimnisse gehören nicht in die Konfiguration")
+        hinweise: list[str] = []
+        ergebnis = _baue(schema, _zusammenfuehren(standard, nutzer), "", hinweise)
+    except _Ungueltig as fehler:
+        warnungen.append(f"{datei}: {fehler.schluessel}: {fehler.grund} – Datei ignoriert, Standardwerte gelten")
+        return basis
+    warnungen.extend(f"{datei}: {schluessel}: unbekannter Schlüssel, ignoriert" for schluessel in hinweise)
+    return ergebnis
+
+
+def _lies(pfad: Path, datei: str, pflicht: bool) -> dict:
+    try:
+        text = pfad.read_text(encoding="utf-8")
+    except OSError as fehler:
+        if pflicht:
+            raise KonfigFehler(datei, "", f"Standarddatei fehlt: {fehler}") from fehler
+        raise _Ungueltig("", f"nicht lesbar: {fehler}") from fehler
+    try:
+        daten = yaml.safe_load(text)
+    except yaml.YAMLError as fehler:
+        if pflicht:
+            raise KonfigFehler(datei, "", f"kein gültiges YAML: {fehler}") from fehler
+        raise _Ungueltig("", f"kein gültiges YAML ({type(fehler).__name__})") from fehler
+    if daten is None:
+        return {}
+    if not isinstance(daten, dict):
+        if pflicht:
+            raise KonfigFehler(datei, "", "oberste Ebene muss eine Zuordnung sein")
+        raise _Ungueltig("", "oberste Ebene muss eine Zuordnung sein")
+    return daten
+
+
+def _zusammenfuehren(basis: object, ueber: object) -> object:
+    if isinstance(basis, dict) and isinstance(ueber, dict):
+        ergebnis = dict(basis)
+        for schluessel, wert in ueber.items():
+            ergebnis[schluessel] = _zusammenfuehren(basis.get(schluessel), wert) if schluessel in basis else wert
+        return ergebnis
+    return ueber
+
+
+def _geheimer_schluessel(daten: object, pfad: str) -> str | None:
+    if isinstance(daten, dict):
+        for schluessel, wert in daten.items():
+            name = str(schluessel)
+            voll = f"{pfad}.{name}" if pfad else name
+            klein = name.lower()
+            if klein in GEHEIM_SCHLUESSEL or klein.endswith(GEHEIM_ENDUNGEN):
+                return voll
+            gefunden = _geheimer_schluessel(wert, voll)
+            if gefunden:
+                return gefunden
+    elif isinstance(daten, list):
+        for element in daten:
+            gefunden = _geheimer_schluessel(element, pfad)
+            if gefunden:
+                return gefunden
+    return None
+
+
+def _baue(typ: object, wert: object, pfad: str, unbekannt: list[str]) -> object:
+    """Prüft ``wert`` gegen ``typ`` und baut den typisierten Wert; unbekannte Schlüssel landen in ``unbekannt``."""
+    if dataclasses.is_dataclass(typ):
+        if not isinstance(wert, dict):
+            raise _Ungueltig(pfad or "(Datei)", "Zuordnung erwartet")
+        hinweise = typing.get_type_hints(typ)
+        felder = {f.name: f for f in dataclasses.fields(typ)}
+        argumente = {}
+        for name, feld in felder.items():
+            unterpfad = f"{pfad}.{name}" if pfad else name
+            if name in wert:
+                argumente[name] = _baue(hinweise[name], wert[name], unterpfad, unbekannt)
+            elif feld.default is dataclasses.MISSING and feld.default_factory is dataclasses.MISSING:
+                raise _Ungueltig(unterpfad, "fehlt")
+        unbekannt.extend(f"{pfad}.{k}" if pfad else str(k) for k in wert if k not in felder)
+        return typ(**argumente)
+    herkunft = typing.get_origin(typ)
+    argumente_typ = typing.get_args(typ)
+    if herkunft in (types.UnionType, typing.Union):
+        if wert is None and type(None) in argumente_typ:
+            return None
+        rest = [a for a in argumente_typ if a is not type(None)]
+        return _baue(rest[0], wert, pfad, unbekannt)
+    if herkunft in (Mapping, dict):
+        if not isinstance(wert, dict):
+            raise _Ungueltig(pfad, "Zuordnung erwartet")
+        _, werttyp = argumente_typ
+        return types.MappingProxyType(
+            {str(k): _baue(werttyp, v, f"{pfad}.{k}", unbekannt) for k, v in wert.items()}
+        )
+    if herkunft is tuple:
+        if not isinstance(wert, list):
+            raise _Ungueltig(pfad, "Liste erwartet")
+        return tuple(_baue(argumente_typ[0], v, f"{pfad}[{i}]", unbekannt) for i, v in enumerate(wert))
+    if typ is bool:
+        if not isinstance(wert, bool):
+            raise _Ungueltig(pfad, "true oder false erwartet")
+        return wert
+    if typ is int:
+        if isinstance(wert, bool) or not isinstance(wert, int):
+            raise _Ungueltig(pfad, "ganze Zahl erwartet")
+        return wert
+    if typ is float:
+        if isinstance(wert, bool) or not isinstance(wert, int | float):
+            raise _Ungueltig(pfad, "Zahl erwartet")
+        return float(wert)
+    if typ is str:
+        if not isinstance(wert, str):
+            raise _Ungueltig(pfad, "Text erwartet")
+        return wert
+    raise TypeError(f"Schema-Typ nicht unterstützt: {typ!r}")  # Programmierfehler im Schema
+
+
+def _pruefe_ausweich(modelle) -> None:
+    if modelle.ausweich.aktiv and modelle.ausweich.budget_usd is None:
+        raise KonfigFehler(
+            "modelle.yaml", "ausweich.budget_usd", "Pflicht, wenn der Ausweichzugang aktiv ist (Auflage A-6)"
+        )

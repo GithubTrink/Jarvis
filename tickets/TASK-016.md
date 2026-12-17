@@ -10,7 +10,7 @@ release: null
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_konfiguration.py, tests/test_uhr.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -78,24 +78,30 @@ links:
 history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
+  - { ts: 2026-12-17T16:15:00Z, by: R4, event: status, from: ready, to: implementation }
+  - { ts: 2026-12-17T16:45:00Z, by: R4, event: status, from: implementation, to: done }
 ---
 
 ## Beschreibung
 - **Ziel:** Alle Einstellungen in lesbaren YAML-Dateien unter `~/.config/jarvis/`, geprüft beim Start; Zeit über einen Port, damit Tests mit simulierter Uhr laufen.
 - **Technischer Inhalt:**
   - Dateien nach ARCH-008: `jarvis.yaml`, `befehle.yaml`, `antwort.yaml`, `modelle.yaml`, `preise.yaml`, `budget.yaml` (Stichtag 11, Tageswarnung 10 USD), `audio.yaml`, `anzeige.yaml`; Vorgaben im Paket, Nutzerwerte überschreiben.
-  - Nur `yaml.safe_load`, Prüfung gegen JSON-Schema, typisierte Werte; Fehler mit Datei und Schlüssel.
+  - Nur `yaml.safe_load`, Prüfung gegen Code-Typen (unveränderliche dataclasses, keine weitere Abhängigkeit; PO 2026-12-17), typisierte Werte; Fehler mit Datei und Schlüssel.
+  - Ungültige Nutzerdatei → ignoriert, Standardwerte gelten, Warnung (ARCH-008); unbekannte Schlüssel → Warnung; Schlüssel wie `api_key` werden abgelehnt.
+  - Standardwerte als Paketdaten `src/jarvis/config/default/*.yaml` (ARCH-008 nennt `config/default/`; im Paket, damit die Installation sie mitbringt).
   - Auflage A-6: Ist ein Ausweichzugang `aktiv: true`, ist `ausweich.budget_usd` Pflicht, sonst Startabbruch.
   - `Uhr`-Port: jetzt, schlafen, Zeitgeber; Echtzeit- und simulierte Uhr; Tages-, Monats- (Stichtag) und Pausenereignisse.
 - **Abgrenzung:** keine Oberfläche zum Bearbeiten.
 
 ## Akzeptanzkriterien
-- [ ] SWR-CORE-019: Änderung von Befehlswort, Satzgrenze „kurz“ und Modellname in der Konfiguration wirkt nach Neustart (Test).
-- [ ] A-6: Konfiguration mit `ausweich.aktiv: true` ohne `budget_usd` bricht den Start mit Fehlermeldung ab (Test)
-- [ ] Simulierte Uhr löst Tageswechsel und Stichtag (11.) korrekt aus (Test)
+- [x] SWR-CORE-019: Änderung von Befehlswort, Satzgrenze „kurz“ und Modellname in der Konfiguration wirkt nach Neustart (Test).
+- [x] A-6: Konfiguration mit `ausweich.aktiv: true` ohne `budget_usd` bricht den Start mit Fehlermeldung ab (Test)
+- [x] Simulierte Uhr löst Tageswechsel und Stichtag (11.) korrekt aus (Test)
 
 ## Auswirkungsanalyse
 Teil von STORY-012 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-17 Sinnprüfung: Abweichung „JSON-Schema“ (Ticket) vs. „Code-Typen“ (ARCH-008); PO: dataclasses ohne neue Abhängigkeit. PyYAML ist mit ARCH-008 (G2) entschieden und wird als Abhängigkeit eingetragen.
+- 2026-12-17: Umsetzung `jarvis.config` (dataclasses, Standardwerte als Paketdaten), `jarvis.core.uhr` (simulierte und Echtzeit-Uhr). 115 Tests grün, Abdeckung 99 %. Kritiker: bestanden (`docs/reviews/REVIEW-2026-12-17-task-016.md`); Funde als TASK-047 (Härtung), TASK-048 (Echtzeituhr), TASK-049 (Schema-Abgleich, Preise).

@@ -1,0 +1,5 @@
+# jarvis.yaml – Allgemeines (ARCH-008). Nutzerwerte in ~/.config/jarvis/jarvis.yaml überschreiben schlüsselweise.
+debug: false
+sicherung:
+  ziel: "~/NetworkDrives/Projekte/Backup/Jarvis"   # PO 2026-12-16 (data-model.md)
+  uhrzeit: "03:00"

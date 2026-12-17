@@ -7,13 +7,16 @@ name = "jarvis"
 version = "0.0.1"
 description = "Jarvis – privater Sprachassistent (Stufe 1)"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["PyYAML>=6"]
 
 [project.optional-dependencies]
 dev = ["pytest>=9", "pytest-cov>=6", "ruff>=0.17"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"jarvis.config" = ["default/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

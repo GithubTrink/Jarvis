@@ -1,0 +1,8 @@
+# preise.yaml – USD je 1 Mio. Tokens (docs/model-setup.md §4.1). Fehlt ein Preis, verweigert der Kern das Modell.
+# Vor Inbetriebnahme auf der Preisseite des Anbieters prüfen; Haiku-Werte wie im Kostenprotokoll der Spikes.
+stand: "2026-12-17"
+quelle: "https://www.anthropic.com/pricing"
+modelle:
+  "claude-haiku-5-5": { eingabe: 0.10, ausgabe: 0.50, cache_schreiben: 0.125, cache_lesen: 0.01 }
+  "claude-sonnet-5-5": { eingabe: 2.00, ausgabe: 10.00, cache_schreiben: 2.50, cache_lesen: 0.10 }
+  "claude-opus-5-5": { eingabe: 4.00, ausgabe: 20.00, cache_schreiben: 5.00, cache_lesen: 0.20 }
