@@ -1,15 +1,29 @@
-"""Gemeinsame Test-Fixtures: Leitplanken für jeden Test (TASK-015, Auflage A-1)."""
+"""Gemeinsame Test-Fixtures: Leitplanken für jeden Test (TASK-015, Auflage A-1; gehärtet in TASK-036)."""
 
 from __future__ import annotations
 
 import pytest
 
-from tests.leitplanken import netzsperre_aktivieren, waechter_aktivieren
+from tests.leitplanken import (
+    audit_hook_abschalten,
+    audit_hook_einsetzen,
+    netzsperre_aktivieren,
+    waechter_aktivieren,
+)
+
+
+def pytest_configure(config):
+    audit_hook_einsetzen()  # Schutz schon beim Einsammeln der Tests
+
+
+def pytest_unconfigure(config):
+    audit_hook_abschalten()
 
 
 @pytest.fixture(autouse=True)
 def _leitplanken(request, tmp_path, monkeypatch):
-    for var, name in (("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"), ("XDG_RUNTIME_DIR", "run")):
+    for var, name in (("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"), ("XDG_RUNTIME_DIR", "run"),
+                      ("XDG_STATE_HOME", "state"), ("XDG_CACHE_HOME", "cache"), ("HOME", "home")):
         verzeichnis = tmp_path / "xdg" / name
         verzeichnis.mkdir(parents=True)
         verzeichnis.chmod(0o700)

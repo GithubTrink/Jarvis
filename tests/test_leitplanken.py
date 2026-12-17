@@ -16,14 +16,15 @@ import pytest
 from tests.leitplanken import EchteDatenFehler, NetzGesperrtFehler
 
 ENV_NAME = "." + "env"  # nie als Literal im Klartext verwenden
+_ECHT_HOME = pathlib.Path.home()  # beim Einsammeln; im Test zeigt HOME nach tmp_path (TASK-036)
 
 
 def _echt_data() -> pathlib.Path:
-    return pathlib.Path.home() / ".local" / "share" / "jarvis"
+    return _ECHT_HOME / ".local" / "share" / "jarvis"
 
 
 def _echt_config() -> pathlib.Path:
-    return pathlib.Path.home() / ".config" / "jarvis"
+    return _ECHT_HOME / ".config" / "jarvis"
 
 
 # --- Fehlerklassen -------------------------------------------------------
