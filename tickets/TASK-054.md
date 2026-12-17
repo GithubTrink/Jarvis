@@ -1,0 +1,100 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: TASK-054
+type: TASK
+title: "IPC-Server härten: Zeilengröße beim Senden, zweite Instanz, Drosselung"
+parent: STORY-012
+depends_on: [TASK-019]
+sprint: null
+release: null
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: review_finding
+  trigger: "G8-Audit und Kritiker TASK-019 (docs/reviews/SECURITY-2026-12-17-task-019.md, REVIEW-2026-12-17-task-019.md)"
+  summary: "Audit M-1, N-1..N-3; Kritiker F-02..F-05"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: [SYS-REQ-OPS-001]
+  swr: [SWR-CORE-019]
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: [ARCH-023, ARCH-028]
+  adr: [ARCH-008]
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [unit]
+  tests: []
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: true
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-17T19:20:00Z, by: R4, event: created, to: backlog, note: "Funde G8/Kritiker TASK-019" }
+---
+
+## Beschreibung
+- **Ziel:** IPC robust gegen übergroße Nachrichten, Doppelstart und Protokollflut; Auflage aus G8 (M-1) **vor TASK-032** (Anzeige-Client).
+- **Technischer Inhalt:**
+  - M-1 (mittel): nach `json.dumps` Bytelänge gegen `MAX_ZEILE` prüfen, Übergröße verwerfen und protokollieren; Schemagrenzen so, dass `zustand_voll` im ungünstigsten Fall < 1 MiB bleibt; Steuerzeichen außer `\n`/`\t` filtern.
+  - N-1/F-03: veralteten Socket nur nach Verbindungsversuch (`ECONNREFUSED`) oder per `flock`-Sperre ersetzen; `stop()` löscht nur den eigenen Socket.
+  - N-2: Warnungen bei abgewiesenen Nachrichten drosseln bzw. nach N Ablehnungen trennen.
+  - N-3: `XDG_RUNTIME_DIR` prüfen (Eigentümer, 0700, vorhanden) → `IpcFehler`.
+  - F-04: `anzeige_fehler` immer protokollieren (docs/ipc-api.md:32). F-05: Aufräumen, wenn `start_unix_server` scheitert.
+  - F-02: Systemtest SWR-CORE-022 mit echtem `ss -ltnup -p` / `ss -lx`, sobald das Kern-Hauptprogramm läuft (mit TASK-035).
+
+## Akzeptanzkriterien
+- [ ] Keine gesendete Zeile ist größer als 1 MiB; `zustand_voll` im ungünstigsten Fall bleibt gültig (Test)
+- [ ] Zweiter Start bei laufender Instanz bricht mit Fehler ab und lässt deren Socket bestehen (Test)
+- [ ] 1000 ungültige Nachrichten erzeugen höchstens eine begrenzte Zahl Protokolleinträge (Test)
+- [ ] Fehlendes oder fremdes `XDG_RUNTIME_DIR` ergibt `IpcFehler` (Test); `anzeige_fehler` wird protokolliert (Test)
+- [ ] Systemtest: laufender Jarvis-Kern ohne TCP/UDP-Lauschport (`ss`), IPC-Socket 0600 (nach TASK-035)
+
+## Notizen & Entscheidungen
+- 2026-12-17: aus G8-Audit und Kritiker-Review TASK-019 angelegt; M-1 ist G8-Auflage.
