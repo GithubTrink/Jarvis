@@ -22,7 +22,7 @@
 
 Regeln:
 - Kein Agent und kein Werkzeug der Entwicklung liest `.env` (Projektregel). Tests nutzen einen erkennbaren **Testschlüssel** (`sk-test-JARVIS-…`) über die Umgebung.
-- Der Schlüssel erscheint nie in Prompt, Protokoll, Wortlaut, Gedächtnis, Anzeige, Fehlermeldung oder Absturzbericht. Umsetzung: (a) Adapter loggt keine Header/Anfrageobjekte; (b) Schwärzungsfilter in Protokoll/Wortlaut/Gedächtnis/IPC ersetzt registrierte Geheimniswerte und Muster (`sk-ant-…`) durch `[GEHEIM]`; (c) Ausnahme-Texte des SDK werden vor dem Protokollieren gefiltert.
+- Der Schlüssel erscheint nie in Prompt, Protokoll, Wortlaut, Gedächtnis, Anzeige, Fehlermeldung oder Absturzbericht. Umsetzung: (a) Adapter loggt keine Header/Anfrageobjekte; (b) Schwärzungsfilter in Protokoll/Wortlaut/Gedächtnis/IPC ersetzt registrierte Geheimniswerte und Muster (`sk-ant-…`) durch `[GESCHWÄRZT]`; (c) Ausnahme-Texte des SDK werden vor dem Protokollieren gefiltert.
 - Nach dem Laden wird die Umgebungsvariable im Prozess entfernt, damit Unterprozesse (Piper, ffmpeg) sie nicht erben.
 - Prüfung: Unit-Test mit Testschlüssel über alle Senken (SWR-CORE-020), Secret-Scan (gitleaks) im CI.
 - Rotation: neuen Schlüssel in der Anthropic-Konsole erzeugen, `.env` ersetzen, Dienst neu starten, alten Schlüssel widerrufen (S14). Ablage des Schlüssels zusätzlich in KeePassXC.

@@ -44,7 +44,8 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests:
+    - tests/test_schwaerzung_haerten.py
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -100,3 +101,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review und Security-Audit (G8) zu TASK-017 angelegt; G8 mit Auflage M-1 bis M-3 in Folgetickets.
+- 2026-12-18: umgesetzt (noch nicht abgenommen): neues Modul `sec/absicherung.py` (Hooks, Handler-Filter), `schwaerzung.py` erweitert; Marke vereinheitlicht auf `[GESCHWÄRZT]` (Dokument angepasst, Code und Test blieben). Offene Funde siehe Bericht.
