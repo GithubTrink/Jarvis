@@ -215,3 +215,61 @@ def test_tokens_farben_als_qcolor_mit_alpha():
     assert abs(tok["farbe"]["grid"].alphaF() - 0.035) < 0.01
     assert tok["groesse"]["statusbar_height"] == 120
     assert tok["schrift"]["groesse"]["status_value"] == 40
+
+
+# ── Netzsperre der QML-Engine (ARCH-004, SEC-F-01) ──────────────
+
+
+def test_qml_engine_stellt_keine_netzanfragen(qapp):
+    import socket
+    import threading
+
+    from PySide6.QtQml import QQmlApplicationEngine
+
+    treffer: list[bytes] = []
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(5)
+    srv.settimeout(0.2)
+    port = srv.getsockname()[1]
+    stop = threading.Event()
+
+    def annehmen():
+        while not stop.is_set():
+            try:
+                c, _ = srv.accept()
+            except OSError:
+                continue
+            treffer.append(c.recv(200))
+            c.close()
+
+    t = threading.Thread(target=annehmen, daemon=True)
+    t.start()
+    engine = QQmlApplicationEngine()
+    anzeige_app.sperre_netz(engine)
+    # Text ohne textFormat (AutoText) mit einem Bild auf den lokalen Listener: ohne Sperre käme eine Anfrage an.
+    engine.rootContext().setContextProperty("inhalt", f'<img src="http://127.0.0.1:{port}/x.png">hallo')
+    engine.loadData(
+        b"import QtQuick\nimport QtQuick.Window\n"
+        b"Window { visible: true; width: 200; height: 100; Text { text: inhalt } }"
+    )
+    assert engine.rootObjects()
+    ende = time.monotonic() + 1.5
+    while time.monotonic() < ende:
+        QCoreApplication.processEvents()
+        time.sleep(0.01)
+    stop.set()
+    t.join(2)
+    srv.close()
+    engine.rootObjects()[0].hide()
+    shiboken6.delete(engine)
+    assert treffer == []
+
+
+def test_baue_fenster_setzt_netzsperre(qapp):
+    z = AnzeigeZustand()
+    engine, fenster = anzeige_app.baue_fenster(z, tokens=lade_tokens(), screen=qapp.primaryScreen())
+    try:
+        assert engine.networkAccessManagerFactory() is not None
+    finally:
+        shiboken6.delete(engine)
