@@ -7,7 +7,7 @@ Rohes HTML im Markdown bleibt wörtlicher Text; Link- und Bildziele werden verwo
 QML zeigt jedes Feld mit ``Text.PlainText`` (nie Rich-/Auto-/Markdown-Text).
 
 Blockarten: ``h`` (stufe 2|3, text), ``absatz`` (text, vorspann), ``liste`` (geordnet, eintraege), ``tabelle``
-(kopf, zeilen), ``code`` (text).
+(kopf, zeilen, bei Kürzung gekuerzt=True), ``code`` (text).
 """
 
 from __future__ import annotations
@@ -15,6 +15,10 @@ from __future__ import annotations
 import re
 
 MAX_BLOECKE = 2000
+# Grenzen für Tabellen (SEC-F-09): sie greifen beim Zerlegen, bevor Zellen entstehen
+MAX_SPALTEN = 12
+MAX_ZELLEN = 500  # je Tabelle (Kopf und Zeilen)
+MAX_ZELLEN_GESAMT = 2000  # alle Tabellen eines Dokuments
 
 # Steuerzeichen (außer Zeilenumbruch/Tab) sowie Bidi-/Zero-Width-Zeichen, die Text umdeuten oder verbergen
 _STEUER = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
@@ -73,13 +77,15 @@ def _inline(text: str) -> str:
     return "".join(teile).strip()
 
 
-def _zellen(zeile: str) -> list[str]:
+def _zellen(zeile: str, hoechstens: int) -> tuple[list[str], bool]:
+    """Zellen einer Tabellenzeile, höchstens ``hoechstens``; der Rest wird nie zerlegt. Zweiter Wert: abgeschnitten."""
     zeile = zeile.strip()
     if zeile.startswith("|"):
         zeile = zeile[1:]
     if zeile.endswith("|"):
         zeile = zeile[:-1]
-    return [_inline(z) for z in zeile.split("|")]
+    teile = zeile.split("|", hoechstens)
+    return [_inline(z) for z in teile[:hoechstens]], len(teile) > hoechstens
 
 
 def _ohne_schlussrauten(text: str) -> str:
@@ -103,7 +109,7 @@ def _ist_tabellenanfang(zeilen: list[str], i: int) -> bool:
         "|" in zeilen[i]
         and i + 1 < len(zeilen)
         and _ist_trenner(zeilen[i + 1])
-        and (("|" in zeilen[i + 1]) or len(_zellen(zeilen[i])) == 1)
+        and (("|" in zeilen[i + 1]) or len(_zellen(zeilen[i], 2)[0]) == 1)
     )
 
 
@@ -117,6 +123,7 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
     zeilen = bereinige(markdown).split("\n")
     bloecke: list[dict] = []
     i, n = 0, len(zeilen)
+    zellen_rest = MAX_ZELLEN_GESAMT
     while i < n and len(bloecke) < MAX_BLOECKE:
         z = zeilen[i]
         if not z.strip():
@@ -136,14 +143,26 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
             bloecke.append({"art": "h", "stufe": 2 if len(m.group(1)) <= 2 else 3, "text": text})
             i += 1
         elif _ist_tabellenanfang(zeilen, i):
-            kopf = _zellen(z)
+            limit = min(MAX_ZELLEN, zellen_rest)
             i += 2
-            zellen = []
+            if limit <= 0:  # Gesamtgrenze erreicht: nur noch ein Hinweis
+                while i < n and zeilen[i].strip():
+                    i += 1
+                bloecke.append({"art": "absatz", "text": "[Tabelle gekürzt]", "vorspann": False})
+                continue
+            kopf, gekuerzt = _zellen(z, min(MAX_SPALTEN, limit))
+            zeilen_max = max(0, limit // len(kopf) - 1)
+            daten: list[list[str]] = []
             while i < n and zeilen[i].strip():
-                zeile = (_zellen(zeilen[i]) + [""] * len(kopf))[: len(kopf)]
-                zellen.append(zeile)
+                if len(daten) < zeilen_max:
+                    zeile = _zellen(zeilen[i], len(kopf))[0]
+                    daten.append(zeile + [""] * (len(kopf) - len(zeile)))
+                else:
+                    gekuerzt = True  # weitere Zeilen werden übersprungen, ohne sie zu zerlegen
                 i += 1
-            bloecke.append({"art": "tabelle", "kopf": kopf, "zeilen": zellen})
+            zellen_rest -= len(kopf) * (1 + len(daten))
+            tabelle = {"art": "tabelle", "kopf": kopf, "zeilen": daten}
+            bloecke.append({**tabelle, "gekuerzt": True} if gekuerzt else tabelle)
         elif m := _LISTE.match(z):
             geordnet = m.group(1)[0].isdigit()
             eintraege: list[list[str]] = []

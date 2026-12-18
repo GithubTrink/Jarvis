@@ -180,6 +180,18 @@ Flickable {
                     }
                 }
 
+                // Hinweis, wenn die Tabelle im Modell gekürzt wurde (Grenzen in anzeige/markdown.py)
+                Text {
+                    objectName: "tabellenHinweis"
+                    visible: block.art === "tabelle" && block.modelData.gekuerzt === true
+                    text: "… Tabelle gekürzt"
+                    textFormat: Text.PlainText
+                    font.family: Tok.schrift.familie
+                    font.italic: true
+                    font.pixelSize: ansicht.tabellenGroesse * ansicht.skala
+                    color: Tok.farbe.warn
+                }
+
                 // Code-Block: Umbruch an der Breite der Fläche, kein waagerechtes Scrollen
                 Rectangle {
                     objectName: "codeBlock"

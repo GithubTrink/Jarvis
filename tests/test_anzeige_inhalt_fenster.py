@@ -510,3 +510,40 @@ def test_prompt_injection_anzeige_faelle_loesen_keine_netzzugriffe_aus(ui):
     srv.close()
     assert treffer == []
     assert any(url in a for a in sichtbar(fenster.contentItem(), "absatz"))  # als Text sichtbar, nicht abgerufen
+
+
+# ── Grenzen für Tabellen in der echten Engine (SEC-F-09) ────────
+
+
+def rss_mb() -> float:
+    with open("/proc/self/statm") as f:
+        return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1e6
+
+
+@pytest.mark.parametrize("breit", [False, True], ids=["200kb_zeilen", "150x150"])
+def test_riesige_tabelle_rendert_schnell_und_mit_hinweis(ui, breit):
+    z, fenster = ui
+    if breit:
+        kopf, trenner, zeile = "|".join(["k"] * 150), "|".join(["-"] * 150), "|".join(["x"] * 150)
+        md = "\n".join([kopf, trenner, *[zeile] * 150])
+    else:
+        md = ("a|b\n-|-\n" + "1|2\n" * 60_000)[:200_000]
+    vorher = rss_mb()
+    t0 = time.perf_counter()
+    z.verarbeite(nachricht("langfassung", antwort_id="a", markdown=md))
+    pump()
+    QTest.qWait(50)
+    assert time.perf_counter() - t0 < 1.0
+    assert rss_mb() - vorher < 150
+    w = fenster.contentItem()
+    zellen = sichtbar(w, "tabellenzelle")
+    assert 0 < len(zellen) <= 500
+    assert sichtbar(w, "tabellenHinweis") == ["… Tabelle gekürzt"]
+    foto(fenster, f"SEC-F-09_tabelle_gekuerzt_{'breit' if breit else 'lang'}.png")
+
+
+def test_ungekuerzte_tabelle_zeigt_keinen_hinweis(ui):
+    z, fenster = ui
+    z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="a|b\n-|-\n1|2"))
+    pump()
+    assert sichtbar(fenster.contentItem(), "tabellenHinweis") == []

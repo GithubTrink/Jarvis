@@ -7,7 +7,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from jarvis.anzeige.markdown import MAX_BLOECKE, bereite_auf
+from jarvis.anzeige.markdown import (
+    MAX_BLOECKE,
+    MAX_SPALTEN,
+    MAX_ZELLEN,
+    MAX_ZELLEN_GESAMT,
+    bereite_auf,
+)
 
 BEISPIEL = """\
 Erster Absatz als Vorspann.
@@ -194,3 +200,63 @@ def test_markdown_ergebnis_bleibt_nach_der_umstellung_gleich():
     assert bereite_auf("**a** __b__ *c* _d_")[0]["text"] == "a b c _d_"
     assert bereite_auf("a * b * c")[0]["text"] == "a * b * c"
     assert bereite_auf("snake_case_name")[0]["text"] == "snake_case_name"
+
+
+# ── Grenzen für Tabellen (SEC-F-09): greifen im Modell, bevor Zellen entstehen ──────────────────────────────────
+
+
+def tabelle(spalten: int, zeilen: int, zelle: str = "x") -> str:
+    kopf = "|".join(["k"] * spalten)
+    trenner = "|".join(["-"] * spalten)
+    zeile = "|".join([zelle] * spalten)
+    return "\n".join([kopf, trenner, *[zeile] * zeilen])
+
+
+def zellen_von(block: dict) -> int:
+    return len(block["kopf"]) + sum(len(z) for z in block["zeilen"])
+
+
+def test_grenzen_stehen_fest():
+    assert (MAX_SPALTEN, MAX_ZELLEN) == (12, 500) and MAX_ZELLEN_GESAMT >= MAX_ZELLEN
+
+
+def test_kleine_tabelle_bleibt_ungekuerzt():
+    (b,) = bereite_auf(tabelle(3, 4))
+    assert zellen_von(b) == 15 and "gekuerzt" not in b
+
+
+@pytest.mark.parametrize(("spalten", "zeilen"), [(150, 150), (13, 3), (2, 100_000), (30_000, 1), (12, 1000)])
+def test_tabelle_wird_im_modell_gekuerzt(spalten, zeilen):
+    import time
+
+    md = tabelle(spalten, zeilen)[:GROSS]
+    t0 = time.perf_counter()
+    bloecke = bereite_auf(md)
+    assert time.perf_counter() - t0 < GRENZE_S
+    (b,) = bloecke
+    assert b["art"] == "tabelle" and b["gekuerzt"] is True  # Hinweis „gekürzt“ liegt im Modell
+    assert len(b["kopf"]) <= MAX_SPALTEN and zellen_von(b) <= MAX_ZELLEN
+    assert all(len(z) == len(b["kopf"]) for z in b["zeilen"])
+
+
+def test_spaltenzahl_wird_abgeschnitten_zeilen_bleiben_gleich_lang():
+    (b,) = bereite_auf(tabelle(20, 3))
+    assert len(b["kopf"]) == MAX_SPALTEN and [len(z) for z in b["zeilen"]] == [MAX_SPALTEN] * 3 and b["gekuerzt"]
+
+
+def test_gesamtgrenze_gilt_fuer_alle_tabellen_eines_dokuments():
+    md = "\n\n".join([tabelle(12, 40)] * 50)
+    bloecke = bereite_auf(md)
+    tabellen = [b for b in bloecke if b["art"] == "tabelle"]
+    assert sum(zellen_von(b) for b in tabellen) <= MAX_ZELLEN_GESAMT
+    assert len(tabellen) < 50 and bloecke[-1]["art"] == "absatz" and "gekürzt" in bloecke[-1]["text"]
+
+
+def test_viele_tabellen_bleiben_schnell_und_klein():
+    import time
+
+    md = ("a|b\n-|-\n1|2\n\n" * 60_000)[:GROSS]
+    t0 = time.perf_counter()
+    bloecke = bereite_auf(md)
+    assert time.perf_counter() - t0 < GRENZE_S
+    assert sum(zellen_von(b) for b in bloecke if b["art"] == "tabelle") <= MAX_ZELLEN_GESAMT
