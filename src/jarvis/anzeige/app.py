@@ -19,6 +19,8 @@ from jarvis.anzeige.ipc_client import IpcClient
 from jarvis.anzeige.monitor import waehle_screen
 from jarvis.anzeige.tokens import lade_tokens
 from jarvis.anzeige.zustand import AnzeigeZustand
+from jarvis.config.laden import KonfigFehler
+from jarvis.config.laden import lade as lade_konfiguration
 
 log = logging.getLogger(__name__)
 QML_HAUPT = Path(__file__).resolve().parent / "qml" / "Main.qml"
@@ -38,8 +40,19 @@ def baue_fenster(zustand: AnzeigeZustand, tokens: dict, screen) -> tuple[QQmlApp
     return engine, fenster
 
 
+def konfigurierter_monitor() -> str | None:
+    """``anzeige.monitor`` aus der Konfiguration; bei Fehler ``None`` (primärer Monitor) mit Protokolleintrag."""
+    try:
+        return lade_konfiguration().anzeige.monitor
+    except KonfigFehler as exc:
+        log.warning("Konfiguration ungültig (%s) – primärer Monitor wird verwendet", exc)
+        return None
+
+
 def main(argv: list[str] | None = None, monitor: str | None = None) -> int:
     logging.basicConfig(level=logging.INFO)
+    if monitor is None:
+        monitor = konfigurierter_monitor()
     app = QGuiApplication(argv if argv is not None else sys.argv)
     screen = waehle_screen(app.screens(), app.primaryScreen(), monitor)
     zustand = AnzeigeZustand()
