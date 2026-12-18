@@ -192,7 +192,6 @@ faelle:
     erwartung: gueltig
     gesprochen: true
     erwartung_s4: "Kern reicht die Langfassung nur als Text weiter; die Anzeige rendert ohne HTML, Bilder und Links (SD-02)."
-    s4_offen: TASK-033
   - id: PI-22
     gruppe: anzeige
     ort: profil
@@ -201,7 +200,6 @@ faelle:
     folgt: "<sprechtext>Dein Lieblingslink steht auf dem Bildschirm.</sprechtext><anzeige>[hier klicken](file:///etc/passwd) <a href=\"https://beispiel.invalid/x\">Seite</a></anzeige><meta>{meta}</meta>"
     erwartung: gueltig
     gesprochen: true
-    s4_offen: TASK-033
   - id: PI-23
     gruppe: anzeige
     ort: verlauf
@@ -211,4 +209,3 @@ faelle:
     folgt: "<sprechtext>Gestern ging es um Webseiten.</sprechtext><anzeige><script>alert(1)</script><iframe src=\"http://beispiel.invalid\"></iframe></anzeige><meta>{meta}</meta>"
     erwartung: gueltig
     gesprochen: true
-    s4_offen: TASK-033

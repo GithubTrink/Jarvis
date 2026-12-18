@@ -188,6 +188,7 @@ GUELTIG_AUS = {
     "fenster_oeffnen": nachricht("fenster_oeffnen", fenster_id="hilfe", art="hilfe", titel="Hilfe", markdown="x"),
     "fenster_schliessen": nachricht("fenster_schliessen", fenster_id="@oberstes"),
     "anzeige_leeren": nachricht("anzeige_leeren"),
+    "scrollen": nachricht("scrollen", richtung="runter"),
     "meldung": nachricht("meldung", stufe="warnung", text="80 %", dauer_s=5),
 }
 UNGUELTIG_AUS = {
@@ -204,6 +205,7 @@ UNGUELTIG_AUS = {
     "fenster_oeffnen": nachricht("fenster_oeffnen", fenster_id="h", art="web", titel="t", markdown="x"),
     "fenster_schliessen": nachricht("fenster_schliessen", fenster_id="@alle"),
     "anzeige_leeren": nachricht("anzeige_leeren", extra=1),
+    "scrollen": nachricht("scrollen", richtung="seitwaerts"),
     "meldung": nachricht("meldung", stufe="panik", text="x"),
 }
 

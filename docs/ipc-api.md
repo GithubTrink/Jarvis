@@ -50,6 +50,7 @@ Die Anzeige sendet **keine** Befehle, die Daten oder den Dialog ändern (Mute, D
 | `fenster_oeffnen` | `fenster_id`, `art` ∈ {verlauf, hilfe}, `titel`, `markdown` | Verlauf, Hilfe | UI-006, CORE-010 |
 | `fenster_schliessen` | `fenster_id` oder `@oberstes` | „Anzeige schließen“, „Zurück“ | CORE-010 |
 | `anzeige_leeren` | – | „Anzeige schließen“ ohne Zusatzfenster | CORE-010 |
+| `scrollen` | `richtung` (runter/hoch) | „Weiter runter/hoch“: Langfassung bzw. oberstes Zusatzfenster um eine Bildschirmseite | UI-008 |
 | `meldung` | `stufe`, `text`, `dauer_s` | Warnung 80 %, Wechsel auf Ausweichzugang, Sperre, offline, Konfigurationsfehler, „Echo-Unterdrückung fehlt“ | CORE-016, -018 |
 
 Anzeigeregeln: Markdown ohne HTML, keine Links, keine externen Ressourcen (ARCH-004). Text aus `debug_text` und `markdown` wird nie als Steuerzeichen interpretiert.

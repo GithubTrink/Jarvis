@@ -80,6 +80,9 @@
       "$ref": "#/$defs/anzeige_leeren"
     },
     {
+      "$ref": "#/$defs/scrollen"
+    },
+    {
       "$ref": "#/$defs/meldung"
     }
   ],
@@ -701,6 +704,30 @@
       },
       "required": [
         "typ"
+      ],
+      "unevaluatedProperties": false
+    },
+    "scrollen": {
+      "description": "Kern → Anzeige: Sprachbefehl „weiter runter/hoch“ (SWR-UI-008): Langfassung bzw. oberstes Zusatzfenster um eine Bildschirmseite verschieben, ohne Modellaufruf.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/kopf"
+        }
+      ],
+      "properties": {
+        "typ": {
+          "const": "scrollen"
+        },
+        "richtung": {
+          "enum": [
+            "runter",
+            "hoch"
+          ]
+        }
+      },
+      "required": [
+        "typ",
+        "richtung"
       ],
       "unevaluatedProperties": false
     },

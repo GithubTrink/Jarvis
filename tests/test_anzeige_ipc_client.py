@@ -251,3 +251,24 @@ def test_nan_und_infinity_werden_verworfen(app, konstante, monkeypatch):
     zeile = f'{{"v":1,"id":0,"zeit":"2026-12-18T10:00:00+01:00","typ":"kosten","heute_usd":{konstante}}}'.encode()
     assert client._verarbeite(zeile) is True  # Zeile verworfen, Verbindung bleibt
     assert empfangen == []
+
+
+def test_fenster_geschlossen_geht_an_den_kern(kern, app):
+    """TASK-033: Esc/× an einem Zusatzfenster geht als ``fenster_geschlossen`` an den Kern (schemagültig)."""
+    empfangen: list[dict] = []
+    c = IpcClient(wiederverbindung_ms=100)
+    c.nachricht.connect(empfangen.append)
+    c.start()
+    try:
+        warte(lambda: any(n["typ"] == "zustand_voll" for n in empfangen))
+        c.sende_fenster_geschlossen("verlauf-1", "tastatur")
+        warte(lambda: any(n["typ"] == "fenster_geschlossen" for n in kern.eingang))
+        (n,) = [n for n in kern.eingang if n["typ"] == "fenster_geschlossen"]
+        assert (n["fenster_id"], n["ursache"]) == ("verlauf-1", "tastatur")
+    finally:
+        c.stop()
+
+
+def test_fenster_geschlossen_ohne_verbindung_wird_verworfen(app):
+    c = IpcClient(wiederverbindung_ms=100)
+    c.sende_fenster_geschlossen("verlauf-1", "maus")  # kein Fehler, nichts zu senden
