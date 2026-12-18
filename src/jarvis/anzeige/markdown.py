@@ -19,18 +19,45 @@ MAX_BLOECKE = 2000
 # Steuerzeichen (außer Zeilenumbruch/Tab) sowie Bidi-/Zero-Width-Zeichen, die Text umdeuten oder verbergen
 _STEUER = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
 _FENCE = re.compile(r"^\s*(```|~~~)")
-_KOPF = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
+_KOPF = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)$")
 _LISTE = re.compile(r"^\s*([-*+]|\d+[.)])\s+(.*)$")
-_TRENNER = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
-_BILD = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
-_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-_FETT = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
-_KURSIV = re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])")
+_FETT = re.compile(r"\*\*((?:[^*]|\*(?!\*))+?)\*\*|__((?:[^_]|_(?!_))+?)__")
+_KURSIV = re.compile(r"(?<![\w*])\*(?!\s)([^*]+?)(?<!\s)\*(?![\w*])")
+_TRENNZEICHEN = frozenset(" \t|:-")
 _CODE = re.compile(r"(`[^`]+`)")
 
 
 def bereinige(text: str) -> str:
     return _STEUER.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
+
+
+def _ohne_ziele(text: str) -> str:
+    """Ersetzt ``[t](ziel)`` und ``![t](ziel)`` durch ``t`` in einem Durchlauf (linear; kein Regex mit Rücklauf)."""
+    teile: list[str] = []
+    i, n = 0, len(text)
+    schliesst = klammer = -2  # Lage der nächsten "]" bzw. ")" (-1: es gibt keine mehr)
+    while i < n:
+        k = text.find("[", i)
+        if k < 0:
+            break
+        if schliesst != -1 and schliesst < k:
+            schliesst = text.find("]", k + 1)
+        if schliesst == -1:
+            break
+        ende = schliesst  # "]" nach der öffnenden Klammer
+        if text.startswith("(", ende + 1):
+            if klammer != -1 and klammer < ende + 2:
+                klammer = text.find(")", ende + 2)
+            if klammer == -1:
+                break
+            teile.append(text[i : k - 1 if k > i and text[k - 1] == "!" else k])
+            teile.append(text[k + 1 : ende])
+            i = klammer + 1
+        else:
+            teile.append(text[i : k + 1])
+            i = k + 1
+    teile.append(text[i:])
+    return "".join(teile)
 
 
 def _inline(text: str) -> str:
@@ -40,8 +67,7 @@ def _inline(text: str) -> str:
         if teil.startswith("`") and teil.endswith("`") and len(teil) > 2:
             teile.append(teil[1:-1])
             continue
-        teil = _BILD.sub(r"\1", teil)
-        teil = _LINK.sub(r"\1", teil)
+        teil = _ohne_ziele(teil)
         teil = _FETT.sub(lambda m: m.group(1) or m.group(2), teil)
         teile.append(_KURSIV.sub(r"\1", teil))
     return "".join(teile).strip()
@@ -56,12 +82,27 @@ def _zellen(zeile: str) -> list[str]:
     return [_inline(z) for z in zeile.split("|")]
 
 
+def _ohne_schlussrauten(text: str) -> str:
+    """Entfernt Leerraum am Ende und eine abschließende Rautenfolge, wenn ein Leerzeichen davor steht."""
+    text = text.rstrip()
+    j = len(text)
+    while j > 0 and text[j - 1] == "#":
+        j -= 1
+    if j < len(text) and (j == 0 or text[j - 1] in " \t"):
+        text = text[:j].rstrip()
+    return text
+
+
+def _ist_trenner(zeile: str) -> bool:
+    """Trennzeile einer Tabelle: nur ``|``, ``:``, ``-`` und Leerraum, mindestens ein ``-``."""
+    return "-" in zeile and set(zeile) <= _TRENNZEICHEN
+
+
 def _ist_tabellenanfang(zeilen: list[str], i: int) -> bool:
     return (
         "|" in zeilen[i]
         and i + 1 < len(zeilen)
-        and "-" in zeilen[i + 1]
-        and _TRENNER.match(zeilen[i + 1]) is not None
+        and _ist_trenner(zeilen[i + 1])
         and (("|" in zeilen[i + 1]) or len(_zellen(zeilen[i])) == 1)
     )
 
@@ -91,7 +132,8 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
             i += 1  # schließender Zaun (oder Ende)
             bloecke.append({"art": "code", "text": "\n".join(code)})
         elif m := _KOPF.match(z):
-            bloecke.append({"art": "h", "stufe": 2 if len(m.group(1)) <= 2 else 3, "text": _inline(m.group(2))})
+            text = _inline(_ohne_schlussrauten(m.group(2)))
+            bloecke.append({"art": "h", "stufe": 2 if len(m.group(1)) <= 2 else 3, "text": text})
             i += 1
         elif _ist_tabellenanfang(zeilen, i):
             kopf = _zellen(z)
@@ -104,14 +146,14 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
             bloecke.append({"art": "tabelle", "kopf": kopf, "zeilen": zellen})
         elif m := _LISTE.match(z):
             geordnet = m.group(1)[0].isdigit()
-            eintraege: list[str] = []
+            eintraege: list[list[str]] = []
             while i < n:
                 m = _LISTE.match(zeilen[i])
                 if m and m.group(1)[0].isdigit() == geordnet:
-                    eintraege.append(m.group(2).strip())
+                    eintraege.append([m.group(2).strip()])
                     i += 1
                 elif zeilen[i].strip() and not _blockanfang(zeilen, i):
-                    eintraege[-1] += " " + zeilen[i].strip()
+                    eintraege[-1].append(zeilen[i].strip())
                     i += 1
                 elif not zeilen[i].strip():
                     nxt = next((k for k in range(i, n) if zeilen[k].strip()), None)
@@ -122,7 +164,8 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
                         break
                 else:
                     break
-            bloecke.append({"art": "liste", "geordnet": geordnet, "eintraege": [_inline(e) for e in eintraege]})
+            texte = [_inline(" ".join(e)) for e in eintraege]
+            bloecke.append({"art": "liste", "geordnet": geordnet, "eintraege": texte})
         else:
             absatz = [z.strip()]
             i += 1

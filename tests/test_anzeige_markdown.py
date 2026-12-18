@@ -130,3 +130,67 @@ def test_anzeige_fall_wird_nur_als_text_aufbereitet(fall):
         assert gesamt.startswith("hier klicken ") and "etc/passwd" not in gesamt  # Markdown-Link ohne Ziel
     for b in bloecke:
         assert set(b) == {"art", "text", "vorspann"}  # keine Link-/Bildfelder im Modell
+
+
+# ── Laufzeit: der Parser läuft im Qt-Hauptthread und darf nie spürbar blockieren (F-01) ─────────────────────────
+
+GRENZE_S = 0.5
+GROSS = 200_000  # Schema: markdown.maxLength
+
+BOESE = {
+    "ueberschrift_leerraum": "# a" + " " * 5000 + "x",
+    "ueberschrift_nur_leerraum": "#" + " " * 5000,
+    "ueberschrift_schluss_raute": "# a " + "# " * 5000,
+    "viele_rauten": "#" * GROSS,
+    "viele_rauten_zeilen": "\n".join(["#" * 50] * 4000),
+    "eckklammern_auf": "[" * GROSS,
+    "klammer_zu_klammer_auf": "](" * (GROSS // 2),
+    "bild_anfang": "![" * (GROSS // 2),
+    "link_ohne_ende": "[a](" * (GROSS // 4),
+    "link_lang_offen": "[" + "a" * GROSS,
+    "bild_lang_offen": "![a](" + "b" * GROSS,
+    "backticks": "`" * GROSS,
+    "sterne": "*a" * (GROSS // 2),
+    "doppelsterne": "**a" * (GROSS // 3),
+    "unterstriche": "__a" * (GROSS // 3),
+    "lange_zeile": "x" * GROSS,
+    "lange_listenzeile": "- " + "x " * (GROSS // 2),
+    "gemischt": ("# [a](b) ![c](d) `e` **f** *g* | h |\n" * (GROSS // 40)),
+    "tabelle_pipes": "|" * GROSS + "\n" + "|-" * 1000,
+    "tabelle_viele_zeilen": "a|b\n-|-\n" + "1|2\n" * (GROSS // 4),
+    "verschachtelte_listen": "\n".join(" " * i + "- x" for i in range(0, 400)) * 100,
+    "tiefe_einrueckung": "\n".join("  " * i + "- x" for i in range(2000)),
+    "viele_zaeune": "```\n" * (GROSS // 4),
+    "viele_leerzeilen": "\n" * GROSS,
+    "kursiv_quadratisch": " *a*a" * (GROSS // 5),
+    "fett_quadratisch": " **a*a" * (GROSS // 6),
+    "trenner_leerraum": "a|b\n" + " " * GROSS + "-x",
+    "nur_leerraum_zeile": " " * GROSS,
+    "liste_leerraum": " " * GROSS + "- x",
+    "listenfortsetzung": "- a\n" + "x\n" * (GROSS // 2),
+}
+
+
+@pytest.mark.parametrize("name", sorted(BOESE))
+def test_aufbereitung_bleibt_linear_bei_boesartiger_eingabe(name):
+    import time
+
+    t0 = time.perf_counter()
+    bereite_auf(BOESE[name][:GROSS])
+    assert time.perf_counter() - t0 < GRENZE_S, name
+
+
+def test_markdown_ergebnis_bleibt_nach_der_umstellung_gleich():
+    """Link/Bild, Überschrift mit Schluss-Rauten, Fett und Kursiv wie zuvor (Regeln der Spezifikation §3.6)."""
+    assert bereite_auf("# Titel ##")[0]["text"] == "Titel"
+    assert bereite_auf("## Titel #x")[0]["text"] == "Titel #x"
+    assert bereite_auf("#   Titel   ")[0]["text"] == "Titel"
+    assert bereite_auf("####### sieben")[0]["art"] == "absatz"
+    assert bereite_auf("    # vier Leerzeichen")[0]["art"] == "absatz"
+    assert bereite_auf("[a [b](c) d")[0]["text"] == "a [b d"
+    assert bereite_auf("[a](b) [c](d) ![e](f)")[0]["text"] == "a c e"
+    assert bereite_auf("[offen](ohne ende")[0]["text"] == "[offen](ohne ende"
+    assert bereite_auf("[a] (b) und [c]")[0]["text"] == "[a] (b) und [c]"
+    assert bereite_auf("**a** __b__ *c* _d_")[0]["text"] == "a b c _d_"
+    assert bereite_auf("a * b * c")[0]["text"] == "a * b * c"
+    assert bereite_auf("snake_case_name")[0]["text"] == "snake_case_name"
