@@ -109,6 +109,29 @@ def test_qml_ohne_netz_und_dateizugriff():
         assert "Text.RichText" not in q and "Text.AutoText" not in q and "Text.MarkdownText" not in q
 
 
+def _bloecke(quelle: str, typ: str):
+    """Rumpf jedes ``typ { ... }``-Elements (geklammert gezählt)."""
+    for m in re.finditer(rf"(?<![\w.]){typ}\s*\{{", quelle):
+        tiefe, i = 1, m.end()
+        while tiefe and i < len(quelle):
+            tiefe += {"{": 1, "}": -1}.get(quelle[i], 0)
+            i += 1
+        yield quelle[m.end() : i - 1]
+
+
+def test_jedes_text_element_setzt_plaintext_und_kein_nachladen():
+    """Positiv formuliert (SEC-F-02): jedes Text-Element ist PlainText; keine Nachlade-Elemente."""
+    anzahl = 0
+    for p in QML.glob("*.qml"):
+        q = p.read_text(encoding="utf-8")
+        for rumpf in _bloecke(q, "Text"):
+            anzahl += 1
+            assert re.search(r"textFormat:\s*Text\.PlainText\b", rumpf), f"{p.name}: Text ohne PlainText"
+        for verboten in ("Image", "Loader", "FontLoader", "createComponent", "createQmlObject"):
+            assert not re.search(rf"(?<![\w.]){verboten}\b", q), f"{p.name}: {verboten}"
+    assert anzahl >= 6
+
+
 # ── SWR-UI-002 ──────────────────────────────────────────────────
 
 
