@@ -102,3 +102,4 @@ history:
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review und Security-Audit (G8) zu TASK-017 angelegt; G8 mit Auflage M-1 bis M-3 in Folgetickets.
 - 2026-12-18: umgesetzt (noch nicht abgenommen): neues Modul `sec/absicherung.py` (Hooks, Handler-Filter), `schwaerzung.py` erweitert; Marke vereinheitlicht auf `[GESCHWÄRZT]` (Dokument angepasst, Code und Test blieben). Offene Funde siehe Bericht.
+- 2026-12-18: Nacharbeit aus Prüfung: unraisablehook und Warnungen (eigener showwarning statt captureWarnings, das an einen NullHandler verlöre) geschwärzt, maskierter Umbruch (wörtliches \\n) erkannt, Leerraum im Wert vor Mustern entfernt (ReDoS), Kollisionstest korrigiert. Nicht umgesetzt (nur genannt): N-2..N-6, F-01/F-02/F-04/F-05 der Prüfung.

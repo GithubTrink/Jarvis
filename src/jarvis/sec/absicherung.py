@@ -8,10 +8,12 @@ die Schwärzung und hängt den ``ProtokollFilter`` an jeden vorhandenen und jede
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import sys
 import threading
 import traceback
+import warnings
 from types import TracebackType
 
 from jarvis.sec.schwaerzung import MARKE, ProtokollFilter, Schwaerzer
@@ -19,11 +21,19 @@ from jarvis.sec.schwaerzung import MARKE, ProtokollFilter, Schwaerzer
 _FEHLER = f"{MARKE} (Fehlerausgabe wegen fehlgeschlagener Schwärzung unterdrückt)\n"
 
 
+def _ersatz(obj: object) -> str:
+    try:
+        return repr(obj)
+    except Exception:  # noqa: BLE001
+        return "<nicht darstellbar>"
+
+
 class Absicherung:
     def __init__(self, schwaerzer: Schwaerzer) -> None:
         self._schwaerzer = schwaerzer
         self._filter = ProtokollFilter(schwaerzer)
         self._alt: tuple | None = None
+        self._warnung_alt = None
 
     # -- Ausgabe ohne Ausnahme zum Aufrufer ---------------------------------------------------------------------
     def _schreibe(self, kopf: str, typ, wert, tb: TracebackType | None) -> None:
@@ -45,6 +55,19 @@ class Absicherung:
             return
         name = args.thread.name if args.thread is not None else "<unbekannt>"
         self._schreibe(f"Exception in thread {name}:\n", args.exc_type, args.exc_value, args.exc_traceback)
+
+    def _unraisable_hook(self, args) -> None:
+        kopf = f"{args.err_msg or 'Exception ignored in'}: {_ersatz(args.object)}\n"
+        self._schreibe(kopf, args.exc_type, args.exc_value, args.exc_traceback)
+
+    def _warnung(self, message, category, filename, lineno, file=None, line=None) -> None:
+        # logging.captureWarnings würde Warnungen an einen NullHandler verlieren; hier bleiben sie sichtbar
+        try:
+            text = self._schwaerzer.schwaerze(warnings.formatwarning(message, category, filename, lineno, line))
+        except Exception:  # noqa: BLE001 - geschlossen ausfallen
+            text = _FEHLER
+        with contextlib.suppress(Exception):
+            (file or sys.stderr).write(text)
 
     def asyncio_handler(self, loop: asyncio.AbstractEventLoop, context: dict) -> None:
         try:
@@ -83,18 +106,22 @@ class Absicherung:
             original_init(handler, *args, **kwargs)
             absicherung._rueste(handler)
 
-        self._alt = (sys.excepthook, threading.excepthook, original_init)
+        self._alt = (sys.excepthook, threading.excepthook, original_init, sys.unraisablehook)
+        self._warnung_alt = warnings.showwarning
         for handler in self._alle_handler():
             self._rueste(handler)
         logging.Handler.__init__ = init  # type: ignore[method-assign]
         sys.excepthook = self._excepthook
         threading.excepthook = self._thread_hook
+        sys.unraisablehook = self._unraisable_hook
+        warnings.showwarning = self._warnung
         return self
 
     def rueckgaengig(self) -> None:
         if self._alt is None:
             return
-        sys.excepthook, threading.excepthook, logging.Handler.__init__ = self._alt  # type: ignore[method-assign]
+        sys.excepthook, threading.excepthook, logging.Handler.__init__, sys.unraisablehook = self._alt  # type: ignore[method-assign]
+        warnings.showwarning = self._warnung_alt
         self._alt = None
         for handler in self._alle_handler():
             if self._filter in handler.filters:

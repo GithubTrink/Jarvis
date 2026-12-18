@@ -173,10 +173,12 @@ def test_daten_ungueltiges_utf8_bleibt_erhalten(schwaerzer):
 
 
 def test_daten_schluesselkollision_verliert_nichts(schwaerzer):
-    neu = schwaerzer.schwaerze_daten({KEY + "1": "eins", KEY + "2": "zwei", PASSWORT: "drei"})
+    fremd = PRAEFIX + "api03-" + "Ab_-" * 6  # unregistriert, wird per Muster geschwärzt
+    neu = schwaerzer.schwaerze_daten({KEY: "eins", PASSWORT: "zwei", fremd: "drei"})
+    assert {schwaerzer.schwaerze(k) for k in (KEY, PASSWORT, fremd)} == {MARKE}  # echte Kollision
     assert len(neu) == 3
     assert sorted(neu.values()) == ["drei", "eins", "zwei"]
-    assert KEY not in repr(neu) and PASSWORT not in repr(neu)
+    assert KEY not in repr(neu) and PASSWORT not in repr(neu) and fremd not in repr(neu)
 
 
 def test_daten_unbekannte_objekte_nur_auf_wunsch_als_text(schwaerzer):
@@ -323,6 +325,74 @@ def test_asyncio_handler_direkt(schwaerzer, caplog):
     finally:
         loop.close()
         inst.rueckgaengig()
+
+
+# --- Prüfung TASK-050: unraisablehook, Warnungen, maskierter Umbruch, ReDoS ----------------------------------------
+
+def test_ausnahme_in_del_geschwaerzt_auf_stderr():
+    p = _lauf("""
+        class A:
+            def __del__(self):
+                raise RuntimeError('del ' + KEY)
+        a = A(); del a
+    """)
+    assert "RuntimeError" in p.stderr and MARKE in p.stderr
+    assert KEY not in p.stderr
+
+
+def test_warnung_geschwaerzt_auf_stderr():
+    p = _lauf("""
+        import warnings
+        warnings.warn('warnung ' + KEY)
+    """)
+    assert "warnung" in p.stderr and KEY not in p.stderr
+
+
+def test_unraisablehook_und_warnungen_werden_wiederhergestellt(schwaerzer):
+    vorher = (sys.unraisablehook, logging.getLogger("py.warnings").handlers[:])
+    import warnings
+    show = warnings.showwarning
+    inst = ab.installiere(schwaerzer)
+    assert sys.unraisablehook != vorher[0]
+    inst.rueckgaengig()
+    assert sys.unraisablehook == vorher[0] and warnings.showwarning == show
+
+
+def _bruchstuecke(text: str, wert: str, laenge: int = 8):
+    return [wert[i:i + laenge] for i in range(len(wert) - laenge + 1) if wert[i:i + laenge] in text]
+
+
+@pytest.mark.parametrize("stelle", [11, 40])
+@pytest.mark.parametrize("wert", [KEY, PASSWORT + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"])
+def test_maskierter_umbruch_repr_und_json(stelle, wert):
+    s = Schwaerzer()
+    s.registriere(wert)
+    gebrochen = wert[:stelle] + "\n" + wert[stelle:]
+    for text in (repr(gebrochen), json.dumps(gebrochen), repr(wert[:stelle] + "\r\n\t" + wert[stelle:])):
+        assert _bruchstuecke(s.schwaerze(text), wert) == [], text
+
+
+@pytest.mark.parametrize("stelle", [11, 40])
+def test_maskierter_umbruch_unregistrierter_schluessel(stelle):
+    fremd = PRAEFIX + "api03-" + "Ab_-" * 12
+    gebrochen = fremd[:stelle] + "\n" + fremd[stelle:]
+    for text in (repr(gebrochen), json.dumps(gebrochen)):
+        assert _bruchstuecke(Schwaerzer().schwaerze(text), fremd) == []
+
+
+def test_wert_mit_leerraum_keine_redos():
+    import time
+    s = Schwaerzer()
+    passphrase = "correct horse   battery staple " * 3
+    s.registriere(passphrase)
+    angriff = " " * 20000 + "x"
+    start = time.monotonic()
+    s.schwaerze(angriff)
+    s.schwaerze("correct " + " " * 20000)
+    assert time.monotonic() - start < 2.0
+    assert "battery" not in s.schwaerze(f"a {passphrase} b")
+    assert "battery" not in s.schwaerze("correct\nhorse battery staple correct horse battery staple correct horse "
+                                        "battery staple")
 
 
 # --- F-02/N-6: eine Marke ----------------------------------------------------------------------------------------

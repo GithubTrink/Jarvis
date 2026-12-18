@@ -18,8 +18,8 @@ MARKE = "[GESCHWÄRZT]"
 MIN_LAENGE = 8
 PRAEFIX_MIN = 16
 _PRAEFIX_OPTIONAL = 48  # so viele Zeichen hinter dem Mindestpräfix werden noch mit erfasst
-_LEER = r"\s*"
-_MUSTER = re.compile(r"sk-ant-(?:[A-Za-z0-9_-]|[ \t]*\r?\n[ \t]*(?=[A-Za-z0-9_-])){10,}")
+_LEER = r"(?:\s|\\[nrt])*"  # Leerraum, auch maskiert (wörtliches \n aus repr/JSON)
+_MUSTER = re.compile(r"sk-ant-(?:[A-Za-z0-9_-]|[ \t]*(?:\r?\n|\\[nrt])[ \t]*(?=[A-Za-z0-9_-])){10,}")
 _FORMATFEHLER = "(Formatfehler)"
 _UNBEKANNT = "<nicht darstellbar>"
 
@@ -32,11 +32,12 @@ def _ersatz_text(obj: object) -> str:
 
 
 def _vollmuster(wert: str) -> re.Pattern[str]:
-    return re.compile(_LEER.join(re.escape(c) for c in wert))
+    # Leerraum im Wert entfällt: die Lücke zwischen den Zeichen erlaubt ihn ohnehin (sonst ReDoS durch Mehrdeutigkeit)
+    return re.compile(_LEER.join(re.escape(c) for c in "".join(wert.split())))
 
 
 def _praefixmuster(wert: str) -> re.Pattern[str] | None:
-    zeichen = [re.escape(c) for c in wert]
+    zeichen = [re.escape(c) for c in "".join(wert.split())]
     if len(zeichen) <= PRAEFIX_MIN:
         return None
     kern = _LEER.join(zeichen[:PRAEFIX_MIN])
