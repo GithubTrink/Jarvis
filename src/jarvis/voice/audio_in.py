@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import queue
 import re
@@ -98,6 +99,19 @@ def pruefe_echo_cancel(quelle: str | None, ausfuehren: Callable | None = None) -
     if quelle not in namen:
         return EchoPruefung(False, quelle, f"echo-bereinigte Quelle {quelle} fehlt – kein Zuhören")
     return EchoPruefung(True, quelle, "")
+
+
+def lade_echo_cancel(ausfuehren: Callable | None = None, quelle: str = STANDARD_AEC_QUELLE) -> EchoPruefung:
+    """Lädt ``module-echo-cancel`` selbst, wenn es fehlt (TASK-088); liefert die Prüfung danach (fail-closed)."""
+    vorher = pruefe_echo_cancel(None, ausfuehren)
+    if vorher.ok:
+        return vorher
+    ausfuehren = ausfuehren or starte
+    with contextlib.suppress(Exception):
+        ausfuehren(["pactl", "load-module", "module-echo-cancel", f"source_name={quelle}",
+                    f"sink_name={quelle.removesuffix('-source')}-sink"], capture_output=True, text=True, timeout=10,
+                   zusatz_umgebung={"LC_ALL": "C"})
+    return pruefe_echo_cancel(None, ausfuehren)
 
 
 def _source_output_quellen(text: str, pid: int) -> list[str]:

@@ -89,3 +89,4 @@
 | TASK-085  | Orchestrator Rest: Dokumentation und Verdrahtungsprüfung |
 | TASK-086  | Anzeige: Inline-Auszeichnung in der Langfassung (Fett, Inline-Code) ohne RichText |
 | TASK-087  | Durchstich lauffähig: python -m jarvis (Mikrofon oder Tastatur → Orchestrator → Claude → Sprachausgabe, Anzeige) |
+| TASK-088  | Prototyp-Komfort: Schlüsseldatei, Echo-Modul selbst laden, nur eine Instanz |

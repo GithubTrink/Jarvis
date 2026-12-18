@@ -77,3 +77,9 @@ funktionieren `--fake --text` und `--text` mit Schlüssel vollständig; nur Spra
 - Beenden: `ende`, Strg+D (Tastatur), Strg+C, oder die Kostengrenze.
 - Eingabe über eine Pipe oder Datei wird Zeile für Zeile nacheinander abgearbeitet:
   `printf 'Wie hoch ist die Zugspitze?\n' | python -m jarvis --fake --text`.
+
+## 6 Komfort beim Start (TASK-088)
+
+- **Schlüssel:** Steht `ANTHROPIC_API_KEY` nicht in der Umgebung, liest Jarvis ihn aus der Schlüsseldatei im Projektstamm (nur diese eine Variable; nie ausgegeben). Eine gesetzte Umgebungsvariable gewinnt.
+- **Echo-Unterdrückung:** `module-echo-cancel` wird beim Start geladen, falls es fehlt (gilt bis zum Neustart von PipeWire).
+- **Eine Instanz:** Läuft noch ein älteres `python -m jarvis`, wird es beendet (Prozessnummer in `$XDG_RUNTIME_DIR/jarvis.pid`).

@@ -1,0 +1,150 @@
+"""TASK-088: Schlüsseldatei, Echo-Modul selbst laden, nur eine Instanz."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+from types import SimpleNamespace
+
+from jarvis.einzelinstanz import pid_datei, uebernehme
+from jarvis.sec.schluesseldatei import NAME, lade_schluessel
+from jarvis.voice.audio_in import lade_echo_cancel
+
+GEHEIM = "sk-ant-test-" + "x" * 30
+
+
+def _datei(tmp_path, inhalt: str):
+    pfad = tmp_path / "schluessel.txt"
+    pfad.write_text(inhalt, encoding="utf-8")
+    pfad.chmod(0o600)
+    return pfad
+
+
+# ── Schlüsseldatei ──────────────────────────────────────────────
+
+
+def test_schluessel_aus_datei_in_die_umgebung(tmp_path):
+    umgebung: dict[str, str] = {}
+    hinweise = lade_schluessel(umgebung, _datei(tmp_path, f"ANDERES=1\n# Kommentar\n{NAME}={GEHEIM}\nNOCH=2\n"))
+    assert umgebung == {NAME: GEHEIM} and hinweise == []
+
+
+def test_schluessel_formen_export_und_anfuehrungszeichen(tmp_path):
+    for zeile in (f'export {NAME}="{GEHEIM}"', f"{NAME}='{GEHEIM}'", f"{NAME}={GEHEIM} # Kommentar"):
+        umgebung: dict[str, str] = {}
+        lade_schluessel(umgebung, _datei(tmp_path, zeile + "\n"))
+        assert umgebung == {NAME: GEHEIM}, zeile
+
+
+def test_umgebung_gewinnt_und_fehlende_datei_ist_kein_fehler(tmp_path):
+    umgebung = {NAME: "aus-der-umgebung"}
+    assert lade_schluessel(umgebung, _datei(tmp_path, f"{NAME}={GEHEIM}\n")) == []
+    assert umgebung[NAME] == "aus-der-umgebung"
+    leer: dict[str, str] = {}
+    assert lade_schluessel(leer, tmp_path / "gibtsnicht") == [] and leer == {}
+
+
+def test_hinweise_nennen_nie_den_wert_und_warnen_vor_offenen_rechten(tmp_path):
+    pfad = _datei(tmp_path, f"{NAME}={GEHEIM}\n")
+    pfad.chmod(0o644)
+    hinweise = lade_schluessel({}, pfad)
+    assert hinweise and all(GEHEIM not in h for h in hinweise)
+
+
+def test_andere_variablen_werden_nie_uebernommen(tmp_path):
+    umgebung: dict[str, str] = {}
+    lade_schluessel(umgebung, _datei(tmp_path, "PATH=/boese\nHOME=/x\n"))
+    assert umgebung == {}
+
+
+# ── Echo-Modul ──────────────────────────────────────────────────
+
+
+def _pactl(geladen: bool):
+    aufrufe: list[list[str]] = []
+    zustand = {"geladen": geladen}
+
+    def ausfuehren(args, **_kw):
+        aufrufe.append(args)
+        if args[1:3] == ["load-module", "module-echo-cancel"]:
+            zustand["geladen"] = True
+            return SimpleNamespace(returncode=0, stdout="1\n")
+        if args[1:4] == ["list", "short", "modules"]:
+            zeile = "7\tmodule-echo-cancel\tsource_name=echo-cancel-source sink_name=echo-cancel-sink\t\n"
+            return SimpleNamespace(returncode=0, stdout=zeile if zustand["geladen"] else "")
+        if args[1:4] == ["list", "short", "sources"]:
+            return SimpleNamespace(returncode=0, stdout="4\techo-cancel-source\tPipeWire\n")
+        return SimpleNamespace(returncode=1, stdout="")
+
+    return ausfuehren, aufrufe
+
+
+def test_echo_modul_wird_geladen_wenn_es_fehlt():
+    ausfuehren, aufrufe = _pactl(geladen=False)
+    pruefung = lade_echo_cancel(ausfuehren)
+    assert pruefung.ok
+    assert sum(a[1] == "load-module" for a in aufrufe) == 1
+
+
+def test_echo_modul_wird_nicht_doppelt_geladen():
+    ausfuehren, aufrufe = _pactl(geladen=True)
+    assert lade_echo_cancel(ausfuehren).ok
+    assert not any(a[1] == "load-module" for a in aufrufe)
+
+
+def test_echo_modul_ohne_pactl_bleibt_fail_closed():
+    def kaputt(*_a, **_k):
+        raise FileNotFoundError("pactl")
+
+    assert not lade_echo_cancel(kaputt).ok
+
+
+# ── Eine Instanz ────────────────────────────────────────────────
+
+
+def _schlaefer() -> subprocess.Popen:
+    return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+
+
+def test_aeltere_instanz_wird_beendet_und_eigene_pid_eingetragen(tmp_path):
+    datei = tmp_path / "jarvis.pid"
+    alt = _schlaefer()
+    try:
+        datei.write_text(f"{alt.pid}\n", encoding="ascii")
+        meldungen: list[str] = []
+        uebernehme(datei, frist_s=5, melde=meldungen.append, ist_jarvis=lambda _p: True)
+        assert alt.wait(5) is not None  # beendet
+        assert datei.read_text().strip() == str(os.getpid())
+        assert meldungen and str(alt.pid) in meldungen[0]
+    finally:
+        alt.kill()
+
+
+def test_fremder_prozess_wird_nicht_angefasst(tmp_path):
+    datei = tmp_path / "jarvis.pid"
+    fremd = _schlaefer()
+    try:
+        datei.write_text(f"{fremd.pid}\n", encoding="ascii")
+        uebernehme(datei, ist_jarvis=lambda _p: False)
+        time.sleep(0.2)
+        assert fremd.poll() is None  # läuft weiter
+        assert datei.read_text().strip() == str(os.getpid())
+    finally:
+        fremd.kill()
+
+
+def test_eigene_oder_tote_pid_ist_harmlos(tmp_path):
+    datei = tmp_path / "jarvis.pid"
+    datei.write_text(f"{os.getpid()}\n", encoding="ascii")
+    uebernehme(datei, ist_jarvis=lambda _p: True)  # eigene Nummer: nicht beenden
+    datei.write_text("999999\n", encoding="ascii")
+    uebernehme(datei, ist_jarvis=lambda _p: True)  # kein Prozess: ignorieren
+    datei.write_text("kaputt\n", encoding="ascii")
+    uebernehme(datei, ist_jarvis=lambda _p: True)
+    assert datei.read_text().strip() == str(os.getpid())
+
+
+def test_pid_datei_liegt_im_laufzeitverzeichnis():
+    assert str(pid_datei({"XDG_RUNTIME_DIR": "/run/user/1"})) == "/run/user/1/jarvis.pid"

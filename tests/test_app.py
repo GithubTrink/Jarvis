@@ -423,3 +423,17 @@ def test_kurzanleitung_nennt_start_mit_und_ohne_sprache():
 
 def test_zustand_enum_importierbar():
     assert Zustand.ZUHOEREN.value == "zuhoeren"
+
+
+def test_schluessel_aus_der_schluesseldatei_wenn_die_umgebung_keinen_hat(tmp_path, monkeypatch):
+    """TASK-088: ohne Variable liest der Prototyp den Schlüssel aus der Datei im Projektstamm; nie ausgegeben."""
+    _FakeClient.gebaut.clear()
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    datei = tmp_path / "schluessel.txt"
+    datei.write_text(f"ANTHROPIC_API_KEY={KEY}\n", encoding="utf-8")
+    datei.chmod(0o600)
+    b, ausgabe, _ = _bausteine(eingabe=iter(["Hallo"]), umgebung=None, client_klasse=_FakeClient)
+    b.schluesseldatei = datei
+    assert _lauf(Optionen(text=True), b) == 0
+    assert _FakeClient.gebaut and _FakeClient.gebaut[0]["api_key"] == KEY
+    assert "ANTHROPIC_API_KEY" not in os.environ and KEY not in ausgabe.text

@@ -4,11 +4,11 @@ Kette: Eingabe (Tastatur ``--text`` oder Mikrofon ``--sprache`` → VAD → Erke
 schwärzender ``Modell``-Port → Adapter (Claude, oder ``--fake``) → Antwortmodus → Sprachausgabe (Piper) und Text im
 Terminal; die Anzeige läuft als eigener Prozess und hängt am IPC-Server.
 
-Regeln: Der Schlüssel kommt nur aus der Prozessumgebung des Aufrufers (``ANTHROPIC_API_KEY``), wird nie ausgegeben und
-nie aus Dateien gelesen; ohne Schlüssel läuft das Fake-Modell mit Hinweis. Je Lauf gilt eine harte Kostengrenze
-(Standard 1,00 USD, höchstens 1,00 USD). Fehlende Modelle, Stimme oder Anzeige werden gemeldet und führen zu einem
-Rückfall (Text statt Sprache, Terminal statt Anzeige), nicht zum Absturz. Kein Gedächtnis, keine Kostenbuchung über
-Läufe hinweg, kein Anfrageprotokoll (kommen später).
+Regeln: Der Schlüssel kommt aus der Prozessumgebung (``ANTHROPIC_API_KEY``) oder, wenn dort keiner steht, aus der
+Schlüsseldatei im Projektstamm (TASK-088); er wird nie ausgegeben. Ohne Schlüssel läuft das Fake-Modell mit Hinweis.
+Je Lauf gilt eine harte Kostengrenze (Standard 1,00 USD, höchstens 1,00 USD). Fehlende Modelle, Stimme oder Anzeige
+werden gemeldet und führen zu einem Rückfall (Text statt Sprache, Terminal statt Anzeige), nicht zum Absturz. Kein
+Gedächtnis, keine Kostenbuchung über Läufe hinweg, kein Anfrageprotokoll (kommen später).
 """
 
 from __future__ import annotations
@@ -40,12 +40,14 @@ from jarvis.core.dialog import ZWISCHENMELDUNG_TEXT, Dialog, Zustand
 from jarvis.core.orchestrator import Orchestrator
 from jarvis.core.prompt import PromptBauer
 from jarvis.core.uhr import EchtzeitUhr
+from jarvis.einzelinstanz import pid_datei, uebernehme
 from jarvis.ipc.server import AnzeigeServer, IpcFehler
 from jarvis.model.laufkosten import Laufkosten
 from jarvis.model.port import Modell, ModellAdapter
 from jarvis.model.probe import ProbeAdapter
 from jarvis.sec.absicherung import installiere
 from jarvis.sec.geheimnisse import GeheimnisFehlt, UmgebungsQuelle
+from jarvis.sec.schluesseldatei import lade_schluessel, standard_pfad
 from jarvis.sec.schwaerzung import Schwaerzer
 from jarvis.voice import tts
 from jarvis.voice.audio_in import (
@@ -55,6 +57,7 @@ from jarvis.voice.audio_in import (
     Audioquelle,
     DateiQuelle,
     SounddeviceQuelle,
+    lade_echo_cancel,
 )
 from jarvis.voice.tts import Ausgabe
 from jarvis.voice.vad import EnergieVad, SileroVad, Sprachwahrscheinlichkeit, silero_modellpfad
@@ -132,6 +135,8 @@ class Bausteine:
     quelle: Audioquelle | None = None                    # statt Mikrofon
     einschwingzeit_s: float | None = None
     ohne_anzeige_prozess: bool = False                   # Anzeige-Prozess nie starten (Tests)
+    schluesseldatei: Path | None = None                  # Schlüsseldatei; ``None`` = keine lesen (Tests)
+    echo_laden: Callable[[], Any] | None = None          # statt pactl load-module (Tests)
 
 
 # ── kleine Bausteine ────────────────────────────────────────────
@@ -272,6 +277,9 @@ class Laufzeit:
         from jarvis.model.anthropic_adapter import SCHLUESSEL, erzeuge
 
         # entfernt den Schlüssel aus der Umgebung und registriert ihn für die Schwärzung
+        if self.b.schluesseldatei is not None:  # ``main`` setzt den Projektstamm, Tests nur ihre eigene Datei
+            for text in lade_schluessel(self.umgebung, self.b.schluesseldatei):  # type: ignore[arg-type]
+                self.hinweis(text)
         quelle = UmgebungsQuelle(self.schwaerzer, (SCHLUESSEL,), self.umgebung)
         try:
             quelle.hole(SCHLUESSEL)
@@ -346,6 +354,9 @@ class Laufzeit:
 
     def _lade_quelle(self) -> Audioquelle | None:
         if self.opt.audiodatei is None:
+            pruefung = (self.b.echo_laden or lade_echo_cancel)()
+            if not pruefung.ok:
+                self.hinweis(f"Echo-Unterdrückung konnte nicht geladen werden: {pruefung.meldung}")
             return SounddeviceQuelle(self.konf.audio.quelle)
         try:
             from jarvis.voice.audiodatei import lade_audio
@@ -507,6 +518,7 @@ class Laufzeit:
         absicherung.behandle_loop(self.loop)
         with contextlib.suppress(NotImplementedError, ValueError, RuntimeError):
             self.loop.add_signal_handler(signal.SIGINT, self.ende.set)
+            self.loop.add_signal_handler(signal.SIGTERM, self.ende.set)  # ältere Instanz sauber beenden (TASK-088)
         self.server = AnzeigeServer(self._abbild, self.schwaerzer, self._bei_nachricht)
         try:
             await self.server.start()
@@ -550,6 +562,7 @@ class Laufzeit:
         assert self.loop is not None
         with contextlib.suppress(Exception):
             self.loop.remove_signal_handler(signal.SIGINT)
+            self.loop.remove_signal_handler(signal.SIGTERM)
         if self.eingang is not None:
             self.eingang.stoppen()
         await self.dialog.stoppen()
@@ -578,7 +591,9 @@ async def lauf(opt: Optionen, b: Bausteine | None = None) -> int:
 def main(argv: list[str] | None = None, *, bausteine: Bausteine | None = None) -> int:
     opt = lese_optionen(argv)
     logging.basicConfig(level=logging.WARNING)
+    if bausteine is None:  # nur echte Läufe: eine ältere Instanz beenden (TASK-088)
+        uebernehme(pid_datei(), melde=print)
     try:
-        return asyncio.run(lauf(opt, bausteine))
+        return asyncio.run(lauf(opt, bausteine or Bausteine(schluesseldatei=standard_pfad())))
     except KeyboardInterrupt:
         return 130
