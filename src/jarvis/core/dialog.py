@@ -421,7 +421,8 @@ class Dialog:
         if zustand is self.zustand:
             return
         self.zustand = zustand
-        self._anzeige({"typ": "zustand", "zustand": zustand.value, "thema": None, "offline": False})
+        offline = bool(getattr(self._bearbeiter, "offline", False))  # Merker des Orchestrators (SWR-CORE-018)
+        self._anzeige({"typ": "zustand", "zustand": zustand.value, "thema": None, "offline": offline})
 
     def _messpunkt(self, punkt: str, zeit: datetime | None = None) -> None:
         zeit = zeit or self._uhr.jetzt()
