@@ -30,6 +30,8 @@ class Befehl:
 @dataclass(frozen=True)
 class Befehle:
     befehle: Mapping[str, Befehl]
+    #: Kurze Äußerungen, die direkt nach einer Unterbrechung ohne Modellaufruf verworfen werden (SWR-CORE-009).
+    verwerfen: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

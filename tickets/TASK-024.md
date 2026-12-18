@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: blocked (PO: Messung „Jarvis weiter“ ≥ 19/20 Aufnahmen, Teil von SWR-CORE-008)
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [analysis, integration, unit]
-  tests: []
+  tests: [tests/test_befehle.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
+  - { ts: 2026-12-18T14:00:00Z, by: R4-BE, event: status, from: ready, to: blocked, note: "SWR-CORE-007/009/010/011 erfüllt (Kritiker G4/G7, G8 bestanden); SWR-CORE-008 Teil „Jarvis weiter in 19 von 20 Aufnahmen“ nur mit Fake-Erkenner belegt, echte Messung beim PO" }
 ---
 
 ## Beschreibung
@@ -88,14 +89,16 @@ history:
   - Kurze Äußerungen („Stopp“, „Halt“, „Moment“) direkt nach einer Unterbrechung werden verworfen, ohne Modellaufruf.
 
 ## Akzeptanzkriterien
-- [ ] SWR-CORE-007: Alle Befehle der Befehlsliste funktionieren mit getrenntem Netz und ohne Modellaufruf; Wirkung ≤ 0,5 s nachdem die Erkennung den Befehl geliefert hat (Bezugspunkt ist das Erkennungsergebnis, nicht das Satzende).
+- [x] SWR-CORE-007: Alle Befehle der Befehlsliste funktionieren mit getrenntem Netz und ohne Modellaufruf; Wirkung ≤ 0,5 s nachdem die Erkennung den Befehl geliefert hat (Bezugspunkt ist das Erkennungsergebnis, nicht das Satzende).
 - [ ] SWR-CORE-008: Im Mute werden 10 andere Äußerungen ignoriert und keine Audiodaten an Modell oder Cloud gegeben; „Jarvis weiter“ wird in ≥ 19 von 20 Aufnahmen erkannt; Statusleiste zeigt „Mute“.
-- [ ] SWR-CORE-009: Nach „Jarvis stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben; „Stopp“ allein oder „Wann muss ich stoppen?“ löst den Befehl nicht aus; eine kurze Äußerung aus der konfigurierbaren Liste („Stopp“, „Halt“, „Moment“) direkt nach einer Unterbrechung führt zu keinem Modellaufruf.
-- [ ] SWR-CORE-010: Je Befehl ein Test mit erwarteter Wirkung; „Hilfe“ zeigt alle Befehle auf der Anzeige; kein Befehl beendet den Prozess.
-- [ ] SWR-CORE-011: Je Schrittbefehl ein Test auf einer Anleitung mit 5 Schritten (aktueller Schritt, Ausgabe, Anzeige).
+- [x] SWR-CORE-009: Nach „Jarvis stopp“ endet die Ausgabe ≤ 0,5 s; eine laufende Anfrage an das Fake-Modell wird abgebrochen, ihre Antwort nicht mehr ausgegeben; „Stopp“ allein oder „Wann muss ich stoppen?“ löst den Befehl nicht aus; eine kurze Äußerung aus der konfigurierbaren Liste („Stopp“, „Halt“, „Moment“) direkt nach einer Unterbrechung führt zu keinem Modellaufruf.
+- [x] SWR-CORE-010: Je Befehl ein Test mit erwarteter Wirkung; „Hilfe“ zeigt alle Befehle auf der Anzeige; kein Befehl beendet den Prozess.
+- [x] SWR-CORE-011: Je Schrittbefehl ein Test auf einer Anleitung mit 5 Schritten (aktueller Schritt, Ausgabe, Anzeige).
 
 ## Auswirkungsanalyse
 Teil von STORY-007 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-18 R4-BE: umgesetzt, nicht abgeschlossen (Kritiker/Audit/Merge offen). `src/jarvis/core/befehle.py` (Befehlssatz), Dialog-Anbindung, `befehle.yaml` (+Schrittbefehle, Scrollen, `verwerfen`); 70 Tests in `tests/test_befehle.py`. Offen: IPC-Nachricht `scrollen` fehlt im Schema (TASK-033); „Jarvis weiter“ ≥ 19/20 nur mit Fake-Erkenner belegt.
+- 2026-12-18 Prüfung: Kritiker freigegeben (`docs/reviews/REVIEW-2026-12-18-task-024.md`), Security-Audit G8 bestanden (`docs/reviews/SECURITY-2026-12-18-task-024.md`). SWR-CORE-008 bleibt offen: der Test `test_swr_core_008_weiter_in_19_von_20_aufnahmen` belegt nur die Dialoglogik mit festem Erkenntnistext, keine Erkennungsrate; Messung mit 20 echten Aufnahmen und Vosk beim PO. Restfunde als Backlog: TASK-075.

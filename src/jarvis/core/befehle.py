@@ -1,0 +1,190 @@
+"""Befehlserkennung und Befehle ohne Modell (ARCH-014; SWR-CORE-007 … -011, SWR-UI-008 Kernseite).
+
+Der erkannte Text einer Äußerung wird normalisiert und gegen die Wendungen aus ``befehle.yaml`` abgeglichen –
+ganz, nicht als Teilstück: „Stopp“ allein oder „Wann muss ich stoppen?“ sind kein Befehl (P-16). „weiter“, „zurück“
+(Schritt), „nochmal“, „Schritt n“, „fertig“ und „beenden“ gelten nur im Schrittmodus. ``stopp`` und ``mute`` wirken
+auf den Dialogzustand und führt ``Dialog`` selbst aus; alle anderen Befehle führt ``Befehlssatz.fuehre_aus`` aus und
+gibt zurück, was gesprochen werden soll. Es gibt keinen Befehl zum Beenden des Prozesses (SWR-CORE-010).
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+
+from jarvis.config.schema import Befehle
+from jarvis.core.antwortmodus import ZURUFE, Antwortmodus
+from jarvis.voice.steuerwort import normalisiere
+from jarvis.voice.tts import Sprecher
+
+NUR_SCHRITTE = frozenset({"schritt_weiter", "schritt_nr", "schritt_fertig"})
+ZAHLWOERTER = {"eins": 1, "ein": 1, "zwei": 2, "drei": 3, "vier": 4, "fuenf": 5, "fünf": 5, "sechs": 6,
+               "sieben": 7, "acht": 8, "neun": 9, "zehn": 10}
+HILFE_ID = "hilfe"
+MAX_LANGFASSUNGEN = 10
+BESCHREIBUNG = {
+    "stopp": "Ausgabe und laufende Anfrage abbrechen",
+    "mute": "Jarvis hört nicht mehr zu",
+    "weiter": "im Mute: Jarvis hört wieder zu",
+    "wiederholen": "letzte Antwort noch einmal sprechen",
+    "lauter": "Ausgabe lauter",
+    "leiser": "Ausgabe leiser",
+    "zurueck": "vorheriger Schritt, sonst vorheriges Fenster bzw. vorherige Anzeige",
+    "anzeige_schliessen": "oberstes Zusatzfenster schließen, sonst Anzeige leeren",
+    "debug_an": "Debugmodus an",
+    "debug_aus": "Debugmodus aus",
+    "hilfe": "diese Liste",
+    "kuerzer": "kurze Antworten",
+    "ausfuehrlicher": "ausführliche Antworten",
+    "schritt_fuer_schritt": "Anleitungen Schritt für Schritt",
+    "schritt_weiter": "nächster Schritt (nur bei Schritt für Schritt)",
+    "schritt_nr": "„Schritt 3“: zu diesem Schritt (nur bei Schritt für Schritt)",
+    "schritt_fertig": "Schrittfolge verlassen (nur bei Schritt für Schritt)",
+    "scroll_runter": "Anzeige eine Seite nach unten",
+    "scroll_hoch": "Anzeige eine Seite nach oben",
+}
+
+
+@dataclass(frozen=True)
+class Treffer:
+    name: str
+    nr: int | None = None  # nur bei ``schritt_nr``
+
+
+@dataclass(frozen=True)
+class Wirkung:
+    """Was der Dialog nach einem Befehl sprechen soll (der Rest ging schon als Nachricht an die Anzeige)."""
+
+    sprechen: tuple[str, ...] = ()
+
+
+class Befehlssatz:
+    """Erkennung (``erkenne``, ``verwirft``) und Ausführung (``fuehre_aus``) der Befehle ohne Modell."""
+
+    def __init__(self, konf: Befehle, antwortmodus: Antwortmodus, sprecher: Sprecher,
+                 anzeige: Callable[[dict], object]) -> None:
+        self._konf = konf
+        self._modus = antwortmodus
+        self._sprecher = sprecher
+        self._anzeige = anzeige
+        self._wendungen: dict[tuple[str, ...], str] = {}
+        for name, befehl in konf.befehle.items():
+            for wendung in befehl.woerter:
+                self._wendungen.setdefault(tuple(normalisiere(wendung)), name)
+        self._verwerfen = {tuple(normalisiere(w)) for w in konf.verwerfen}
+        self.debug = False
+        self._fenster: list[str] = []
+        self._langfassungen: deque[tuple[str, str]] = deque(maxlen=MAX_LANGFASSUNGEN)
+
+    @property
+    def schrittmodus(self) -> bool:
+        return self._modus.schritt is not None
+
+    # ── Erkennung ───────────────────────────────────────────────
+
+    def erkenne(self, text: str) -> Treffer | None:
+        woerter = tuple(normalisiere(text))
+        if not woerter:
+            return None
+        name = self._wendungen.get(woerter)
+        if name == "schritt_nr":
+            name = None  # nur mit Nummer („Schritt 3“), siehe unten
+        if name is not None:
+            return None if name in NUR_SCHRITTE and not self.schrittmodus else Treffer(name)
+        if self.schrittmodus and len(woerter) == 2 and (kopf := self._wendungen.get((woerter[0],))) == "schritt_nr":
+            nr = int(woerter[1]) if woerter[1].isdigit() and len(woerter[1]) <= 3 else ZAHLWOERTER.get(woerter[1])
+            return None if nr is None else Treffer(kopf, nr)
+        return None
+
+    def verwirft(self, text: str) -> bool:
+        """Kurze Äußerung aus der konfigurierbaren Liste („Stopp“, „Halt“, „Moment“, SWR-CORE-009)."""
+        return tuple(normalisiere(text)) in self._verwerfen
+
+    # ── Zustand der Anzeige, den der Kern kennen muss ───────────
+
+    def melde_fenster(self, fenster_id: str) -> None:
+        """Ein Zusatzfenster wurde geöffnet (für „Zurück“ und „Anzeige schließen“)."""
+        if fenster_id in self._fenster:
+            self._fenster.remove(fenster_id)
+        self._fenster.append(fenster_id)
+
+    def melde_fenster_geschlossen(self, fenster_id: str) -> None:
+        if fenster_id in self._fenster:
+            self._fenster.remove(fenster_id)
+
+    def melde_langfassung(self, antwort_id: str, markdown: str) -> None:
+        self._langfassungen.append((antwort_id, markdown))
+
+    # ── Ausführung ──────────────────────────────────────────────
+
+    def fuehre_aus(self, treffer: Treffer, letzte_antwort: Sequence[str]) -> Wirkung:
+        name = treffer.name
+        if name in ("stopp", "mute", "weiter"):
+            return Wirkung()  # wirken auf den Dialogzustand (Dialog)
+        if name in ("lauter", "leiser"):
+            pegel = getattr(self._sprecher, name)()
+            text = f"Lautstärke {round(pegel * 100)} %"
+            self._anzeige({"typ": "meldung", "stufe": "info", "text": text, "dauer_s": 3})
+        elif name == "wiederholen":
+            if self.schrittmodus:
+                return self._schritt(self._modus.nochmal())
+            return Wirkung(tuple(letzte_antwort))
+        elif name in ("debug_an", "debug_aus"):
+            self.debug = name == "debug_an"
+            self._anzeige({"typ": "debug", "an": self.debug})
+        elif name == "hilfe":
+            self._hilfe()
+        elif name == "anzeige_schliessen":
+            self._schliessen() or self._anzeige({"typ": "anzeige_leeren"})
+        elif name == "zurueck":
+            if self.schrittmodus:
+                return self._schritt(self._modus.zurueck())
+            self._schliessen() or self._vorherige_langfassung()
+        elif name in ZURUFE:
+            ansage = self._modus.zuruf(name)
+            self._melde_modus()
+            return Wirkung((ansage,) if ansage else ())
+        elif name == "schritt_weiter":
+            return self._schritt(self._modus.weiter())
+        elif name == "schritt_nr":
+            return self._schritt(self._modus.gehe_zu(treffer.nr or 0))
+        elif name == "schritt_fertig":
+            ansage = self._modus.fertig()
+            self._melde_modus()
+            return Wirkung((ansage,) if ansage else ())
+        elif name in ("scroll_runter", "scroll_hoch"):
+            self._anzeige({"typ": "scrollen", "richtung": name.removeprefix("scroll_")})
+        return Wirkung()
+
+    def _melde_modus(self) -> None:
+        self._anzeige(self._modus.meldung())
+
+    def _schritt(self, text: str | None) -> Wirkung:
+        if text is None:
+            return Wirkung()
+        self._melde_modus()
+        self._anzeige({"typ": "schritte", "schritte": self._modus.schrittliste()})
+        return Wirkung((text,))
+
+    def _schliessen(self) -> bool:
+        if not self._fenster:
+            return False
+        self._anzeige({"typ": "fenster_schliessen", "fenster_id": self._fenster.pop()})
+        return True
+
+    def _vorherige_langfassung(self) -> None:
+        if len(self._langfassungen) > 1:
+            self._langfassungen.pop()
+            antwort_id, markdown = self._langfassungen[-1]
+            self._anzeige({"typ": "langfassung", "antwort_id": antwort_id, "markdown": markdown})
+
+    def _hilfe(self) -> None:
+        zeilen = ["# Befehle", ""]
+        for name, befehl in self._konf.befehle.items():
+            wendung = " / ".join(f"„{w}“" for w in befehl.woerter)
+            zeilen.append(f"- **{wendung}** – {BESCHREIBUNG.get(name, name)}")
+        zeilen += ["", "„Stopp“ allein ist kein Befehl, sag „Jarvis stopp“."]
+        self.melde_fenster(HILFE_ID)
+        self._anzeige({"typ": "fenster_oeffnen", "fenster_id": HILFE_ID, "art": "hilfe", "titel": "Hilfe",
+                       "markdown": "\n".join(zeilen)})

@@ -4,7 +4,7 @@
   über ``melde_ereignis``/``melde_aeusserung`` bzw. ``loop.call_soon_threadsafe``; Erkennung, Bearbeitung
   (Orchestrator) und Sprachausgabe blockieren und laufen im Thread-Pool.
 - Zustände ``startet → zuhoeren → erkennen → arbeiten → sprechen → zuhoeren`` und ``mute``; jeder Wechsel geht als
-  ``zustand`` an die Anzeige. Befehle (ARCH-014) kommen mit TASK-024 dazu.
+  ``zustand`` an die Anzeige. Befehle (ARCH-014, TASK-024) wirken lokal ohne Modell.
 - Unterbrechen (SWR-VOICE-004): Sprachbeginn während ``sprechen`` stoppt die Ausgabe sofort, der Rest der Antwort
   wird verworfen. Eine laufende Anfrage wird erst abgebrochen, wenn die neue Äußerung nicht leeren Text ergibt
   (kein Abbruch durch Husten); während der User spricht, wartet die Ausgabe. Ein ``stopp``, das vor dem Start von
@@ -25,6 +25,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Protocol
 
+from jarvis.core.befehle import Befehlssatz, Treffer
 from jarvis.core.uhr import Uhr, Zeitgeber
 from jarvis.model.port import Abbruchsignal
 from jarvis.voice.audio_in import Aeusserung, Ereignis
@@ -84,6 +85,7 @@ class Dialog:
         uhr: Uhr,
         *,
         weiter_erkenner: Erkenner | None = None,
+        befehle: Befehlssatz | None = None,
         zwischenmeldung_s: float = ZWISCHENMELDUNG_S,
     ) -> None:
         self._erkenner = erkenner
@@ -92,6 +94,7 @@ class Dialog:
         self._anzeige = anzeige
         self._uhr = uhr
         self._weiter_erkenner = weiter_erkenner
+        self._befehle = befehle
         self._zwischenmeldung_s = zwischenmeldung_s
         self.zustand = Zustand.STARTET
         self.zwischenmeldung = False
@@ -103,6 +106,7 @@ class Dialog:
         self._abbruch: Abbruchsignal | None = None
         self._text = ""
         self._erster_satz = False
+        self._letzte_antwort: list[str] = []  # Sätze der letzten Antwort („Wiederholen“)
         # Ausgabe
         self._saetze: deque[str] = deque()
         self._sprechen: asyncio.Task | None = None
@@ -197,6 +201,8 @@ class Dialog:
         if not text:
             self._nach_leerem_text()
             return
+        if self._befehle is not None and self._befehl(text):
+            return
         laeuft = self._abbruch is not None
         if laeuft and not self._verworfen:
             anfrage = Anfrage(f"{self._text} {text}")  # neue Äußerung während „arbeiten“: beide zusammen
@@ -204,6 +210,46 @@ class Dialog:
             anfrage = Anfrage(text, unterbrochen=self._verworfen)
         self._anfrage_abbrechen()
         self._starte_anfrage(anfrage)
+
+    def _befehl(self, text: str) -> bool:
+        """Befehle (ARCH-014) wirken lokal und ohne Modell; ``True``, wenn der Text damit erledigt ist."""
+        assert self._befehle is not None
+        treffer = self._befehle.erkenne(text)
+        if treffer is None:
+            if self._verworfen and self._befehle.verwirft(text):  # „Stopp“/„Halt“/„Moment“ nach Unterbrechung (P-16)
+                self._messpunkt("verworfen")
+                self._nach_leerem_text()
+                return True
+            return False
+        self._messpunkt("befehl")
+        if treffer.name == "stopp":
+            self._stopp()
+        elif treffer.name == "mute":
+            self.mute()
+        else:
+            self._ausfuehren(treffer)
+        return True
+
+    def _stopp(self) -> None:
+        """„Jarvis stopp“: Ausgabe beenden, Anfrage abbrechen, Antwort nicht mehr ausgeben (SWR-CORE-009)."""
+        self._anfrage_abbrechen()
+        self._ausgabe_verwerfen()
+        self._zwischenmeldung_aus()
+        self._user_spricht = False
+        self._nach_leerem_text()
+
+    def _ausfuehren(self, treffer: Treffer) -> None:
+        assert self._befehle is not None
+        wirkung = self._befehle.fuehre_aus(treffer, tuple(self._letzte_antwort))
+        if not wirkung.sprechen:
+            self._nach_leerem_text()  # laufende Anfrage und Ausgabe gehen weiter bzw. zurück zum Zuhören
+            return
+        self._anfrage_abbrechen()
+        self._saetze.clear()
+        self._saetze.extend(wirkung.sprechen)
+        self._verworfen = False
+        self._zwischenmeldung_aus()
+        self._weiter_sprechen()
 
     def _nach_leerem_text(self) -> None:
         if self._offen:
@@ -230,6 +276,7 @@ class Dialog:
         self._abbruch, self._text = abbruch, anfrage.text
         self._erster_satz = self._verworfen = False
         self._saetze.clear()
+        self._letzte_antwort = []
         self._setze(Zustand.ARBEITEN)
         self._starte(self._bearbeite(self._nr, anfrage, abbruch))
 
@@ -257,6 +304,7 @@ class Dialog:
             self._messpunkt("erster_satz")
             self._zwischenmeldung_aus()
         self._saetze.append(satz)
+        self._letzte_antwort.append(satz)
         self._weiter_sprechen()
 
     def _fertig(self) -> None:
