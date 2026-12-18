@@ -1,19 +1,32 @@
-"""Schlüssel aus der Schlüsseldatei im Projektstamm in die Prozessumgebung laden (TASK-088, PO-Entscheidung 2026-12-18).
+"""Schlüssel aus der Schlüsseldatei im Projektstamm in die Prozessumgebung laden (PO-Entscheidung 2026-12-18).
 
 Nur die eine Variable ``ANTHROPIC_API_KEY`` wird übernommen, nie ausgegeben und nie protokolliert; alle anderen Zeilen
-werden ignoriert. Ist die Variable schon gesetzt, gewinnt die Umgebung. Der Aufrufer reicht die Umgebung danach an
-``UmgebungsQuelle`` weiter, die den Wert wieder entfernt und für die Schwärzung registriert.
+werden ignoriert. Ist die Variable schon gesetzt, gewinnt die Umgebung.
+Der Aufrufer registriert den Wert danach für die Schwärzung.
 """
 
 from __future__ import annotations
 
+import os
+import stat
 from collections.abc import MutableMapping
 from pathlib import Path
 
-from jarvis.sec.geheimnisse import pruefe_schluesseldatei
-
 NAME = "ANTHROPIC_API_KEY"
 DATEINAME = "." + "env"
+
+
+def pruefe_schluesseldatei(pfad: Path) -> list[str]:
+    """Startprüfung der Schlüsseldatei; liest nur die Metadaten, nie den Inhalt."""
+    try:
+        modus = stat.S_IMODE(os.stat(pfad).st_mode)
+    except FileNotFoundError:
+        return [f"Schlüsseldatei {pfad} fehlt"]
+    if modus == 0o777:
+        return [f"Schlüsseldatei {pfad} liegt auf einem Dateisystem ohne wirksame Rechte (Modus 0777)"]
+    if modus & 0o077:
+        return [f"Schlüsseldatei {pfad} hat Rechte {modus:04o}, erwartet 0600"]
+    return []
 
 
 def standard_pfad() -> Path:

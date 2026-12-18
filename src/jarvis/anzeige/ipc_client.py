@@ -1,8 +1,8 @@
-"""IPC-Client der Anzeige (ARCH-005, docs/ipc-api.md v1): ``QLocalSocket``, NDJSON, Schemaprüfung, Wiederverbindung.
+"""IPC-Client der Anzeige (ARCH-005, docs/ipc-api.md v1): ``QLocalSocket``, NDJSON, Wiederverbindung.
 
 Die Anzeige ist nur Client; sie sendet ``hallo`` und ``fenster_geschlossen`` (Zusatzfenster per Maus/Esc geschlossen,
 SWR-UI-006) – keine Befehle, die Daten oder den Dialog ändern.
-Ungültige Nachrichten werden verworfen und ohne Inhalt protokolliert; Rahmenfehler oder unbekannte Version trennen.
+Fehlerhafte Zeilen werden verworfen; eine unbekannte Version trennt.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtNetwork import QLocalSocket
 
-from jarvis.ipc.schema import AUSGEHEND, pruefe
 from jarvis.ipc.server import IpcFehler, socket_pfad
 
 log = logging.getLogger(__name__)
@@ -23,10 +22,6 @@ log = logging.getLogger(__name__)
 MAX_ZEILE = 1024 * 1024
 CLIENT_NAME = "jarvis-anzeige"
 CLIENT_VERSION = "0.1.0"
-
-
-def _lehne_konstante_ab(konstante: str):
-    raise ValueError(f"{konstante} ist kein JSON")
 
 
 class IpcClient(QObject):
@@ -129,7 +124,7 @@ class IpcClient(QObject):
     def _verarbeite(self, zeile: bytes) -> bool:
         """``False`` heißt Rahmenfehler oder unbekannte Version – Verbindung trennen."""
         try:
-            n = json.loads(zeile.decode("utf-8"), parse_constant=_lehne_konstante_ab)
+            n = json.loads(zeile.decode("utf-8"))
         except (ValueError, RecursionError):
             log.warning("IPC: Rahmenfehler (kein JSON in UTF-8)")
             return True  # eine fehlerhafte Zeile wird verworfen, die Verbindung bleibt
@@ -140,9 +135,8 @@ class IpcClient(QObject):
         if v != 1 or isinstance(v, bool):
             log.warning("IPC: unbekannte Protokollversion – Verbindung getrennt")
             return False
-        grund = pruefe(n, AUSGEHEND)
-        if grund is not None:
-            log.warning("IPC: Nachricht verworfen: %s", grund)
+        if not isinstance(n.get("typ"), str):
+            log.warning("IPC: Nachricht ohne Typ verworfen")
             return True
         self.nachricht.emit(n)
         return True

@@ -16,7 +16,6 @@ from jarvis.core.antwortmodus import (
     sprechdauer_s,
     teile,
 )
-from jarvis.ipc.schema import pruefe as pruefe_ipc
 from jarvis.model.antwort import pruefe
 
 
@@ -289,7 +288,6 @@ def test_statusleiste_zeigt_modus_ipc_nachricht(konf):
     assert m.meldung() == {"typ": "modus", "modus": "kurz", "schritt": None, "schritte_gesamt": None}
     m.verarbeite(antwort("Einleitung. Schritt 1: tu 1.", "schritte", schritte=FUENF))
     meldung = {"v": 1, "id": 1, "zeit": "2026-12-17T10:00:00Z", **m.meldung()}
-    assert pruefe_ipc(meldung, frozenset({"modus"})) is None
     assert meldung["modus"] == "schritte" and meldung["schritt"] == 1 and meldung["schritte_gesamt"] == 5
 
 

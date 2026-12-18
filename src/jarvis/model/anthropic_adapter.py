@@ -24,7 +24,6 @@ from jarvis.model.port import (
     Nutzung,
     TextTeil,
 )
-from jarvis.sec.geheimnisse import Geheimnisquelle
 
 SCHLUESSEL = "ANTHROPIC_API_KEY"
 
@@ -138,14 +137,14 @@ class AnthropicAdapter:
 
 
 def erzeuge(
-    geheimnisse: Geheimnisquelle,
+    api_key: str,
     zeitlimits: Zeitlimits,
     *,
     client_klasse: Callable[..., Any] = anthropic.Anthropic,
 ) -> AnthropicAdapter:
-    """Baut den Adapter; der Schlüssel kommt nur aus der Geheimnisquelle (ARCH-024)."""
+    """Baut den Adapter mit dem API-Schlüssel."""
     client = client_klasse(
-        api_key=geheimnisse.hole(SCHLUESSEL),
+        api_key=api_key,
         max_retries=0,
         timeout=anthropic.Timeout(zeitlimits.gesamt, connect=zeitlimits.verbindung, read=zeitlimits.erstes_token),
     )

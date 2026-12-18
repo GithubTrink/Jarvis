@@ -29,7 +29,6 @@ where = ["src"]
 [tool.setuptools.package-data]
 "jarvis.config" = ["default/*.yaml"]
 "jarvis.anzeige" = ["qml/*.qml"]
-"jarvis.ipc" = ["*.schema.json"]
 "jarvis.model" = ["*.schema.json"]
 
 [tool.pytest.ini_options]

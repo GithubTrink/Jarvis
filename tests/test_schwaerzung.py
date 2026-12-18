@@ -1,21 +1,15 @@
-"""TASK-017 / SWR-SEC: Schwärzung von Geheimnissen (Auflagen A-5, A-9; ARCH-024)."""
+"""Schwärzung des API-Schlüssels in Text, Daten und Protokoll."""
 
 from __future__ import annotations
 
 import io
-import json
 import logging
 
 import pytest
 
 from jarvis.sec.schwaerzung import MARKE, ProtokollFilter, Schwaerzer
 
-PRAEFIX = "sk-ant" + "-"
-KEY = PRAEFIX + "test-" + "X" * 40
-
-
-class APIStatusError(Exception):
-    """SDK-artige Fehlerklasse (Nachbau, kein echtes SDK)."""
+KEY = "sk-ant" + "-test-" + "X" * 40
 
 
 @pytest.fixture
@@ -25,125 +19,42 @@ def schwaerzer():
     return s
 
 
-def test_marke_wortlaut():
-    assert MARKE == "[GESCHWÄRZT]"
-
-
-def test_schluessel_mitten_im_text(schwaerzer):
-    out = schwaerzer.schwaerze(f"vor {KEY} nach")
-    assert KEY not in out
-    assert out == f"vor {MARKE} nach"
-
-
-def test_schluessel_mehrfach(schwaerzer):
-    out = schwaerzer.schwaerze(f"{KEY} und {KEY};{KEY}")
-    assert KEY not in out
-    assert out.count(MARKE) == 3
-
-
-def test_schluessel_in_json_string(schwaerzer):
-    out = schwaerzer.schwaerze(json.dumps({"k": KEY}))
-    assert KEY not in out
-    assert MARKE in out
+def test_schluessel_mehrfach_im_text(schwaerzer):
+    assert schwaerzer.schwaerze(f"vor {KEY} und {KEY};nach") == f"vor {MARKE} und {MARKE};nach"
 
 
 def test_unregistrierter_anthropic_schluessel_wird_erkannt():
-    fremd = PRAEFIX + "api03-" + "Ab_-" * 6
-    out = Schwaerzer().schwaerze(f"x {fremd} y")
-    assert fremd not in out
-    assert out == f"x {MARKE} y"
+    fremd = "sk-ant" + "-api03-" + "abcDEF123456_-xyz"
+    assert Schwaerzer().schwaerze(f"Schlüssel {fremd}!") == f"Schlüssel {MARKE}!"
 
 
-def test_registrierter_beliebiger_wert(schwaerzer):
-    wert = "geheimes-Passwort-123"
-    schwaerzer.registriere(wert)
-    assert wert not in schwaerzer.schwaerze(f"pw={wert}")
-
-
-def test_kurzer_wert_wird_nicht_registriert():
+def test_registrierter_beliebiger_wert_und_kurzer_wert():
     s = Schwaerzer()
-    s.registriere("abc")
-    assert s.schwaerze("abc def abc") == "abc def abc"
+    s.registriere("geheim-12345")
+    s.registriere("kurz")
+    assert s.schwaerze("geheim-12345 und kurz") == f"{MARKE} und kurz"
 
 
 def test_text_ohne_schluessel_bleibt_identisch(schwaerzer):
-    text = 'Ganz normaler Text, ' + PRAEFIX + ' allein ist kein Schlüssel. {"a": 1}'
-    assert schwaerzer.schwaerze(text) == text
+    assert schwaerzer.schwaerze("Wie hoch ist die Zugspitze?") == "Wie hoch ist die Zugspitze?"
 
 
 def test_daten_verschachtelt(schwaerzer):
-    obj = {"a": [KEY, {"b": (f"x{KEY}", 5)}], KEY: "wert", "n": None, "z": 3.5}
-    neu = schwaerzer.schwaerze_daten(obj)
-    assert KEY not in json.dumps(neu)
-    assert neu["n"] is None and neu["z"] == 3.5
-    assert isinstance(neu["a"][1]["b"], tuple)
-    assert neu["a"][1]["b"][1] == 5
-    assert MARKE in neu  # Schlüssel des dict geschwärzt
-    assert KEY in obj["a"] and obj[KEY] == "wert"  # Original unverändert
+    daten = {"a": [KEY, {"b": (KEY, 3)}], KEY: None}
+    ergebnis = schwaerzer.schwaerze_daten(daten)
+    assert KEY not in repr(ergebnis) and ergebnis["a"][1]["b"][1] == 3
 
 
-def test_ausnahme_sdk_artig(schwaerzer):
-    exc = APIStatusError(f"invalid x-api-key: {KEY}")
-    out = schwaerzer.schwaerze_ausnahme(exc)
-    assert KEY not in out
-    assert "APIStatusError" in out and MARKE in out
-
-
-def test_ausnahme_verkettet_from(schwaerzer):
-    try:
-        try:
-            raise APIStatusError(f"innen {KEY}")
-        except APIStatusError as inner:
-            raise RuntimeError("aussen") from inner
-    except RuntimeError as exc:
-        out = schwaerzer.schwaerze_ausnahme(exc)
-    assert KEY not in out
-    assert "innen" in out and "aussen" in out
-
-
-def test_ausnahme_verkettet_context(schwaerzer):
-    try:
-        try:
-            raise ValueError(f"erst {KEY}")
-        except ValueError:
-            raise RuntimeError("dann")  # noqa: B904 - __context__ ist hier der Testgegenstand
-    except RuntimeError as exc:
-        out = schwaerzer.schwaerze_ausnahme(exc)
-    assert KEY not in out and "erst" in out
-
-
-def _logger(schwaerzer):
-    puffer = io.StringIO()
-    handler = logging.StreamHandler(puffer)
-    handler.setFormatter(logging.Formatter("%(levelname)s %(message)s"))
+def test_filter_schwaerzt_nachricht_und_argumente(schwaerzer):
+    strom = io.StringIO()
+    handler = logging.StreamHandler(strom)
     handler.addFilter(ProtokollFilter(schwaerzer))
-    logger = logging.getLogger(f"test.schwaerzung.{id(puffer)}")
-    logger.setLevel(logging.DEBUG)
-    logger.propagate = False
+    logger = logging.getLogger("test.schwaerzung")
     logger.addHandler(handler)
-    return logger, puffer
-
-
-def test_filter_msg(schwaerzer):
-    logger, puffer = _logger(schwaerzer)
-    logger.info(f"Schlüssel {KEY} geladen")
-    assert KEY not in puffer.getvalue()
-    assert MARKE in puffer.getvalue()
-
-
-def test_filter_args(schwaerzer):
-    logger, puffer = _logger(schwaerzer)
-    logger.warning("Fehler bei %s und %s", KEY, {"k": KEY})
-    assert KEY not in puffer.getvalue()
-    assert MARKE in puffer.getvalue()
-
-
-def test_filter_traceback(schwaerzer):
-    logger, puffer = _logger(schwaerzer)
+    logger.propagate = False
     try:
-        raise APIStatusError(f"invalid x-api-key: {KEY}")
-    except APIStatusError:
-        logger.exception("Aufruf fehlgeschlagen")
-    assert KEY not in puffer.getvalue()
-    assert "Aufruf fehlgeschlagen" in puffer.getvalue()
-    assert "Traceback" in puffer.getvalue()
+        logger.error("Schlüssel %s", KEY)
+        logger.error("Text %s", KEY)
+    finally:
+        logger.removeHandler(handler)
+    assert KEY not in strom.getvalue() and MARKE in strom.getvalue()

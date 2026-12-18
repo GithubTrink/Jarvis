@@ -47,10 +47,8 @@ from jarvis.logdatei import Logdatei, ProtokollAdapter, StromQuelle, standard_or
 from jarvis.model.laufkosten import Laufkosten
 from jarvis.model.port import Modell, ModellAdapter
 from jarvis.model.probe import ProbeAdapter
-from jarvis.sec.absicherung import installiere
-from jarvis.sec.geheimnisse import GeheimnisFehlt, UmgebungsQuelle
 from jarvis.sec.schluesseldatei import lade_schluessel, standard_pfad
-from jarvis.sec.schwaerzung import Schwaerzer
+from jarvis.sec.schwaerzung import ProtokollFilter, Schwaerzer
 from jarvis.voice import tts
 from jarvis.voice.audio_aus import LautsprecherSenke
 from jarvis.voice.audio_in import (
@@ -337,19 +335,19 @@ class Laufzeit:
             return ProbeAdapter(), "Fake"
         from jarvis.model.anthropic_adapter import SCHLUESSEL, erzeuge
 
-        # entfernt den Schlüssel aus der Umgebung und registriert ihn für die Schwärzung
+        # der Schlüssel wird aus der Umgebung genommen, für die Schwärzung registriert und nie ausgegeben
         if self.b.schluesseldatei is not None:  # ``main`` setzt den Projektstamm, Tests nur ihre eigene Datei
             for text in lade_schluessel(self.umgebung, self.b.schluesseldatei):  # type: ignore[arg-type]
                 self.hinweis(text)
-        quelle = UmgebungsQuelle(self.schwaerzer, (SCHLUESSEL,), self.umgebung)
-        try:
-            quelle.hole(SCHLUESSEL)
-        except GeheimnisFehlt:
+        schluessel = self.umgebung.pop(SCHLUESSEL, None)  # type: ignore[attr-defined] – nicht an Kindprozesse vererben
+        if schluessel:
+            self.schwaerzer.registriere(schluessel)
+        else:
             self.hinweis(f"{SCHLUESSEL} ist nicht gesetzt – es läuft das Fake-Modell (Probeantworten, keine Kosten). "
                          f"Für echte Antworten in der eigenen Shell `export {SCHLUESSEL}=…` setzen und neu starten.")
             return ProbeAdapter(), "Fake"
         kwargs = {} if self.b.client_klasse is None else {"client_klasse": self.b.client_klasse}
-        return erzeuge(quelle, self.konf.modelle.zeitlimits_s, **kwargs), "Claude"
+        return erzeuge(schluessel, self.konf.modelle.zeitlimits_s, **kwargs), "Claude"
 
     # ── Eingabe: Tastatur oder Sprache ──────────────────────────
 
@@ -613,8 +611,8 @@ class Laufzeit:
         self._haupt_thread = threading.get_ident()
         self.ende = asyncio.Event()
         self._eingabe_zu_ende = asyncio.Event()
-        absicherung = installiere(self.schwaerzer)
-        absicherung.behandle_loop(self.loop)
+        for handler in logging.getLogger().handlers:
+            handler.addFilter(ProtokollFilter(self.schwaerzer))
         with contextlib.suppress(NotImplementedError, ValueError, RuntimeError):
             self.loop.add_signal_handler(signal.SIGINT, self.ende.set)
             self.loop.add_signal_handler(signal.SIGTERM, self.ende.set)  # ältere Instanz sauber beenden (TASK-088)
@@ -638,7 +636,7 @@ class Laufzeit:
                 self._starte_tastatur()
             await self._warte_auf_ende()
         finally:
-            await self._beende(absicherung)
+            await self._beende()
         if self.grenze_erreicht:
             self.ausgabe(f"Kostengrenze von {self.kosten.grenze_usd:.2f} USD erreicht (bisher "
                          f"{self.kosten.summe_usd:.4f} USD, geschätzt) – Lauf beendet.")
@@ -660,7 +658,7 @@ class Laufzeit:
         if not self.ende.is_set():
             await self._warte_ruhe()
 
-    async def _beende(self, absicherung) -> None:
+    async def _beende(self) -> None:
         assert self.loop is not None
         with contextlib.suppress(Exception):
             self.loop.remove_signal_handler(signal.SIGINT)
@@ -676,7 +674,6 @@ class Laufzeit:
             with contextlib.suppress(Exception):
                 self._anzeige_prozess.terminate()
                 self._anzeige_prozess.wait(3)
-        absicherung.rueckgaengig()
 
 
 def baue(opt: Optionen, b: Bausteine | None = None) -> Laufzeit:

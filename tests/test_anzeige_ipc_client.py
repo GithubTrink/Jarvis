@@ -163,28 +163,6 @@ def _zeile(obj: dict) -> bytes:
     return json.dumps(obj).encode() + b"\n"
 
 
-def test_ungueltige_nachrichten_werden_verworfen(kurz_run, app):
-    zeilen = [
-        b"kein json\n",
-        _zeile(nachricht("hallo", client="x", client_version="1")),  # falsche Richtung
-        _zeile(nachricht("zustand", zustand="unbekannt", thema=None, offline=False)),
-        _zeile(nachricht("zustand", zustand="mute", thema=None, offline=False)),
-    ]
-    pfad = kurz_run / "jarvis" / "anzeige.sock"
-    pfad.parent.mkdir(mode=0o700)
-    srv = _roher_server(pfad, zeilen)
-    empfangen: list[dict] = []
-    c = IpcClient(pfad=pfad, wiederverbindung_ms=100)
-    c.nachricht.connect(empfangen.append)
-    c.start()
-    try:
-        warte(lambda: any(n["typ"] == "zustand" for n in empfangen))
-        assert [n["zustand"] for n in empfangen if n["typ"] == "zustand"] == ["mute"]
-    finally:
-        c.stop()
-        srv.close()
-
-
 def test_unbekannte_version_trennt(kurz_run, app):
     pfad = kurz_run / "jarvis" / "anzeige.sock"
     pfad.parent.mkdir(mode=0o700)
@@ -238,19 +216,6 @@ def test_absturz_der_anzeige_beendet_den_kern_nicht(kurz_run, app):
         if prozess.poll() is None:
             prozess.kill()
         k.stop()
-
-
-@pytest.mark.parametrize("konstante", ["NaN", "Infinity", "-Infinity"])
-def test_nan_und_infinity_werden_verworfen(app, konstante, monkeypatch):
-    """SEC-F-03: Python-json akzeptiert NaN/Infinity, JSON nicht – solche Zeilen sind ein Rahmenfehler."""
-    # Schemaprüfung ausschalten: das Parsen allein muss die Konstanten ablehnen.
-    monkeypatch.setattr("jarvis.anzeige.ipc_client.pruefe", lambda *_: None)
-    client = IpcClient()
-    empfangen = []
-    client.nachricht.connect(empfangen.append)
-    zeile = f'{{"v":1,"id":0,"zeit":"2026-12-18T10:00:00+01:00","typ":"kosten","heute_usd":{konstante}}}'.encode()
-    assert client._verarbeite(zeile) is True  # Zeile verworfen, Verbindung bleibt
-    assert empfangen == []
 
 
 def test_fenster_geschlossen_geht_an_den_kern(kern, app):

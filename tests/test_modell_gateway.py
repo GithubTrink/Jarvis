@@ -20,7 +20,6 @@ from jarvis.model.port import (
     Prompt,
     TextTeil,
 )
-from jarvis.sec.geheimnisse import UmgebungsQuelle
 from jarvis.sec.schwaerzung import MARKE, Schwaerzer
 from tests.fakes import Antwort, FakeModell, FehlerAntwort
 
@@ -149,10 +148,8 @@ def test_fehler_ungueltige_art_wird_abgewiesen():
 
 
 def test_testschluessel_nicht_in_prompts_an_das_fake_modell():
-    umgebung = {"ANTHROPIC_API_KEY": KEY}
     schwaerzer = Schwaerzer()
-    quelle = UmgebungsQuelle(schwaerzer, umgebung=umgebung)
-    assert quelle.hole("ANTHROPIC_API_KEY") == KEY
+    schwaerzer.registriere(KEY)
     prompt = Prompt(
         fest=f"System mit {KEY} im festen Teil",
         variabel=f"Steuerblock {KEY}",

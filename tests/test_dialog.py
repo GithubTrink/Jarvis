@@ -30,7 +30,6 @@ from jarvis.core.dialog import (
     Zustand,
 )
 from jarvis.core.uhr import EchtzeitUhr
-from jarvis.ipc.schema import AUSGEHEND, pruefe
 from jarvis.model.antwort import AntwortParser, Sprechtext
 from jarvis.model.port import Abbruchsignal, ModellAnfrage, Prompt, TextTeil
 from jarvis.voice.audio_in import Aeusserung, Audioeingang, DateiQuelle, Ereignis, lies_wav
@@ -71,14 +70,12 @@ class FakeErkenner:
 
 
 class Anzeige:
-    """Nimmt Nachrichten wie ``AnzeigeServer.sende`` an und prüft jede gegen das IPC-Schema."""
+    """Nimmt Nachrichten wie ``AnzeigeServer.sende`` an."""
 
     def __init__(self) -> None:
         self.nachrichten: list[dict] = []
 
     def __call__(self, inhalt: dict) -> bool:
-        nachricht = {"v": 1, "id": len(self.nachrichten), "zeit": "2026-12-17T12:00:00+00:00", **inhalt}
-        assert pruefe(nachricht, AUSGEHEND) is None, nachricht
         self.nachrichten.append(inhalt)
         return True
 

@@ -217,19 +217,14 @@ def test_gesamtzeitlimit():
     assert ereignisse[-1] == Fehler("zeitlimit", "Gesamtzeit überschritten")
 
 
-def test_erzeuge_mit_schluessel_aus_geheimnisquelle_und_zeitlimits():
+def test_erzeuge_mit_schluessel_und_zeitlimits():
     erzeugt = {}
-
-    class Quelle:
-        def hole(self, name):
-            assert name == "ANTHROPIC_API_KEY"
-            return KEY
 
     def client_klasse(**kwargs):
         erzeugt.update(kwargs)
         return FalscherClient()
 
-    adapter = erzeuge(Quelle(), Zeitlimits(verbindung=3, erstes_token=10, gesamt=60), client_klasse=client_klasse)
+    adapter = erzeuge(KEY, Zeitlimits(verbindung=3, erstes_token=10, gesamt=60), client_klasse=client_klasse)
     assert isinstance(adapter, AnthropicAdapter)
     assert erzeugt["api_key"] == KEY
     assert erzeugt["max_retries"] == 0
