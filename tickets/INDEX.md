@@ -97,3 +97,4 @@
 | TASK-093  | Anzeige: Kreuz am Kernfenster beendet Jarvis |
 | TASK-094  | Befehle „Jarvis stopp“ und „Jarvis weiter“ trotz Hörfehlern am Rufnamen erkennen |
 | TASK-095  | „Jarvis stopp“ versetzt in Idle bis „Jarvis weiter“ |
+| TASK-096  | Anzeige: Inhaltsfenster in der Größe änderbar, kleinere Schrift, Formeln im Fließtext |

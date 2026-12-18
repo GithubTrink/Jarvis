@@ -612,3 +612,18 @@ def test_kreuz_schliesst_das_inhaltsfenster(ui):
     z.schliesseInhalt()
     pump()
     assert not inhaltsfenster().isVisible() and z.inhaltArt == "leer"
+
+
+def test_inhaltsfenster_laesst_sich_in_der_groesse_aendern(ui):
+    z, fenster = ui
+    z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="# Titel\n\nText"))
+    pump()
+    f = inhaltsfenster()
+    griffe = [o for o in items(f.contentItem()) if o.objectName() == "groessenGriff"]
+    assert len(griffe) == 8 and f.minimumWidth() > 0
+    f.resize(f.width() + 100, f.height())  # Größe bleibt, wie vom Fenstersystem gesetzt
+    pump()
+    breite = f.width()
+    z.verarbeite(nachricht("langfassung", antwort_id="b", markdown="# Neu\n\nText"))
+    pump()
+    assert f.width() == breite

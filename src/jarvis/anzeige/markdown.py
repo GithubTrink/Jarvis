@@ -14,6 +14,8 @@ import re
 import unicodedata
 from functools import lru_cache
 
+from jarvis.anzeige.mathe_inline import inline_formeln
+
 # Eine gemeinsame Grenze je Dokument für alles, woraus QML Elemente („Delegates“) baut: Blöcke + Listeneinträge +
 # Tabellenzellen. Sie greift beim Zerlegen, bevor Elemente entstehen; der Überschuss wird mit EINEM
 # Hinweis „… gekürzt“ ersetzt (der Hinweisblock zählt mit).
@@ -96,7 +98,7 @@ def _inline(text: str) -> str:
         if teil.startswith("`") and teil.endswith("`") and len(teil) > 2:
             teile.append(teil[1:-1])
             continue
-        teil = _ohne_ziele(teil)
+        teil = inline_formeln(_ohne_ziele(teil))
         teil = _FETT.sub(lambda m: m.group(1) or m.group(2), teil)
         teile.append(_KURSIV.sub(r"\1", teil))
     return "".join(teile).strip()

@@ -13,10 +13,18 @@ Window {
     transientParent: haupt
     color: Tok.farbe.surface_solid
     visible: zustand.inhaltArt !== "leer"
-    x: haupt.inhaltX
-    y: haupt.inhaltY
-    width: haupt.inhaltBreite
-    height: haupt.inhaltHoehe
+    minimumWidth: 320
+    minimumHeight: 240
+    readonly property real schriftSkala: s * 0.8     // Schrift und Abstände des Inhalts
+
+    // Startlage links vom Kernfenster; danach bestimmt der Nutzer Lage und Größe (Verschieben, Kanten ziehen)
+    function platziere() {
+        x = haupt.inhaltX
+        y = haupt.inhaltY
+        width = haupt.inhaltBreite
+        height = haupt.inhaltHoehe
+    }
+    onVisibleChanged: if (visible) platziere()
 
     onClosing: (close) => { close.accepted = false }
 
@@ -98,7 +106,7 @@ Window {
             y: kopfTyp.y + kopfTyp.height + Tok.space.s * fenster.s
             width: parent.width - x - Tok.groesse.panel_padding[1] * fenster.s
             height: parent.height - y - Tok.groesse.panel_padding[2] * fenster.s
-            skala: fenster.s
+            skala: fenster.schriftSkala
             bloecke: zustand.bloecke
         }
 
@@ -109,8 +117,33 @@ Window {
             y: langfassung.y
             width: langfassung.width
             height: langfassung.height
-            skala: fenster.s
+            skala: fenster.schriftSkala
             schritte: zustand.schrittListe
+        }
+    }
+
+    // Größe ändern: Kanten und Ecken ziehen (das Fenstersystem übernimmt das Ändern der Größe)
+    Repeater {
+        model: [
+            { k: Qt.LeftEdge, x: 0, y: 8, w: 6, h: -16, c: Qt.SizeHorCursor },
+            { k: Qt.RightEdge, x: -6, y: 8, w: 6, h: -16, c: Qt.SizeHorCursor },
+            { k: Qt.TopEdge, x: 8, y: 0, w: -16, h: 6, c: Qt.SizeVerCursor },
+            { k: Qt.BottomEdge, x: 8, y: -6, w: -16, h: 6, c: Qt.SizeVerCursor },
+            { k: Qt.LeftEdge | Qt.TopEdge, x: 0, y: 0, w: 8, h: 8, c: Qt.SizeFDiagCursor },
+            { k: Qt.RightEdge | Qt.BottomEdge, x: -8, y: -8, w: 8, h: 8, c: Qt.SizeFDiagCursor },
+            { k: Qt.RightEdge | Qt.TopEdge, x: -8, y: 0, w: 8, h: 8, c: Qt.SizeBDiagCursor },
+            { k: Qt.LeftEdge | Qt.BottomEdge, x: 0, y: -8, w: 8, h: 8, c: Qt.SizeBDiagCursor }
+        ]
+        delegate: MouseArea {
+            required property var modelData
+            objectName: "groessenGriff"
+            x: modelData.x < 0 ? fenster.width + modelData.x : modelData.x
+            y: modelData.y < 0 ? fenster.height + modelData.y : modelData.y
+            width: modelData.w < 0 ? fenster.width + modelData.w : modelData.w
+            height: modelData.h < 0 ? fenster.height + modelData.h : modelData.h
+            cursorShape: modelData.c
+            z: 20
+            onPressed: fenster.startSystemResize(modelData.k)
         }
     }
 }
