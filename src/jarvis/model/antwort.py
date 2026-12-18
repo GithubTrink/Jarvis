@@ -19,7 +19,9 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 SCHEMA_DATEI = "modell-antwort.schema.json"  # Kopie von docs/schemas im Paket, Gleichheit per Test
 MAX_SPRECHTEXT = 4000  # wie maxLength im Schema; beim Streamen erzwungen
-MAX_META = 16_000  # Zeichen; echtes meta hat unter 2000
+# Zeichen; aus dem Schema: 50 Schritte je bis 600 + 4000 Zeichen (rund 230 000) plus Reserve für Escape-Zeichen.
+# Gegen Verschachtelung schützt das Abfangen von RecursionError, nicht diese Grenze.
+MAX_META = 500_000
 
 _ABSCHNITTE = ("sprechtext", "anzeige", "meta")
 _OEFFNER = {f"<{name}>": name for name in _ABSCHNITTE}

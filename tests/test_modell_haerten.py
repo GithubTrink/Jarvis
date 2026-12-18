@@ -42,6 +42,29 @@ def test_tief_verschachteltes_meta_unter_der_laengengrenze_ist_ungueltig_ohne_au
     assert "meta" in ergebnis.grund
 
 
+def _schritte_meta(auffuellen: int = 0) -> str:
+    schritt = {"nr": 1, "sprechtext": "s" * 600, "anzeige": "a" * 4000}
+    meta = {**META, "modus": "schritte", "schritte": [{**schritt, "nr": i + 1} for i in range(50)]}
+    return json.dumps(meta) + " " * auffuellen
+
+
+def test_meta_im_modus_schritte_mit_maximalen_schritten_ist_gueltig():
+    text = _schritte_meta()
+    assert len(text) > 230_000
+    _, ergebnis = _parse([_mit_meta(text)])
+    assert isinstance(ergebnis, Antwort), getattr(ergebnis, "grund", "")
+
+
+def test_meta_genau_an_der_laengengrenze_gueltig_knapp_darueber_ungueltig():
+    grenze = antwort_modul.MAX_META
+    basis = len(_schritte_meta())
+    _, genau = _parse([_mit_meta(_schritte_meta(grenze - basis))])
+    assert isinstance(genau, Antwort)
+    _, darueber = _parse([_mit_meta(_schritte_meta(grenze - basis + 1))])
+    assert isinstance(darueber, Ungueltig)
+    assert "meta" in darueber.grund
+
+
 @pytest.mark.parametrize("konstante", ["NaN", "Infinity", "-Infinity"])
 def test_sicherheit_nan_und_infinity_werden_abgewiesen(konstante):
     meta_text = json.dumps(META).replace('"sicherheit": 0.9', f'"sicherheit": {konstante}')

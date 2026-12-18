@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_modell_haerten.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -102,3 +102,4 @@ history:
 ## Notizen & Entscheidungen
 - 2026-12-17: aus G8-Audit und Kritiker-Review TASK-018 angelegt; M-1 ist G8-Auflage.
 - 2026-12-18: Umsetzung auf Branch (Worktree) fertig, Tests grün; Prüfung durch Kritiker/Security und Abschluss stehen aus.
+- 2026-12-18: Abweichung außerhalb des Ticketumfangs: Zusatz-Commit ae49b6d (tests/conftest.py entfernt GIT_INDEX_FILE/GIT_DIR/GIT_WORK_TREE aus der Testumgebung, weil der pre-commit-Hook sie vererbt und Tests den Worktree-Index zerstören). MAX_META nach Kritiker F-01 aus dem Schema abgeleitet (500 000 Zeichen).
