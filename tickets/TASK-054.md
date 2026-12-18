@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: "blocked (wartet auf TASK-035: Systemtest ss, Socket 0600)"
+status: backlog
 owner: R4-BE
 priority: null
 estimate: null
@@ -80,6 +80,7 @@ history:
   - { ts: 2026-12-17T19:20:00Z, by: R4, event: created, to: backlog, note: "Funde G8/Kritiker TASK-019" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
   - { ts: 2026-12-18T09:00:00Z, by: R4, event: status, from: ready, to: blocked, note: "Kriterien 1-4 erfüllt (Kritiker, G8 bestanden); Kriterium 5 Systemtest nach TASK-035" }
+  - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (wartet auf TASK-035: Systemtest ss, Socket 0600)" }
 ---
 
 ## Beschreibung

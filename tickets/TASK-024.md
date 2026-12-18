@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: blocked (PO: Messung „Jarvis weiter“ ≥ 19/20 Aufnahmen, Teil von SWR-CORE-008)
+status: backlog
 owner: R4-BE
 priority: null
 estimate: null
@@ -79,6 +79,7 @@ history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-18T14:00:00Z, by: R4-BE, event: status, from: ready, to: blocked, note: "SWR-CORE-007/009/010/011 erfüllt (Kritiker G4/G7, G8 bestanden); SWR-CORE-008 Teil „Jarvis weiter in 19 von 20 Aufnahmen“ nur mit Fake-Erkenner belegt, echte Messung beim PO" }
+  - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (PO: Messung „Jarvis weiter“ ≥ 19/20 Aufnahmen, Teil von SWR-CORE-008)" }
 ---
 
 ## Beschreibung

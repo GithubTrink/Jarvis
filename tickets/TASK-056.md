@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: blocked (PO: Piper-Stimme für Messung Kriterium 4)
+status: backlog
 owner: R4-BE
 priority: null
 estimate: null
@@ -84,6 +84,7 @@ history:
   - { ts: 2026-12-17T20:30:00Z, by: R4, event: created, to: backlog, note: "Funde Kritiker TASK-022" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
   - { ts: 2026-12-18T17:30:00Z, by: R4, event: status, to: blocked, note: "PO: Option A zu Kriterium 3 (Umsetzung in dialog.py); Kriterien 1-3 erfüllt, Kriterium 4 wartet auf Piper-Stimme" }
+  - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (PO: Piper-Stimme für Messung Kriterium 4)" }
 ---
 
 ## Beschreibung

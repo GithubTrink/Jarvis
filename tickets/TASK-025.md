@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: blocked (PO: SWR-CORE-006 Statusleiste, TASK-032)
+status: backlog
 owner: R4-BE
 priority: null
 estimate: null
@@ -79,6 +79,7 @@ history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-17T22:30:00Z, by: R4, event: status, from: implementation, to: blocked, note: "e2e-Anteil beim PO" }
+  - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (PO: SWR-CORE-006 Statusleiste, TASK-032)" }
 ---
 
 ## Beschreibung
