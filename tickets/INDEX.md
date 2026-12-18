@@ -81,3 +81,4 @@
 | TASK-077  | Anzeige Härtung: Netzsperre mit Fehlerantwort, strengere Quelltext-Tests, Wiederverbindung mit Wartezeit, tokens.json im Paket |
 | TASK-078  | Anzeige Statusleiste: Thema nicht abschneiden, Banner-Reihenfolge, 200-ms-Messung über Socket, Rest-Ringanzeige |
 | TASK-079  | IPC-Server: Herunterfahren darf bei eingefrorener Anzeige nicht blockieren |
+| TASK-080  | Sprachausgabe Rest: strengere Tests, finally-Robustheit, Test zum verwaisten Stopp über öffentlichen Ablauf |

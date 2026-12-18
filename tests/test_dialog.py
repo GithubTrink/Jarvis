@@ -607,8 +607,64 @@ def test_stopp_vor_beginn_der_ausgabe_geht_nicht_verloren():
         dialog.aeusserung(_aeusserung())
         await _warte_bis(lambda: dialog.zustand is Zustand.SPRECHEN)
         dialog.ereignis(Ereignis("sprachbeginn", 1.0))  # bevor sprich() seinen Stopp-Merker zurücksetzt
-        await _warte_bis(lambda: senke.geleert_um is not None)
+        # Option A (TASK-056): sprich startet gar nicht oder wird geleert; feste Wartezeit, damit nichts vakuum besteht.
+        await asyncio.sleep(0.6)
         assert len(senke.samples) < 22050 * 0.3
+        await dialog.stoppen()
+
+    _lauf(ablauf())
+
+
+def test_stopp_nach_einreihen_und_vor_start_von_sprich_verhindert_die_ausgabe():
+    """TASK-056 Kriterium 3 (Option A): Wartet der Sprechaufruf noch im Thread-Pool, wird sprich gar nicht gestartet;
+    eine spätere, regulär eingereihte Ausgabe läuft normal (kein verwaistes Stopp)."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    frei = threading.Event()
+
+    class HaltenderPool(ThreadPoolExecutor):
+        """Hält nur den Sprechaufruf zurück (er bleibt eingereiht); die Erkennung läuft normal."""
+
+        def submit(self, fn, /, *args, **kwargs):
+            ziel = fn.args[0] if getattr(fn, "args", None) else fn
+            if getattr(ziel, "__name__", "") != "_sprich_wenn_gueltig":
+                return super().submit(fn, *args, **kwargs)
+
+            def verzoegert():
+                frei.wait(10)
+                return fn(*args, **kwargs)
+
+            return super().submit(verzoegert)
+
+    async def ablauf():
+        asyncio.get_running_loop().set_default_executor(HaltenderPool(max_workers=2))
+        sprecher = FakeSprecher()
+        dialog, _ = _dialog(bearbeiter=ListenBearbeiter(["Erste Antwort."]), sprecher=sprecher)
+        try:
+            dialog.bereit()
+            dialog.aeusserung(_aeusserung())
+            await _warte_bis(lambda: dialog._ausgabe is not None)
+            dialog.ereignis(Ereignis("sprachbeginn", 1.0))  # Stopp zwischen Einreihen und Start
+            frei.set()
+            await asyncio.sleep(0.2)
+            assert not [a for a in sprecher.aufrufe if a.startswith("sprich:")]
+        finally:
+            frei.set()
+            await dialog.stoppen()
+
+    _lauf(ablauf())
+
+
+def test_spaetere_ausgabe_nach_verworfener_laeuft_normal():
+    async def ablauf():
+        sprecher = FakeSprecher()
+        dialog, _ = _dialog(bearbeiter=ListenBearbeiter(["Zweite Antwort."]), sprecher=sprecher)
+        dialog.bereit()
+        dialog._ausgabe_verwerfen()  # verwaistes Stopp ohne laufende Ausgabe
+        dialog._verworfen = False
+        dialog.aeusserung(_aeusserung())
+        await _warte_bis(lambda: "sprich:Zweite Antwort." in sprecher.aufrufe)
         await dialog.stoppen()
 
     _lauf(ablauf())

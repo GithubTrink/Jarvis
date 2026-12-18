@@ -112,6 +112,7 @@ class Dialog:
         self._sprechen: asyncio.Task | None = None
         self._ausgabe: asyncio.Future | None = None
         self._verworfen = False  # Ausgabe der laufenden Antwort wurde unterbrochen
+        self._generation = 0  # zählt Verwerfen/Stopp; eingereihte Sprechaufrufe älterer Generation starten nicht
         # Eingang
         self._user_spricht = False
         self._offen = 0  # Äußerungen in der Erkennung
@@ -334,7 +335,8 @@ class Dialog:
                 satz = self._saetze.popleft()
                 self._setze(Zustand.SPRECHEN)
                 self._messpunkt("sprechbeginn")
-                self._ausgabe = asyncio.ensure_future(asyncio.to_thread(self._sprecher.sprich, satz))
+                aufruf = asyncio.to_thread(self._sprich_wenn_gueltig, satz, self._generation)
+                self._ausgabe = asyncio.ensure_future(aufruf)
                 await self._ausgabe
         except Exception as exc:
             log.error("Sprachausgabe fehlgeschlagen: %s", type(exc).__name__)
@@ -344,6 +346,12 @@ class Dialog:
         self._weiter_sprechen()
         self._pruefe_ruhe()
 
+    def _sprich_wenn_gueltig(self, satz: str, generation: int):
+        """Läuft im Thread-Pool: ein Stopp zwischen Einreihen und Start verhindert die Ausgabe (TASK-056)."""
+        if generation != self._generation:
+            return None
+        return self._sprecher.sprich(satz)
+
     def _unterbrechen(self) -> None:
         self._messpunkt("unterbrochen")
         self._ausgabe_verwerfen()
@@ -351,6 +359,7 @@ class Dialog:
 
     def _ausgabe_verwerfen(self) -> None:
         self._verworfen = True
+        self._generation += 1
         self._saetze.clear()
         self._stoppe(self._ausgabe)
 
