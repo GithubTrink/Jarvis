@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: in-arbeit
 owner: R4-BE
 priority: null
 estimate: null
