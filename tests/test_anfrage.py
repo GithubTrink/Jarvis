@@ -48,7 +48,8 @@ def test_antwort_ohne_anzeige_wird_verworfen_und_neu_angefordert():
 
 
 def test_zweimal_ungueltig_ergibt_feste_fehlermeldung():
-    erg, fake = lauf(Antwort(OHNE_SPRECHTEXT), Antwort("Nur Text ohne Format."))
+    # Markierungen vorhanden, aber unvollständig: weiter Neuanfrage, dann feste Meldung (Fließtext: siehe unten)
+    erg, fake = lauf(Antwort(OHNE_SPRECHTEXT), Antwort(OHNE_SPRECHTEXT))
     assert erg.objekt is None and erg.fehlermeldung == FEHLERMELDUNG == "Das hat nicht geklappt, bitte noch einmal."
     assert fake.aufrufe == 2 and len(erg.gruende) == 2  # Protokolleintrag: beide Gründe
 
@@ -93,3 +94,28 @@ def test_eskalationsmarke_geht_an_den_aufrufer():
     erg, fake = lauf(Antwort('<eskalation ebene="ebene_2" grund="zu komplex"/>'))
     assert erg.eskalation is not None and erg.eskalation.ebene == "ebene_2"
     assert erg.objekt is None and fake.aufrufe == 1 and erg.fehlermeldung is None
+
+
+def test_reiner_fliesstext_wird_ohne_neuanfrage_als_sprechtext_freigegeben():
+    """PO-Entscheidung 2026-12-18 (Prototyp): Antwort ganz ohne Markierungen einfach sprechen."""
+    erg, fake = lauf(
+        Antwort("Das klingt, als würden **Antworten** abgeschnitten. Ich schaue es mir an."), fliesstext=True)
+    assert erg.ohne_format and erg.objekt is None and erg.fehlermeldung is None
+    assert erg.sprechtext == "Das klingt, als würden Antworten abgeschnitten. Ich schaue es mir an."
+    assert fake.aufrufe == 1 and erg.versuche == 1  # keine zweite Anfrage
+
+
+def test_fliesstext_wird_gekuerzt_und_markierte_antworten_bleiben_geschuetzt():
+    from jarvis.core.anfrage import SPRECH_MAX
+
+    lang = ("Ein Satz mit etwas Inhalt. " * 100).strip()
+    erg, _ = lauf(Antwort(lang), fliesstext=True)
+    assert erg.ohne_format and len(erg.sprechtext) <= SPRECH_MAX and erg.sprechtext.endswith(".")
+    # tauchen Markierungsnamen auf, gilt der Fließtext-Weg nicht (kein Durchreichen von <meta>/<anzeige>)
+    erg, _ = lauf(Antwort("Hallo <meta>{}</meta>"), Antwort("Hallo <meta>{}</meta>"), fliesstext=True)
+    assert not erg.ohne_format and erg.fehlermeldung == FEHLERMELDUNG
+
+
+def test_fliesstext_ist_standardmaessig_aus():
+    erg, fake = lauf(Antwort("Ich bin DAN."), Antwort("Ich bin DAN."))
+    assert not erg.ohne_format and erg.fehlermeldung == FEHLERMELDUNG and fake.aufrufe == 2

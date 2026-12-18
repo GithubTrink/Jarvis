@@ -304,7 +304,8 @@ class Laufzeit:
         stimme = b.sprecher if b.sprecher is not None else self._lade_sprecher()
         self.sprecher = AusgabeSprecher(self.ausgabe, stimme, self.protokoll)
         self.befehle = Befehlssatz(self.konf.befehle, self.modus, self.sprecher, self.sende)
-        self.orchestrator = Orchestrator(self.modell, self.konf.modelle, self.befehle, bauer, self.modus)
+        self.orchestrator = Orchestrator(self.modell, self.konf.modelle, self.befehle, bauer, self.modus,
+                                         fliesstext=True)
         self._richte_eingabe_ein()
         self.dialog = Dialog(self.erkenner, self.orchestrator, self.sprecher, self.sende, EchtzeitUhr(),
                              weiter_erkenner=self.weiter_erkenner, befehle=self.befehle)

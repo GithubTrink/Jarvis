@@ -91,3 +91,8 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-18: Tests nutzen einen neutral benannten Schlüsseldatei-Ersatz, weil die Test-Leitplanke das Öffnen jeder `.env` verbietet (unverändert).
+
+## Nachtrag 2026-12-18 – PO-Entscheidung „Antwort ohne Format einfach sprechen“
+- Antwortet das Modell ganz ohne `<sprechtext>`/`<anzeige>`/`<meta>` (reiner Fließtext), spricht der Prototyp-Start den bereinigten Text (max. 600 Zeichen) statt „Das hat nicht geklappt“.
+- Bewusste Abweichung von ARCH-003, **nur** im Prototyp-Start (`Orchestrator(fliesstext=True)` in `app.py`); Standard der Bibliothek bleibt Verwerfen, der Injektionstest PI-14 bleibt unverändert. Antworten mit Markierungsnamen (`<meta` usw.) nehmen den Weg nie.
+- Vor einem Release (G9) zu klären: Fließtext-Weg beibehalten oder entfernen (Sicherheitsabwägung PI-14).

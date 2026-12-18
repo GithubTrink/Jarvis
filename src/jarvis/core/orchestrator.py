@@ -44,7 +44,8 @@ class Orchestrator:
     """Erfüllt den Port ``Bearbeiter`` des Dialogs (ARCH-013); ``bearbeite`` blockiert und läuft im Thread-Pool."""
 
     def __init__(self, modell: Modell, konf: Modelle, befehle: Befehlssatz, bauer: PromptBauer,
-                 antwortmodus: Antwortmodus) -> None:
+                 antwortmodus: Antwortmodus, *, fliesstext: bool = False) -> None:
+        self._fliesstext = fliesstext
         self._modell = modell
         self._konf = konf
         self._befehle = befehle
@@ -82,7 +83,7 @@ class Orchestrator:
         prompt = self._bauer.baue(eingabe).prompt
         ebene, stufen = EBENEN[0], 0
         while True:
-            erg = frage_geprueft(self._modell, prompt, ebene, abbruch=abbruch)
+            erg = frage_geprueft(self._modell, prompt, ebene, abbruch=abbruch, fliesstext=self._fliesstext)
             self.offline = erg.fehler == "offline"
             ausgang = "abgebrochen" if erg.abgebrochen else erg.fehler or ("Marke" if erg.eskalation else "ok")
             log.info("Modellaufruf %s (%s) Ausgang %s", ebene, self._konf.ebenen[ebene].id, ausgang)
@@ -97,6 +98,8 @@ class Orchestrator:
             log.info("Eskalation %s -> %s (%s, %s), Grund: %s", ebene, ziel, self._konf.ebenen[ebene].id,
                      self._konf.ebenen[ziel].id, grund)
             ebene, stufen = ziel, stufen + 1
+        if erg.objekt is None and erg.ohne_format:
+            return erg.sprechtext
         if erg.objekt is None:
             return OFFLINE_MELDUNG if erg.fehler == "offline" else FEHLERMELDUNG
         return erg

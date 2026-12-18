@@ -308,3 +308,12 @@ def test_dialog_meldet_offline_an_die_statusleiste():
 
     _lauf(ablauf())
 
+
+
+def test_antwort_ohne_format_wird_gesprochen_statt_der_fehlermeldung():
+    """PO-Entscheidung 2026-12-18: Fließtext des Modells einfach sprechen (keine zweite Anfrage)."""
+    from jarvis.model.fake import Antwort
+
+    orchestrator, fake, _, _ = bauen(Antwort("Ich habe das verstanden und schaue es mir an."), fliesstext=True)
+    assert frage(orchestrator) == ["Ich habe das verstanden und schaue es mir an."]
+    assert fake.aufrufe == 1
