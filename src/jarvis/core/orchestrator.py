@@ -124,7 +124,11 @@ class Orchestrator:
         wunsch = erg.eskalation.ebene if esk.modell_wunsch_erlaubt else naechste
         grenze = "ebene_3" if self._stichwort(text) else esk.modell_wunsch_max
         ziel = min(wunsch, grenze, key=EBENEN.index)
-        return (ziel, "Marke") if EBENEN.index(ziel) > EBENEN.index(ebene) else (None, "")
+        if EBENEN.index(ziel) <= EBENEN.index(ebene):
+            return None, ""
+        if self._konf.ebenen[ziel].id == self._konf.ebenen[ebene].id:
+            return None, ""  # gleiches Modell (z. B. Start mit --modell sonnet): ein zweiter Aufruf brächte nichts
+        return ziel, "Marke"
 
     def _stichwort(self, text: str) -> bool:
         """Stichwort des Nutzers für ``ebene_3`` (Auflage A-2): ganze Wörter im Nutzertext."""

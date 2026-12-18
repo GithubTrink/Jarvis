@@ -100,3 +100,5 @@
 | TASK-096  | Anzeige: Inhaltsfenster in der Größe änderbar, kleinere Schrift, Formeln im Fließtext |
 | TASK-097  | Startmodell wählbar (--modell haiku|sonnet|opus) zum Latenzvergleich |
 | TASK-098  | CI-Pipeline: Qt-Systembibliotheken installieren (libEGL fehlte, alle Läufe seit TASK-032 rot) |
+| TASK-099  | Keine Eskalation auf dasselbe Modell (Start mit --modell sonnet) |
+| TASK-100  | Zeittests getrennt ohne Abdeckungsmessung ausführen (Marker zeit) |

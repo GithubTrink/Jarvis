@@ -138,6 +138,7 @@ def test_jedes_text_element_setzt_plaintext_und_kein_nachladen():
 # ── SWR-UI-002 ──────────────────────────────────────────────────
 
 
+@pytest.mark.zeit
 def test_zustandswechsel_in_statusleiste_unter_200_ms(ui):
     z, _, fenster = ui
     for zustand, thema, erwartet in [
@@ -201,6 +202,7 @@ def bannertexte(fenster):
     ]
 
 
+@pytest.mark.zeit
 def test_banner_unter_200_ms_und_nach_60_s_weg(ui):
     z, uhr, fenster = ui
     z.verarbeite(nachricht("zustand", zustand="arbeiten", thema="Cronjob", offline=False))

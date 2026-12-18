@@ -98,6 +98,7 @@ class _LangsameSenke(FakeSenke):
         time.sleep(len(block) / self.rate)
 
 
+@pytest.mark.zeit
 def test_stopp_aus_anderem_thread_wirkt_in_100_ms():
     senke = _LangsameSenke()
     sprecher, _, _ = _ausgabe(senke=senke, samples_je_satz=5000)  # 5 s je Satz

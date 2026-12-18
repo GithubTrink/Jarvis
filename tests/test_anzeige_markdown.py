@@ -179,6 +179,7 @@ BOESE = {
 }
 
 
+@pytest.mark.zeit
 @pytest.mark.parametrize("name", sorted(BOESE))
 def test_aufbereitung_bleibt_linear_bei_boesartiger_eingabe(name):
     import time
@@ -255,6 +256,7 @@ def test_gesamtgrenze_gilt_fuer_alle_tabellen_eines_dokuments():
     assert delegates(bloecke) <= MAX_DELEGATES
 
 
+@pytest.mark.zeit
 def test_viele_tabellen_bleiben_schnell_und_klein():
     import time
 
@@ -289,6 +291,7 @@ def test_sichtbare_zeichen_und_umbrueche_bleiben():
     assert [b["text"] for b in bereite_auf("a\n\nb")] == ["a", "b"]
 
 
+@pytest.mark.zeit
 def test_filter_ist_schnell_auch_bei_unicode():
     import time
 

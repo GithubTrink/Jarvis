@@ -282,6 +282,7 @@ def test_debug_aus_keine_zeile_und_kein_text(ui):
     assert sichtbar(w, "debugText") == []
 
 
+@pytest.mark.zeit
 def test_debug_an_zeigt_erkannten_text_unter_200_ms(ui):
     z, fenster = ui
     w = fenster
@@ -498,6 +499,7 @@ def rss_mb() -> float:
         return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1e6
 
 
+@pytest.mark.zeit
 @pytest.mark.parametrize("breit", [False, True], ids=["200kb_zeilen", "150x150"])
 def test_riesige_tabelle_rendert_schnell_und_mit_hinweis(ui, breit):
     z, fenster = ui
@@ -572,6 +574,7 @@ GRENZ_FAELLE = {
 }
 
 
+@pytest.mark.zeit
 @pytest.mark.parametrize("name", sorted(GRENZ_FAELLE))
 def test_engine_rendert_grenzfaelle_schnell_und_klein(ui, name):
     z, fenster = ui

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -329,3 +330,13 @@ def test_zweite_frage_bekommt_den_bisherigen_dialog_mit():
     zweite = fake.anfragen[1].prompt.nachrichten
     assert [(n.rolle, n.text) for n in zweite] == [
         ("user", "Hauptstadt von Deutschland?"), ("assistant", "Berlin."), ("user", "Und wie viele Einwohner?")]
+
+
+def test_marke_fuehrt_nicht_zu_einem_zweiten_aufruf_desselben_modells(monkeypatch):
+    """Start mit ``--modell sonnet``: ebene_1 ist Sonnet, ebene_2 ebenfalls – die Marke bringt keinen Mehrwert."""
+    ebenen = {**EBENEN, "ebene_1": EBENEN["ebene_2"]}
+    gleich = replace(KONF, modelle=replace(KONF.modelle, ebenen=ebenen))
+    monkeypatch.setattr(sys.modules[__name__], "KONF", gleich)
+    orchestrator, fake, *_ = bauen(marke("ebene_2"), gueltig("Nicht gebraucht."))
+    frage(orchestrator)
+    assert len(fake.anfragen) == 1

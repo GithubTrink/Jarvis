@@ -145,6 +145,7 @@ def test_abschneiden_gilt_auch_innerhalb_eines_stuecks():
 # ── N-3: Verwerfen linear ────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.zeit
 def test_viele_kleiner_als_zeichen_ausserhalb_der_abschnitte_sind_schnell():
     start = time.monotonic()
     _, ergebnis = _parse(["<" * 200_000])

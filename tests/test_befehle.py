@@ -205,6 +205,7 @@ def test_swr_ui_008_scrollen_ist_ein_befehl_ohne_modell():
     assert nachrichten == [{"typ": "scrollen", "richtung": "runter"}, {"typ": "scrollen", "richtung": "hoch"}]
 
 
+@pytest.mark.zeit
 def test_swr_core_007_befehlspruefung_und_wirkung_sind_schnell():
     satz, *_ = _schritt_satz()
     t0 = time.perf_counter()
@@ -427,6 +428,7 @@ def test_swr_core_008_weiter_in_19_von_20_aufnahmen():
     _lauf(ablauf())
 
 
+@pytest.mark.zeit
 def test_swr_core_007_befehle_ohne_modellaufruf_und_unter_einer_halben_sekunde():
     async def ablauf():
         dialog, anzeige, bearbeiter, sprecher, modus, befehle, _ = _dialog(
