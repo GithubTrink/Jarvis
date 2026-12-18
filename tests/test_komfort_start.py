@@ -173,3 +173,35 @@ def test_silero_neues_format_state_und_sr():
     assert set(Sitzung.gesehen) == {"input", "state", "sr"} and int(Sitzung.gesehen["sr"]) == 16000
     vad(np.zeros(SILERO_BLOCK, dtype=np.float32))
     assert float(Sitzung.gesehen["state"].max()) == 1.0  # Zustand wird weitergereicht
+
+
+# ── Logdatei ────────────────────────────────────────────────────
+
+
+def test_logdatei_schreibt_zeilen_mit_modus_0600_und_fehler_sind_kein_absturz(tmp_path):
+    from jarvis.logdatei import Logdatei
+
+    log = Logdatei({"XDG_STATE_HOME": str(tmp_path)})
+    log.schreibe("· Zustand: zuhoeren")
+    assert "· Zustand: zuhoeren" in log.pfad.read_text(encoding="utf-8")
+    assert oct(log.pfad.stat().st_mode & 0o777) == "0o600"
+    kaputt = Logdatei({"XDG_STATE_HOME": str(tmp_path / "jarvis" / "jarvis.log" / "x")})  # Elternpfad ist eine Datei
+    kaputt.schreibe("egal")  # darf nicht werfen
+
+
+def test_protokolladapter_schreibt_anfrage_und_antwort_und_reicht_ereignisse_durch():
+    from jarvis.logdatei import ProtokollAdapter
+    from jarvis.model.port import Fertig, ModellAnfrage, Nachricht, Nutzung, Prompt, TextTeil
+
+    class Innen:
+        def sende(self, _anfrage, _abbruch):
+            yield TextTeil("Hallo ")
+            yield TextTeil("Welt")
+            yield Fertig(Nutzung(3, 2), "end_turn")
+
+    zeilen: list[str] = []
+    anfrage = ModellAnfrage("m", 100, Prompt("SYSTEM", (Nachricht("user", "Frage?"),)))
+    ereignisse = list(ProtokollAdapter(Innen(), zeilen.append).sende(anfrage, None))
+    assert [type(e).__name__ for e in ereignisse] == ["TextTeil", "TextTeil", "Fertig"]
+    assert "Frage?" in zeilen[0] and "SYSTEM" in zeilen[0]
+    assert "'Hallo Welt'" in zeilen[1] and "end_turn" in zeilen[1]
