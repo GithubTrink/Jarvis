@@ -26,6 +26,7 @@ def lade_tokens(pfad: Path | None = None) -> dict:
             "familie": roh["font"]["family_sans"][0],
             "familie_mono": roh["font"]["family_mono"][0],
             "groesse": roh["font"]["size"],
+            "zeilenhoehe": roh["font"]["line_height"],
         },
         "space": roh["space"],
         "border": roh["border"],

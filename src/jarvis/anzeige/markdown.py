@@ -29,7 +29,7 @@ _KURSIV = re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])")
 _CODE = re.compile(r"(`[^`]+`)")
 
 
-def _sauber(text: str) -> str:
+def bereinige(text: str) -> str:
     return _STEUER.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
 
 
@@ -73,7 +73,7 @@ def _blockanfang(zeilen: list[str], i: int) -> bool:
 
 def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
     """Zerlegt Markdown in Blöcke (höchstens ``MAX_BLOECKE``); ``vorspann`` hebt den ersten Absatz hervor."""
-    zeilen = _sauber(markdown).split("\n")
+    zeilen = bereinige(markdown).split("\n")
     bloecke: list[dict] = []
     i, n = 0, len(zeilen)
     while i < n and len(bloecke) < MAX_BLOECKE:

@@ -48,6 +48,9 @@ class FakeClient:
         self.verbunden_geaendert = _Sig()
         self.nachricht = _Sig()
 
+    def sende_fenster_geschlossen(self, *_):
+        pass
+
     def start(self):
         pass
 

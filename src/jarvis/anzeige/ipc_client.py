@@ -1,6 +1,7 @@
 """IPC-Client der Anzeige (ARCH-005, docs/ipc-api.md v1): ``QLocalSocket``, NDJSON, Schemaprüfung, Wiederverbindung.
 
-Die Anzeige ist nur Client; sie sendet ausschließlich ``hallo`` (weitere Rückmeldungen folgen mit späteren Tickets).
+Die Anzeige ist nur Client; sie sendet ``hallo`` und ``fenster_geschlossen`` (Zusatzfenster per Maus/Esc geschlossen,
+SWR-UI-006) – keine Befehle, die Daten oder den Dialog ändern.
 Ungültige Nachrichten werden verworfen und ohne Inhalt protokolliert; Rahmenfehler oder unbekannte Version trennen.
 """
 
@@ -62,6 +63,11 @@ class IpcClient(QObject):
         self._timer.stop()
         self._socket.abort()
         self._setze(False)
+
+    def sende_fenster_geschlossen(self, fenster_id: str, ursache: str) -> None:
+        """Meldet ein per Maus/Esc geschlossenes Zusatzfenster (ursache: maus oder tastatur); ohne Verbindung nichts."""
+        if self._verbunden:
+            self._sende({"typ": "fenster_geschlossen", "fenster_id": fenster_id, "ursache": ursache})
 
     # ── Verbindung ──────────────────────────────────────────────
 
