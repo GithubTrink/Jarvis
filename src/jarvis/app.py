@@ -94,6 +94,25 @@ class Optionen:
     nachlauf_s: float | None = None  # Pause bis Äußerungsende; ``None`` = Konfiguration (0,3 s)
 
 
+def versions_text() -> str:
+    """``0.0.1 · Stand 809b8f8`` (Paketversion und Commit des Arbeitsordners, falls erkennbar)."""
+    from importlib import metadata
+
+    try:
+        version = metadata.version("jarvis")
+    except metadata.PackageNotFoundError:
+        version = "unbekannt"
+    stand = ""
+    try:
+        wurzel = Path(__file__).resolve().parents[2]
+        roh = subprocess.run(["git", "-C", str(wurzel), "rev-parse", "--short", "HEAD"], capture_output=True,
+                             text=True, timeout=3, check=False).stdout.strip()
+        stand = f" · Stand {roh}" if roh else ""
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return f"{version}{stand}"
+
+
 def _kosten_max(wert: str) -> float:
     try:
         zahl = float(wert)
@@ -118,6 +137,7 @@ def lese_optionen(argv: list[str] | None = None) -> Optionen:
     ap.add_argument("--ohne-anzeige", action="store_true", help="Anzeige nicht starten (nur Terminal)")
     ap.add_argument("--nachlauf", type=float, metavar="S",
                     help="Pause in Sekunden, nach der eine Äußerung endet (Standard 0.3; bei zerhackter Erkennung 0.8)")
+    ap.add_argument("--version", action="version", version=f"Jarvis {versions_text()}")
     a = ap.parse_args(argv)
     return Optionen(a.text, not a.text, a.fake, a.audiodatei, a.kosten_max,
                     a.ohne_anzeige, a.nachlauf)
@@ -542,8 +562,8 @@ class Laufzeit:
         ausgabe = "Text und Stimme" if self.sprecher._innen is not None else "nur Text"
         fake = self.modell_name == "Fake"
         modell = "Fake (Probeantworten, keine Kosten)" if fake else f"{self.modell_name} ({ebene})"
-        self.ausgabe(f"Jarvis Prototyp · Modell: {modell} · Eingabe: {eingabe} · Ausgabe: {ausgabe} · "
-                     f"Kostengrenze: {self.kosten.grenze_usd:.2f} USD")
+        self.ausgabe(f"Jarvis {versions_text()} Prototyp · Modell: {modell} · Eingabe: {eingabe} · "
+                     f"Ausgabe: {ausgabe} · Kostengrenze: {self.kosten.grenze_usd:.2f} USD")
         if not self.spracheingang:
             self.ausgabe("Frage eintippen und Enter; „ende“ oder Strg+D beendet. Befehle wie „stopp“ gehen auch.")
 
