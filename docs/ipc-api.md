@@ -38,7 +38,7 @@ Die Anzeige sendet **keine** Befehle, die Daten oder den Dialog ändern (Mute, D
 | `typ` | Felder | Wann | SWR |
 |---|---|---|---|
 | `zustand_voll` | `zustand`, `thema`, `modus`, `kosten`, `offline`, `debug`, `langfassung`, `schritte`, `fenster[]`, `zwischenmeldung` | nach `hallo` | UI-001, CORE-017 |
-| `zustand` | `zustand` ∈ {startet, zuhoeren, erkennen, arbeiten, sprechen, mute}, `thema`, `offline` | jeder Zustandswechsel | UI-002, CORE-008 |
+| `zustand` | `zustand` ∈ {startet, zuhoeren, erkennen, arbeiten, sprechen, mute, idle}, `thema`, `offline` | jeder Zustandswechsel | UI-002, CORE-008 |
 | `modus` | `modus` ∈ {kurz, schritte, gespraech}, `schritt`, `schritte_gesamt` | Modus- oder Schrittwechsel | CORE-006, UI-002 |
 | `kosten` | `kosten{heute_usd, monat_usd, budget_usd, rest_usd, warnstufe, geschaetzt, zugang, zugang_name}` | nach jeder Buchung, nach jedem Kostenabgleich, Tages-/Monatswechsel, Zugangswechsel | UI-002, CORE-015/016 |
 | `zwischenmeldung` | `an`, `text` (z. B. „Ich denke …“) | 3 s nach Satzende ohne ersten Satz (`an=true`); mit Antwort/Abbruch `an=false` – **nie gesprochen** | VOICE-007 |
@@ -76,7 +76,7 @@ Befehle werden **nicht** über den Socket ausgelöst, sondern per Sprache (Befeh
 |---|---|---|
 | Mute | Ausgabe/Anfrage abbrechen, Zustand `mute` | `zustand` |
 | Jarvis weiter (nur Vosk, nur im Mute) | Zustand `zuhoeren`, Dialog dort fortsetzen | `zustand` |
-| Jarvis stopp | Ausgabe ≤ 0,5 s beenden, laufende Anfrage abbrechen; „Stopp“ allein ist kein Befehl (P-16) | `zustand`, `zwischenmeldung{an:false}` |
+| Jarvis stopp | Ausgabe ≤ 0,5 s beenden, laufende Anfrage abbrechen, Zustand `idle` (wie Mute: hört erst wieder auf „Jarvis weiter“); „Stopp“ allein ist kein Befehl (P-16) | `zustand`, `zwischenmeldung{an:false}` |
 | Wiederholen | letzten Sprechtext (bzw. aktuellen Schritt) erneut sprechen | `zustand` |
 | Lauter / Leiser | Ausgabelautstärke ± Schritt (Konfiguration), gespeichert | `meldung` (kurz) |
 | Zurück | Schrittmodus: vorheriger Schritt; sonst oberstes Zusatzfenster schließen bzw. vorherige Langfassung | `schritte` / `fenster_schliessen` / `langfassung` |

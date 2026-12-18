@@ -919,3 +919,18 @@ def test_weiter_im_mute_wird_auch_bei_hoerfehler_im_rufnamen_erkannt():
         await dialog.stoppen()
 
     _lauf(ablauf())
+
+
+def test_stopp_versetzt_in_idle_bis_jarvis_weiter():
+    async def ablauf():
+        weiter = FakeErkenner("Jarvis weiter")
+        dialog, anzeige = _dialog(weiter_erkenner=weiter)
+        dialog.bereit()
+        dialog._stopp()
+        assert anzeige.zustaende[-1] == "idle" and dialog.zustand is Zustand.MUTE
+        dialog.aeusserung(_aeusserung(im_mute=True))
+        await _warte_bis(lambda: dialog.zustand is Zustand.ZUHOEREN)
+        assert anzeige.zustaende[-1] == "zuhoeren"
+        await dialog.stoppen()
+
+    _lauf(ablauf())

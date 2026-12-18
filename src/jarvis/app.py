@@ -496,7 +496,7 @@ class Laufzeit:
             self.ende.set()
 
     def _abbild(self) -> dict:
-        return {"zustand": self.dialog.zustand.value, "thema": None, "modus": self.modus.modus,
+        return {"zustand": self.dialog.zustandsname, "thema": None, "modus": self.modus.modus,
                 "kosten": self._kostenstand(), "offline": bool(self.orchestrator.offline), "debug": False,
                 "langfassung": self._langfassung, "schritte": None, "fenster": [],
                 "zwischenmeldung": ZWISCHENMELDUNG_TEXT if self.dialog.zwischenmeldung else None}

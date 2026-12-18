@@ -304,7 +304,7 @@ def test_swr_core_009_stopp_beendet_ausgabe_bricht_anfrage_ab_antwort_wird_nicht
         await _warte_bis(lambda: "sprich:Erster Satz." in sprecher.aufrufe)
         t0 = time.monotonic()
         dialog.aeusserung(_aeusserung())
-        await _warte_bis(lambda: dialog.zustand is Zustand.ZUHOEREN)
+        await _warte_bis(lambda: dialog.zustand is Zustand.MUTE)  # Idle: erst „Jarvis weiter“ weckt wieder
         assert time.monotonic() - t0 < 0.5
         assert "stopp" in sprecher.aufrufe
         assert bearbeiter.abbrueche[0].abgebrochen
@@ -312,7 +312,7 @@ def test_swr_core_009_stopp_beendet_ausgabe_bricht_anfrage_ab_antwort_wird_nicht
         await asyncio.sleep(0.1)
         assert "sprich:Zweiter Satz." not in sprecher.aufrufe
         assert len(bearbeiter.anfragen) == 1
-        assert anzeige.zustaende[-1] == "zuhoeren"
+        assert anzeige.zustaende[-1] == "idle"
         await dialog.stoppen()
 
     _lauf(ablauf())
@@ -327,7 +327,7 @@ def test_swr_core_009_stopp_waehrend_arbeiten_loescht_zwischenmeldung():
         dialog.aeusserung(_aeusserung())
         await _warte_bis(lambda: dialog.zustand is Zustand.ARBEITEN)
         dialog.aeusserung(_aeusserung())
-        await _warte_bis(lambda: dialog.zustand is Zustand.ZUHOEREN)
+        await _warte_bis(lambda: dialog.zustand is Zustand.MUTE)  # Idle: erst „Jarvis weiter“ weckt wieder
         assert bearbeiter.abbrueche[0].abgebrochen
         tor.set()
         await asyncio.sleep(0.1)
@@ -377,9 +377,9 @@ def test_swr_core_009_nach_jarvis_stopp_wird_auch_moment_geschluckt():
         dialog.aeusserung(_aeusserung())
         await _warte_bis(lambda: "sprich:Satz eins." in sprecher.aufrufe)
         dialog.aeusserung(_aeusserung())
-        await _warte_bis(lambda: dialog.zustand is Zustand.ZUHOEREN)
+        await _warte_bis(lambda: dialog.zustand is Zustand.MUTE)  # Idle: erst „Jarvis weiter“ weckt wieder
         dialog.aeusserung(_aeusserung())
-        await _warte_bis(lambda: dialog.zustand is Zustand.ZUHOEREN and not dialog._offen)
+        await _warte_bis(lambda: dialog.zustand is Zustand.MUTE and not dialog._offen)
         await asyncio.sleep(0.05)
         assert len(bearbeiter.anfragen) == 1
         bearbeiter.tor.set()

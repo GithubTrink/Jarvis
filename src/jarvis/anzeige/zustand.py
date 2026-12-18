@@ -20,6 +20,7 @@ _SYMBOLFARBE = {
     "arbeiten": "warn",
     "sprechen": "speak",
     "mute": "error",
+    "idle": "inactive",
     "startet": "inactive",
 }
 _PLATZHALTER = "–"
@@ -232,7 +233,8 @@ class AnzeigeZustand(QObject):
             return "hört zu – nur Befehle" if (self._offline or gesperrt) else "hört zu"
         if z in ("erkennen", "arbeiten"):
             return f"arbeitet: {thema}" if thema else "arbeitet …"
-        return {"sprechen": "spricht", "mute": "Mute – sag „Jarvis weiter“", "startet": "startet …"}[z]
+        return {"sprechen": "spricht", "mute": "Mute – sag „Jarvis weiter“",
+                "idle": "Idle – sag „Jarvis weiter“", "startet": "startet …"}[z]
 
     def _modustext(self) -> str:
         if not self._verbunden:

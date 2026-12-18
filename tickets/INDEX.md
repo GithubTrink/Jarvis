@@ -96,3 +96,4 @@
 | TASK-092  | Sprachausgabe auf Englisch und Französisch |
 | TASK-093  | Anzeige: Kreuz am Kernfenster beendet Jarvis |
 | TASK-094  | Befehle „Jarvis stopp“ und „Jarvis weiter“ trotz Hörfehlern am Rufnamen erkennen |
+| TASK-095  | „Jarvis stopp“ versetzt in Idle bis „Jarvis weiter“ |

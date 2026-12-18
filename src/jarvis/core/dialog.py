@@ -99,6 +99,7 @@ class Dialog:
         self._sprechen: asyncio.Task | None = None
         self._ausgabe: asyncio.Future | None = None
         self._verworfen = False  # Ausgabe der laufenden Antwort wurde unterbrochen
+        self._idle = False  # Mute-Zustand nach „Jarvis stopp“
         self._generation = 0  # zählt Verwerfen/Stopp; eingereihte Sprechaufrufe älterer Generation starten nicht
         # Eingang
         self._user_spricht = False
@@ -156,11 +157,13 @@ class Dialog:
         self._ausgabe_verwerfen()
         self._zwischenmeldung_aus()
         self._user_spricht = False
+        self._idle = False
         self._setze(Zustand.MUTE)
 
     def weiter(self) -> None:
         """„Jarvis weiter“: ``mute → zuhoeren``."""
         if self.zustand is Zustand.MUTE:
+            self._idle = False
             self._setze(Zustand.ZUHOEREN)
 
     async def stoppen(self) -> None:
@@ -224,7 +227,10 @@ class Dialog:
         self._ausgabe_verwerfen()
         self._zwischenmeldung_aus()
         self._user_spricht = False
-        self._nach_leerem_text()
+        self._idle = True  # Ruhezustand: wie Mute, reagiert erst wieder auf „Jarvis weiter“
+        if self.zustand is Zustand.MUTE:
+            self._anzeige(self.zustandsnachricht())
+        self._setze(Zustand.MUTE)
 
     def _ausfuehren(self, treffer: Treffer) -> None:
         assert self._befehle is not None
@@ -408,7 +414,15 @@ class Dialog:
         if zustand is self.zustand:
             return
         self.zustand = zustand
-        self._anzeige({"typ": "zustand", "zustand": zustand.value, "thema": None, "offline": self._bearbeiter.offline})
+        self._anzeige(self.zustandsnachricht())
+
+    @property
+    def zustandsname(self) -> str:
+        """Name für die Anzeige: nach „Jarvis stopp“ ``idle`` (intern wie Mute)."""
+        return "idle" if self.zustand is Zustand.MUTE and self._idle else self.zustand.value
+
+    def zustandsnachricht(self) -> dict:
+        return {"typ": "zustand", "zustand": self.zustandsname, "thema": None, "offline": self._bearbeiter.offline}
 
     def _messpunkt(self, punkt: str, zeit: datetime | None = None) -> None:
         zeit = zeit or self._uhr.jetzt()
