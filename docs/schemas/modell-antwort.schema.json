@@ -26,7 +26,7 @@
         "modus": { "enum": ["kurz", "schritte", "gespraech"] },
         "thema": { "type": "string", "maxLength": 60, "description": "Kurzes Thema für die Statusleiste und die Themenliste der Tageszusammenfassung." },
         "rueckfrage": { "type": "boolean", "description": "true, wenn der Sprechtext eine Rückfrage wegen Mehrdeutigkeit ist (SWR-CORE-001)." },
-        "sicherheit": { "type": "number", "minimum": 0, "maximum": 1, "description": "Selbsteinschätzung des Modells; unter der konfigurierten Schwelle eskaliert der Orchestrator (SWR-CORE-013)." },
+        "sicherheit": { "type": "number", "minimum": 0, "maximum": 1, "description": "Selbsteinschätzung des Modells; wird nur protokolliert (Kalibrierung der Schwelle), eine Eskalation geschieht nur über die Marke vor dem Sprechen (ARCH-003, SWR-CORE-013)." },
         "eskalation": {
           "oneOf": [
             { "type": "null" },

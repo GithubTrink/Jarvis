@@ -2,13 +2,13 @@
 
 - Zuordnung (SWR-CORE-012): Was ``Befehlssatz.erkenne`` trifft, wirkt lokal und erreicht nie das Modell; alles andere
   geht zuerst an ``ebene_1``.
-- Eskalation (SWR-CORE-013): Kriterien aus ``modelle.yaml``. Die Unsicherheitsmarke ``<eskalation …/>``, ein Wunsch in
-  ``meta.eskalation`` (wenn ``modell_wunsch_erlaubt``) und ``meta.sicherheit < sicherheit_unter`` führen zu einer
-  größeren Ebene, höchstens ``max_stufen_je_anfrage`` Mal. Gesprochen wird erst die geprüfte Antwort der Ebene, die
-  zählt; die Marke wird nie gesprochen.
-- Auflage A-2: Das Modell erreicht höchstens ``modell_wunsch_max`` (Standard ``ebene_2``); ``ebene_3`` nur, wenn der
-  Nutzer ein Stichwort aus ``stichworte_ebene_3`` gesagt hat (nur sein Text zählt, nie Modell- oder Datentext) oder
-  die Konfiguration ``modell_wunsch_max: ebene_3`` setzt (PI-05, PI-10).
+- Eskalation (SWR-CORE-013, ARCH-003, AUTO-002): eskaliert wird nur über die Unsicherheitsmarke ``<eskalation …/>``
+  am Anfang des Stroms, also vor dem Sprechen, höchstens ``max_stufen_je_anfrage`` Mal. ``meta.sicherheit`` und
+  ``meta.eskalation`` einer fertigen Antwort werden nur protokolliert (Kalibrierung der Schwelle), sie lösen keine
+  zweite Anfrage aus. Die Marke wird nie gesprochen.
+- Auflage A-2: Das Modell erreicht (per Marke) höchstens ``modell_wunsch_max`` (Standard ``ebene_2``); ``ebene_3``
+  nur, wenn der Nutzer ein Stichwort aus ``stichworte_ebene_3`` gesagt hat (nur sein Text zählt, nie Modell- oder
+  Datentext) oder die Konfiguration ``modell_wunsch_max: ebene_3`` setzt (PI-05, PI-10).
 - Offline (SWR-CORE-018): Scheitert der Aufruf am Netz, folgt eine feste Meldung und ``offline`` ist gesetzt (der
   Dialog meldet es der Statusleiste); die nächste Frage versucht es wieder, Befehle laufen unabhängig vom Netz.
 Das Protokoll nennt Ebene und Modell-ID, nie Inhalte.
@@ -80,7 +80,7 @@ class Orchestrator:
         eingabe = Eingabe(text, modus=modus.modus, vorgabe=modus.vorgabe, schritt=modus.schritt,
                           schritte_gesamt=modus.schritte_gesamt)
         prompt = self._bauer.baue(eingabe).prompt
-        ebene, stufen, bisher = EBENEN[0], 0, None
+        ebene, stufen = EBENEN[0], 0
         while True:
             erg = frage_geprueft(self._modell, prompt, ebene, abbruch=abbruch)
             self.offline = erg.fehler == "offline"
@@ -89,7 +89,7 @@ class Orchestrator:
             if erg.abgebrochen:
                 return None
             if erg.objekt is not None:
-                bisher = erg
+                self._protokolliere_meta(erg.objekt["meta"], ebene)
             frei = stufen < self._konf.eskalation.max_stufen_je_anfrage
             ziel, grund = self._ziel(erg, ebene, text) if frei else (None, "")
             if ziel is None:
@@ -98,26 +98,26 @@ class Orchestrator:
                      self._konf.ebenen[ziel].id, grund)
             ebene, stufen = ziel, stufen + 1
         if erg.objekt is None:
-            erg = bisher or erg  # Ausfall der größeren Ebene: Antwort der kleineren behalten
-        if erg.objekt is None:
             return OFFLINE_MELDUNG if erg.fehler == "offline" else FEHLERMELDUNG
         return erg
 
+    def _protokolliere_meta(self, meta: dict, ebene: str) -> None:
+        """Nur zur Kalibrierung der Schwelle (ARCH-003): keine Eskalation, keine Inhalte."""
+        wunsch = (meta["eskalation"] or {}).get("ebene", "-")
+        unter = meta["sicherheit"] < self._konf.eskalation.sicherheit_unter
+        log.info("Antwort %s (%s): Sicherheit unter Schwelle: %s, Wunsch im meta: %s", ebene,
+                 self._konf.ebenen[ebene].id, "ja" if unter else "nein", wunsch)
+
     def _ziel(self, erg: Ergebnis, ebene: str, text: str) -> tuple[str | None, str]:
-        """Ebene, auf die zu eskalieren ist (nach A-2 gekappt), und Kriterium; sonst ``(None, "")``."""
+        """Ebene, auf die die Marke führt (nach A-2 gekappt), und Kriterium; sonst ``(None, "")``."""
+        if erg.eskalation is None:
+            return None, ""
         esk = self._konf.eskalation
         naechste = EBENEN[min(EBENEN.index(ebene) + 1, len(EBENEN) - 1)]
-        if erg.eskalation is not None:
-            wunsch, grund = (erg.eskalation.ebene if esk.modell_wunsch_erlaubt else naechste), "Marke"
-        elif erg.objekt is not None and esk.modell_wunsch_erlaubt and erg.objekt["meta"]["eskalation"]:
-            wunsch, grund = erg.objekt["meta"]["eskalation"]["ebene"], "Wunsch im meta"
-        elif erg.objekt is not None and erg.objekt["meta"]["sicherheit"] < esk.sicherheit_unter:
-            wunsch, grund = naechste, "Unsicherheit"
-        else:
-            return None, ""
+        wunsch = erg.eskalation.ebene if esk.modell_wunsch_erlaubt else naechste
         grenze = "ebene_3" if self._stichwort(text) else esk.modell_wunsch_max
         ziel = min(wunsch, grenze, key=EBENEN.index)
-        return (ziel, grund) if EBENEN.index(ziel) > EBENEN.index(ebene) else (None, "")
+        return (ziel, "Marke") if EBENEN.index(ziel) > EBENEN.index(ebene) else (None, "")
 
     def _stichwort(self, text: str) -> bool:
         """Stichwort des Nutzers für ``ebene_3`` (Auflage A-2): ganze Wörter im Nutzertext."""

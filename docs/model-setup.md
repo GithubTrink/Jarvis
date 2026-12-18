@@ -32,8 +32,8 @@ ebenen:
   ebene_2: { anbieter: anthropic, id: "<Sonnet-ID – vor Umsetzung prüfen>", max_tokens: 3000 }
   ebene_3: { anbieter: anthropic, id: "<Opus-ID – vor Umsetzung prüfen>",   max_tokens: 4000 }
 eskalation:
-  sicherheit_unter: 0.6          # meta.sicherheit < Schwelle → ebene_2
-  modell_wunsch_erlaubt: true    # meta.eskalation.ebene wird befolgt, aber höchstens bis
+  sicherheit_unter: 0.6          # nur Protokoll (ARCH-003, AUTO-002): Kalibrierung; meta.sicherheit löst keine Eskalation aus
+  modell_wunsch_erlaubt: true    # Ebene der Eskalationsmarke (vor dem Sprechen) wird befolgt, sonst nächste Ebene; höchstens bis
   modell_wunsch_max: ebene_2     # ebene_3 (Opus) nur auf Stichwort des Nutzers oder per Konfiguration (A-2, PO 2026-12-16)
   max_stufen_je_anfrage: 1       # nie Kette 1 → 2 → 3
   stichworte_ebene_3: []         # optional: Zuruf "denk gründlich nach" o. Ä.

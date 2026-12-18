@@ -134,33 +134,43 @@ def test_marke_eskaliert_auf_ebene_2_nichts_wird_vorher_gesprochen_protokoll_nen
     assert "Gründlich" not in protokoll and "Wie spät" not in protokoll  # keine Inhalte im Protokoll
 
 
-def test_unsicherheit_unter_der_schwelle_eskaliert():
-    orchestrator, fake, *_ = bauen(gueltig("Vielleicht.", sicherheit=0.5), gueltig("Sicher.", sicherheit=0.9))
-    assert frage(orchestrator) == ["Sicher."]
-    assert [a.modell_id for a in fake.anfragen] == [ID1, ID2]
+def _protokoll(caplog) -> str:
+    return "\n".join(r.getMessage() for r in caplog.records if r.name == "jarvis.orchestrator")
 
 
-def test_sicherheit_ab_der_schwelle_eskaliert_nicht():
+def test_f01_unsicherheit_im_meta_eskaliert_nicht_wird_nur_protokolliert(caplog):
+    """ARCH-003 / AUTO-002: ``meta.sicherheit`` einer fertigen Antwort löst keine zweite Anfrage aus."""
+    orchestrator, fake, *_ = bauen(gueltig("Vielleicht.", sicherheit=0.5), gueltig("nie"))
+    with caplog.at_level(logging.INFO, logger="jarvis.orchestrator"):
+        assert frage(orchestrator) == ["Vielleicht."]
+    assert fake.aufrufe == 1 and fake.anfragen[0].modell_id == ID1
+    protokoll = _protokoll(caplog)
+    assert ID1 in protokoll and "Sicherheit unter Schwelle: ja" in protokoll
+    assert "Vielleicht" not in protokoll and "Eskalation" not in protokoll
+
+
+def test_f01_sicherheit_ab_der_schwelle_wird_als_nicht_unter_schwelle_protokolliert(caplog):
     orchestrator, fake, *_ = bauen(gueltig("Ja.", sicherheit=0.6))
-    assert frage(orchestrator) == ["Ja."] and fake.aufrufe == 1
+    with caplog.at_level(logging.INFO, logger="jarvis.orchestrator"):
+        assert frage(orchestrator) == ["Ja."] and fake.aufrufe == 1
+    assert "Sicherheit unter Schwelle: nein" in _protokoll(caplog)
 
 
-def test_schwelle_kommt_aus_der_konfiguration():
-    orchestrator, fake, *_ = bauen(gueltig("A.", sicherheit=0.9), gueltig("B."), eskalation={"sicherheit_unter": 0.95})
-    assert frage(orchestrator) == ["B."] and fake.aufrufe == 2
+def test_f01_schwelle_kommt_aus_der_konfiguration_und_wirkt_nur_im_protokoll(caplog):
+    orchestrator, fake, *_ = bauen(gueltig("A.", sicherheit=0.9), eskalation={"sicherheit_unter": 0.95})
+    with caplog.at_level(logging.INFO, logger="jarvis.orchestrator"):
+        assert frage(orchestrator) == ["A."] and fake.aufrufe == 1
+    assert "Sicherheit unter Schwelle: ja" in _protokoll(caplog)
 
 
-def test_komplexitaetswunsch_im_meta_eskaliert():
+@pytest.mark.parametrize("erlaubt", [True, False])
+def test_f01_wunsch_im_meta_eskaliert_nicht_wird_nur_protokolliert(caplog, erlaubt):
     wunsch = {"ebene": "ebene_2", "grund": "komplex"}
-    orchestrator, fake, *_ = bauen(gueltig("Kurz.", eskalation=wunsch), gueltig("Lang."))
-    assert frage(orchestrator) == ["Lang."]
-    assert [a.modell_id for a in fake.anfragen] == [ID1, ID2]
-
-
-def test_modellwunsch_nicht_erlaubt_wird_im_meta_ignoriert():
-    wunsch = {"ebene": "ebene_2", "grund": "komplex"}
-    orchestrator, fake, *_ = bauen(gueltig("Kurz.", eskalation=wunsch), eskalation={"modell_wunsch_erlaubt": False})
-    assert frage(orchestrator) == ["Kurz."] and fake.aufrufe == 1
+    orchestrator, fake, *_ = bauen(gueltig("Kurz.", eskalation=wunsch), gueltig("nie"),
+                                   eskalation={"modell_wunsch_erlaubt": erlaubt})
+    with caplog.at_level(logging.INFO, logger="jarvis.orchestrator"):
+        assert frage(orchestrator) == ["Kurz."] and fake.aufrufe == 1
+    assert "Wunsch im meta: ebene_2" in _protokoll(caplog)
 
 
 def test_hoechstens_eine_stufe_je_anfrage_keine_kette():
@@ -169,14 +179,9 @@ def test_hoechstens_eine_stufe_je_anfrage_keine_kette():
     assert [a.modell_id for a in fake.anfragen] == [ID1, ID2]
 
 
-def test_unsichere_antwort_der_eskalierten_ebene_wird_gesprochen_ohne_dritten_aufruf():
-    orchestrator, fake, *_ = bauen(marke("ebene_2"), gueltig("Eher so.", sicherheit=0.1))
-    assert frage(orchestrator) == ["Eher so."] and fake.aufrufe == 2
-
-
-def test_ausfall_der_eskalierten_ebene_faellt_auf_die_antwort_der_ersten_zurueck():
-    orchestrator, fake, *_ = bauen(gueltig("Erste.", sicherheit=0.2), FehlerAntwort("ueberlastet"))
-    assert frage(orchestrator) == ["Erste."] and fake.aufrufe == 2
+def test_ausfall_der_eskalierten_ebene_ergibt_feste_fehlermeldung():
+    orchestrator, fake, *_ = bauen(marke("ebene_2"), FehlerAntwort("ueberlastet"))
+    assert frage(orchestrator) == [FEHLERMELDUNG] and fake.aufrufe == 2
 
 
 def test_ausfall_ohne_antwort_ergibt_feste_fehlermeldung_und_nicht_offline():
@@ -200,10 +205,10 @@ def test_a2_wunsch_ebene_3_ohne_stichwort_fuehrt_hoechstens_zu_ebene_2():
     assert [a.modell_id for a in fake.anfragen] == [ID1, ID2] and ID3 not in {a.modell_id for a in fake.anfragen}
 
 
-def test_a2_wunsch_im_meta_ebene_3_wird_auf_ebene_2_gekappt():
+def test_a2_wunsch_im_meta_ebene_3_fuehrt_zu_keiner_eskalation_auch_nicht_zu_ebene_3():
     wunsch = {"ebene": "ebene_3", "grund": "alles"}
     orchestrator, fake, *_ = bauen(gueltig("x", eskalation=wunsch), gueltig("y"))
-    assert frage(orchestrator) == ["y"] and [a.modell_id for a in fake.anfragen] == [ID1, ID2]
+    assert frage(orchestrator) == ["x"] and [a.modell_id for a in fake.anfragen] == [ID1]
 
 
 def test_a2_stichwort_des_nutzers_erlaubt_ebene_3():
