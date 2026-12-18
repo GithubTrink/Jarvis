@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: in-arbeit
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -84,7 +84,8 @@ history:
 ## Beschreibung
 - Ursache (Log von Lauf 50347119149): `ImportError: libEGL.so.1` beim Import von PySide6 in test_anzeige_*; die Läufe sind seit TASK-032 (erste Anzeige) rot.
 - Schritt „Qt-Systembibliotheken“ im Workflow (apt: libegl1, libgl1, libxkbcommon0, libfontconfig1, libdbus-1-3).
-- Offen nach dem ersten grünen Lauf: Zeittests unter Abdeckungsmessung (absaetze_2000, listenfortsetzung, viele-kleiner-als) – lokal mit `CI=1 ci/local` rot.
+- Zusatzfund: zwei Quantisierungstests brauchen das optionale Paket `onnx` (Extra „einrichtung“) und überspringen jetzt ohne.
+- Beobachtung (kein Fehler in der CI):  Zeittests unter Abdeckungsmessung (absaetze_2000, listenfortsetzung, viele-kleiner-als) – lokal mit `CI=1 ci/local` rot.
 
 ## Akzeptanzkriterien
-- [ ] GitHub-Lauf CI ist grün (nach Push prüfen)
+- [x] GitHub-Lauf CI ist grün (Lauf nach c626823: success, inkl. pip-audit)
