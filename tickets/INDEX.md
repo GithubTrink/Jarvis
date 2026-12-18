@@ -88,3 +88,4 @@
 | TASK-084  | Orchestrator streamt Sprechtext: Sätze ab dem ersten Satz sprechen (SWR-VOICE-006) |
 | TASK-085  | Orchestrator Rest: Dokumentation und Verdrahtungsprüfung |
 | TASK-086  | Anzeige: Inline-Auszeichnung in der Langfassung (Fett, Inline-Code) ohne RichText |
+| TASK-087  | Durchstich lauffähig: python -m jarvis (Mikrofon oder Tastatur → Orchestrator → Claude → Sprachausgabe, Anzeige) |
