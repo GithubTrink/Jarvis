@@ -52,8 +52,10 @@ from jarvis.sec.geheimnisse import GeheimnisFehlt, UmgebungsQuelle
 from jarvis.sec.schluesseldatei import lade_schluessel, standard_pfad
 from jarvis.sec.schwaerzung import Schwaerzer
 from jarvis.voice import tts
+from jarvis.voice.audio_aus import LautsprecherSenke
 from jarvis.voice.audio_in import (
     EINSCHWINGZEIT_S,
+    STANDARD_AEC_SENKE,
     Aeusserung,
     Audioeingang,
     Audioquelle,
@@ -65,6 +67,7 @@ from jarvis.voice.tts import Ausgabe
 from jarvis.voice.vad import EnergieVad, SileroVad, Sprachwahrscheinlichkeit, silero_modellpfad
 
 RATE_HZ = 16000
+VORLAUF_S = 0.5  # Aufnahme vor dem Sprachbeginn (die Pausenerkennung setzt spät ein)
 KOSTEN_MAX_STANDARD = 1.0
 KOSTEN_MAX_OBERGRENZE = 1.0
 EXIT_OK, EXIT_ARGUMENTE, EXIT_KOSTENGRENZE = 0, 2, 3
@@ -312,7 +315,8 @@ class Laufzeit:
             if opt.nachlauf_s is not None:
                 vad_konf = dataclasses.replace(vad_konf, nachlauf_s=opt.nachlauf_s)
             self.eingang = Audioeingang(self._quelle, self._vad, vad_konf, self._bei_aeusserung,
-                                        bei_ereignis=self._bei_audio_ereignis, einschwingzeit_s=ein)
+                                        bei_ereignis=self._bei_audio_ereignis, einschwingzeit_s=ein,
+                                        vorlauf_s=VORLAUF_S)
 
     def _terminal_und_log(self, text: str) -> None:
         print(text, flush=True)
@@ -351,8 +355,16 @@ class Laufzeit:
     # ── Eingabe: Tastatur oder Sprache ──────────────────────────
 
     def _lade_sprecher(self) -> Any:
+        senke = None
+        if self.opt.sprache and self.opt.audiodatei is None:
+            # Ausgabe über die Echo-Senke, sonst kennt die Echo-Unterdrückung Jarvis' Stimme nicht (TASK-088)
+            pruefung = (self.b.echo_laden or lade_echo_cancel)()
+            if pruefung.ok:
+                if self.b.umgebung is None:
+                    prozessumgebung["PULSE_SINK"] = STANDARD_AEC_SENKE
+                senke = LautsprecherSenke("pulse")
         try:
-            return tts.aus_konfiguration(self.konf, bei_pegel=self._pegel)
+            return tts.aus_konfiguration(self.konf, bei_pegel=self._pegel, senke=senke)
         except Exception as exc:  # fehlende Stimme, fehlendes Gerät, Importfehler: nur Text
             self.hinweis(f"Piper-Stimme {self.konf.audio.stimme} nicht verfügbar ({type(exc).__name__}: {exc}) – "
                          "Antworten nur als Text, nicht gesprochen.")

@@ -36,6 +36,7 @@ from jarvis.voice.vad import RATE, Segment, Segmentierer, Sprachwahrscheinlichke
 EINSCHWINGZEIT_S = 2.0
 PEGEL_HZ = 10
 STANDARD_AEC_QUELLE = "echo-cancel-source"
+STANDARD_AEC_SENKE = "echo-cancel-sink"
 _PEGEL_BODEN_DBFS = -60.0
 
 
@@ -256,6 +257,7 @@ class Audioeingang:
         mitschnitt: DebugMitschnitt | None = None,
         debug: bool = False,
         einschwingzeit_s: float = EINSCHWINGZEIT_S,
+        vorlauf_s: float = 0.1,
     ) -> None:
         self._quelle = quelle
         self._vad = vad
@@ -266,7 +268,7 @@ class Audioeingang:
         self._debug = debug
         self._einschwingzeit_s = einschwingzeit_s
         self._segmentierer = Segmentierer(vad_konfig.nachlauf_s, vad_konfig.block_s,
-                                          self._melde, self._aeusserung)
+                                          self._melde, self._aeusserung, vorlauf_s=vorlauf_s)
         self._zeit_s = 0.0
         self._pegel_puffer: list[np.ndarray] = []
         self._pegel_samples = 0

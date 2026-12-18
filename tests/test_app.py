@@ -437,3 +437,28 @@ def test_schluessel_aus_der_schluesseldatei_wenn_die_umgebung_keinen_hat(tmp_pat
     assert _lauf(Optionen(text=True), b) == 0
     assert _FakeClient.gebaut and _FakeClient.gebaut[0]["api_key"] == KEY
     assert "ANTHROPIC_API_KEY" not in os.environ and KEY not in ausgabe.text
+
+
+@pytest.mark.parametrize("echo_ok", [True, False])
+def test_sprachausgabe_geht_ueber_die_echo_senke_nur_wenn_die_echo_unterdrueckung_laeuft(monkeypatch, echo_ok):
+    """TASK-088: Piper muss über ``echo-cancel-sink`` laufen, sonst kennt die Echo-Unterdrückung die Stimme nicht."""
+    b, _, _ = _bausteine(echo_laden=lambda: SimpleNamespace(ok=echo_ok, meldung="x"), eingabe=iter([]))
+    laufzeit = baue(Optionen(text=True, fake=True), b)
+    gesehen: dict = {}
+    monkeypatch.setattr(app.tts, "aus_konfiguration", lambda _k, **kw: gesehen.update(kw) or "stimme")
+    laufzeit.opt.sprache, laufzeit.opt.audiodatei = True, None
+    assert laufzeit._lade_sprecher() == "stimme"
+    assert (gesehen["senke"] is not None and gesehen["senke"].geraet == "pulse") is echo_ok
+
+
+def test_audioeingang_nimmt_vor_dem_sprachbeginn_den_eingestellten_vorlauf_mit(tmp_path):
+    from jarvis.config.schema import Vad
+    from jarvis.voice.audio_in import Audioeingang
+    from tests.audio_synthetisch import schreibe_wav
+
+    audio = np.concatenate([stille(1.0), sprachersatz(3), stille(1.0)])
+    gesehen: list = []
+    ein = Audioeingang(DateiQuelle(schreibe_wav(tmp_path / "a.wav", audio)), EnergieVad(),
+                       Vad(nachlauf_s=0.3, block_s=0.032), gesehen.append, einschwingzeit_s=0.0, vorlauf_s=0.5)
+    ein.laufen()
+    assert gesehen[0].beginn_s == pytest.approx(1.0 - 0.5, abs=0.05)
