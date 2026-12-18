@@ -227,3 +227,32 @@ def test_protokolladapter_schreibt_anfrage_und_antwort_und_reicht_ereignisse_dur
     assert [type(e).__name__ for e in ereignisse] == ["TextTeil", "TextTeil", "Fertig"]
     assert "Frage?" in zeilen[0] and "SYSTEM" in zeilen[0]
     assert "'Hallo Welt'" in zeilen[1] and "end_turn" in zeilen[1]
+
+
+def test_stromquelle_schreibt_den_gesamten_strom_und_reicht_bloecke_durch(tmp_path):
+    import numpy as np
+
+    from jarvis.logdatei import Logdatei, StromQuelle
+
+    class Innen:
+        geschlossen = False
+
+        def pruefen(self):
+            return "ok"
+
+        def bloecke(self):
+            yield np.full(512, 0.5, dtype=np.float32)
+            yield np.zeros(512, dtype=np.float32)
+
+        def schliessen(self):
+            Innen.geschlossen = True
+
+        def bindung_pruefen(self):
+            return "gebunden"
+
+    q = StromQuelle(Innen(), Logdatei(tmp_path))
+    assert q.pruefen() == "ok" and q.bindung_pruefen() == "gebunden"
+    assert len(list(q.bloecke())) == 2
+    q.schliessen()
+    datei = next((tmp_path / "audio").glob("strom-*.s16"))
+    assert datei.stat().st_size == 2 * 512 * 2 and Innen.geschlossen

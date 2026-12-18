@@ -43,7 +43,7 @@ from jarvis.core.prompt import PromptBauer
 from jarvis.core.uhr import EchtzeitUhr
 from jarvis.einzelinstanz import pid_datei, uebernehme
 from jarvis.ipc.server import AnzeigeServer, IpcFehler
-from jarvis.logdatei import Logdatei, ProtokollAdapter, standard_ordner
+from jarvis.logdatei import Logdatei, ProtokollAdapter, StromQuelle, standard_ordner
 from jarvis.model.laufkosten import Laufkosten
 from jarvis.model.port import Modell, ModellAdapter
 from jarvis.model.probe import ProbeAdapter
@@ -371,6 +371,8 @@ class Laufzeit:
             else:
                 self._vad = b.vad if b.vad is not None else self._lade_vad()
                 self._quelle = b.quelle if b.quelle is not None else self._lade_quelle()
+                if self._quelle is not None and b.logordner is not None:
+                    self._quelle = StromQuelle(self._quelle, self._log)
                 if self._quelle is None:
                     self.hinweis("Keine Audioquelle – Rückfall auf Text (Eingabe über die Tastatur).")
                 weiter = b.weiter_erkenner if b.weiter_erkenner is not None else self._lade_vosk() or innen

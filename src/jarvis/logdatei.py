@@ -8,6 +8,7 @@ Aufnahmen älter als 24 Stunden werden beim Start gelöscht (wie die Debug-Mitsc
 
 from __future__ import annotations
 
+import contextlib
 import time
 import wave
 from pathlib import Path
@@ -51,7 +52,7 @@ class Logdatei:
 
     def _alte_aufnahmen_loeschen(self) -> None:
         grenze = time.time() - AUFNAHME_MAX_ALTER_S
-        for datei in (self.ordner / "audio").glob("*.wav"):  # type: ignore[union-attr]
+        for datei in [*(self.ordner / "audio").glob("*.wav"), *(self.ordner / "audio").glob("*.s16")]:  # type: ignore[union-attr]
             try:
                 if datei.stat().st_mtime < grenze:
                     datei.unlink()
@@ -113,3 +114,47 @@ class ProtokollAdapter:
             elif art == "Abgebrochen":
                 self._protokoll(f"MODELL → abgebrochen | bisher: {''.join(teile)!r}")
             yield ereignis
+
+
+class StromQuelle:
+    """Umhüllt eine ``Audioquelle`` und schreibt den gesamten Mikrofonstrom roh (s16le, 16 kHz, mono) nach
+    ``logs/audio/strom-HHMMSS.s16`` – zur Diagnose von Pausenerkennung und Erkennung (24-h-Löschung)."""
+
+    def __init__(self, innen: Any, log: Logdatei) -> None:
+        self._innen = innen
+        self._log = log
+        self._datei: Any = None
+
+    def __getattr__(self, name: str) -> Any:  # ``bindung_pruefen`` u. a. durchreichen
+        return getattr(self._innen, name)
+
+    def pruefen(self) -> Any:
+        return self._innen.pruefen()
+
+    def bloecke(self):
+        for block in self._innen.bloecke():
+            self._schreibe(block)
+            yield block
+
+    def _schreibe(self, block: np.ndarray) -> None:
+        if self._datei is None:
+            if not self._log._bereit() or self._log.ordner is None:
+                return
+            try:
+                pfad = self._log.ordner / "audio" / f"strom-{time.strftime('%H%M%S')}.s16"
+                self._datei = pfad.open("wb")
+                pfad.chmod(0o600)
+                self._log.schreibe(f"MIKROFON Gesamtstrom wird gespeichert: {pfad.name}")
+            except OSError:
+                return
+        try:
+            pcm = (np.clip(np.asarray(block, dtype=np.float32), -1.0, 1.0) * 32767).astype("<i2")
+            self._datei.write(pcm.tobytes())
+        except (OSError, ValueError):
+            pass
+
+    def schliessen(self) -> None:
+        if self._datei is not None:
+            with contextlib.suppress(OSError):
+                self._datei.close()
+        self._innen.schliessen()
