@@ -1,7 +1,7 @@
 """Prompt-Aufbau: fester Systemtext, Dialogverlauf als Nachrichtenfolge, Steuerblock mit Zeit und Modus.
 
 Der feste Teil (Systemtext) wird vom Adapter für Prompt-Caching markiert; der variable Teil ist der Steuerblock.
-Gedächtnis, Profil und Verlaufsauszüge folgen mit der Gedächtnis-Stufe (Backlog).
+Das Langzeitgedächtnis (``core/gedaechtnis.py``) kommt als Datenblock im variablen Teil mit.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ class Eingabe:
     schritt: int | None = None
     schritte_gesamt: int | None = None
     dialog: Sequence[Beitrag] = ()  # alt → neu
+    gedaechtnis: str = ""  # Datenblock aus dem Langzeitgedächtnis (leer ohne Dateien)
 
 
 @dataclass(frozen=True)
@@ -108,7 +109,8 @@ class PromptBauer:
             zeilen.append(f"Vorgabe des Nutzers für diese Antwort: {e.vorgabe}")
         if e.schritt is not None:
             zeilen.append(f"Schritt {e.schritt} von {e.schritte_gesamt}")
-        return "<steuerung>\n" + "\n".join(zeilen) + "\n</steuerung>"
+        block = "<steuerung>\n" + "\n".join(zeilen) + "\n</steuerung>"
+        return f"{block}\n\n{e.gedaechtnis}" if e.gedaechtnis else block
 
 
 _ZONENKUERZEL = {"CET": "MEZ", "CEST": "MESZ"}

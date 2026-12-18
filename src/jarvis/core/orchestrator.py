@@ -26,6 +26,7 @@ from jarvis.config.schema import Modelle
 from jarvis.core.anfrage import FEHLERMELDUNG, Ergebnis, frage_geprueft
 from jarvis.core.antwortmodus import Antwortmodus, saetze
 from jarvis.core.befehle import Befehlssatz
+from jarvis.core.gedaechtnis import Gedaechtnis
 from jarvis.core.ports import Anfrage
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer
 from jarvis.core.text import normalisiere
@@ -47,7 +48,12 @@ class Orchestrator:
     """Erfüllt den Port ``Bearbeiter`` des Dialogs; ``bearbeite`` blockiert und läuft im Thread-Pool."""
 
     def __init__(self, modell: Modell, konf: Modelle, befehle: Befehlssatz, bauer: PromptBauer,
-                 antwortmodus: Antwortmodus, *, fliesstext: bool = False) -> None:
+                 antwortmodus: Antwortmodus, *, fliesstext: bool = False,
+                 gedaechtnis: Gedaechtnis | None = None) -> None:
+        self._gedaechtnis = gedaechtnis
+        self._sperre = threading.Lock()  # schützt ``_dialog`` gegen das Aufräumen im Zeitgeber-Thread
+        self._zuletzt = None
+        self._aufgeraeumt = True
         self._fliesstext = fliesstext
         self._modell = modell
         self._konf = konf
@@ -86,12 +92,35 @@ class Orchestrator:
         if isinstance(ergebnis, str):
             yield ergebnis
             return
-        self._dialog += [Beitrag("user", anfrage.text), Beitrag("assistant", ergebnis.sprechtext)]
-        del self._dialog[:-DIALOG_MAX]
+        with self._sperre:
+            self._dialog += [Beitrag("user", anfrage.text), Beitrag("assistant", ergebnis.sprechtext)]
+            del self._dialog[:-DIALOG_MAX]
+            if self._gedaechtnis is not None:
+                self._dialog = self._gedaechtnis.verdichte(self._dialog)
+                self._zuletzt, self._aufgeraeumt = self._gedaechtnis.jetzt(), False
         ausgabe = self._modus.verarbeite(ergebnis.objekt)
         sprech = [s for s in (ausgabe.ansage, *ausgabe.beitraege, ausgabe.ansage_danach) if s]
         self._letzte = [s for s in ausgabe.beitraege if s]
         yield from _ohne_bereits_gesprochenen(sprech, erster)
+
+    @property
+    def hat_gedaechtnis(self) -> bool:
+        return self._gedaechtnis is not None
+
+    def pflege(self) -> bool:
+        """Räumt einmal je Pause auf (Dialog → Zusammenfassung, Gedächtnis); ``True``, wenn aufgeräumt wurde."""
+        g = self._gedaechtnis
+        if g is None:
+            return False
+        with self._sperre:
+            if self._aufgeraeumt or self._zuletzt is None or (g.jetzt() - self._zuletzt).total_seconds() < g.e.pause_s:
+                return False
+            self._aufgeraeumt = True  # auch bei Fehlschlag nur ein Versuch je Pause
+            neu = g.aufraeumen(self._dialog)
+            if neu is None:
+                return False
+            self._dialog = neu
+            return True
 
     def _lauf(self, text: str, abbruch: Abbruchsignal, eingang: queue.Queue) -> None:
         """Fragt das Modell in eigenem Thread; der erste Satz geht vor dem Ende der Antwort weiter."""
@@ -119,7 +148,8 @@ class Orchestrator:
         """Geprüfte Antwort, feste Meldung oder ``None`` bei Abbruch."""
         modus = self._modus
         eingabe = Eingabe(text, modus=modus.modus, vorgabe=modus.vorgabe, schritt=modus.schritt,
-                          schritte_gesamt=modus.schritte_gesamt, dialog=tuple(self._dialog))
+                          schritte_gesamt=modus.schritte_gesamt, dialog=tuple(self._dialog),
+                          gedaechtnis=self._gedaechtnis.kontext() if self._gedaechtnis else "")
         prompt = self._bauer.baue(eingabe).prompt
         ebene, stufen = EBENEN[0], 0
         while True:

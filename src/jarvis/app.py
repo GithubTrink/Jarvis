@@ -37,6 +37,7 @@ from jarvis.config.schema import Konfiguration
 from jarvis.core.antwortmodus import Antwortmodus
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import ZWISCHENMELDUNG_TEXT, Dialog, Zustand
+from jarvis.core.gedaechtnis import Gedaechtnis, modell_zusammenfasser
 from jarvis.core.orchestrator import Orchestrator
 from jarvis.core.ports import Aeusserung, Ausgabe
 from jarvis.core.prompt import PromptBauer
@@ -167,6 +168,7 @@ class Bausteine:
     logordner: Path | None = None                       # Protokoll und Aufnahmen; ``None`` = keine (Tests)
     schluesseldatei: Path | None = None                  # Schlüsseldatei; ``None`` = keine lesen (Tests)
     echo_laden: Callable[[], Any] | None = None          # statt pactl load-module (Tests)
+    gedaechtnis_wurzel: Path | None = None               # Ablage des Gedächtnisses; ``None`` = nur im echten Lauf
 
 
 # ── kleine Bausteine ────────────────────────────────────────────
@@ -310,8 +312,12 @@ class Laufzeit:
         stimme = b.sprecher if b.sprecher is not None else self._lade_sprecher()
         self.sprecher = AusgabeSprecher(self.ausgabe, stimme)
         self.befehle = Befehlssatz(self.konf.befehle, self.modus, self.sprecher, self.sende)
+        wurzel = b.gedaechtnis_wurzel or (_daten_verzeichnis().parent if b.logordner is not None and not opt.fake
+                                          else None)
+        gedaechtnis = None if wurzel is None else Gedaechtnis(
+            wurzel, EchtzeitUhr(), modell_zusammenfasser(self.modell), schwaerzer=self.schwaerzer)
         self.orchestrator = Orchestrator(self.modell, self.konf.modelle, self.befehle, bauer, self.modus,
-                                         fliesstext=True)
+                                         fliesstext=True, gedaechtnis=gedaechtnis)
         self._richte_eingabe_ein()
         self.dialog = Dialog(self.erkenner, self.orchestrator, self.sprecher, self.sende, EchtzeitUhr(),
                              weiter_erkenner=self.weiter_erkenner, befehle=self.befehle)
@@ -613,6 +619,15 @@ class Laufzeit:
         if not self.spracheingang:
             self.ausgabe("Frage eintippen und Enter; „ende“ oder Strg+D beendet. Befehle wie „stopp“ gehen auch.")
 
+    def _pflege_schleife(self) -> None:
+        """Alle 30 s: nach 10 min Pause räumt der Orchestrator das Gedächtnis auf (``Orchestrator.pflege``)."""
+        while self.ende is not None and not self.ende.is_set():
+            time.sleep(30)
+            try:
+                self.orchestrator.pflege()
+            except Exception as exc:  # nie das Gespräch stören
+                log.error("Gedächtnispflege fehlgeschlagen: %s", type(exc).__name__)
+
     async def lauf(self) -> int:
         self.loop = asyncio.get_running_loop()
         self._haupt_thread = threading.get_ident()
@@ -633,6 +648,8 @@ class Laufzeit:
             if self.server is not None and not self.opt.ohne_anzeige and not self.b.ohne_anzeige_prozess:
                 self._anzeige_prozess = starte_anzeige(self.umgebung, self.ausgabe)
             self._banner()
+            if self.orchestrator.hat_gedaechtnis:
+                threading.Thread(target=self._pflege_schleife, daemon=True).start()
             self.dialog.bereit()
             if self.eingang is not None:
                 self._audio_thread = self.eingang.starten()

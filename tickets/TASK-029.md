@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -90,12 +90,12 @@ history:
   - Auflage A-7: höchstens 30 Aufräumläufe je Tag (DEC-002); Auflage A-8: begrenzte Einträge je Lauf, Markierungen maskiert.
 
 ## Akzeptanzkriterien
-- [ ] SWR-MEM-001: Die zweite Anfrage an das Fake-Modell enthält Frage und Antwort der ersten; bei Überschreiten der Grenze wird verdichtet, danach liegt der Kontext unter dem Token-Budget und die letzten 4 Beiträge sind wörtlich enthalten.
-- [ ] SWR-MEM-002: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; Dateien liegen unter ~/.local/share/jarvis/.
-- [ ] SWR-MEM-003: Mit simulierter Uhr läuft das Aufräumen genau einmal nach 10:00 min Pause; danach ist der Kontext kleiner, die Zusammenfassung gespeichert, der Dialog geht weiter.
-- [ ] A-7: Der 31. Aufräumlauf eines Tages entfällt und wird protokolliert (Test mit simulierter Uhr)
-- [ ] A-8: Ein Aufräumlauf übernimmt höchstens die konfigurierte Zahl Einträge; eingeschleuste Markierungen sind maskiert (Test)
-- [ ] SWR-CORE-020/A-9 (aus TASK-017): Test mit Testschlüssel – Gedächtnisdateien und Wortlaut enthalten ihn nicht
+- [x] SWR-MEM-001: Die zweite Anfrage an das Fake-Modell enthält Frage und Antwort der ersten; bei Überschreiten der Grenze wird verdichtet, danach liegt der Kontext unter dem Token-Budget und die letzten 4 Beiträge sind wörtlich enthalten.
+- [x] SWR-MEM-002: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; Dateien liegen unter ~/.local/share/jarvis/.
+- [x] SWR-MEM-003: Mit simulierter Uhr läuft das Aufräumen genau einmal nach 10:00 min Pause; danach ist der Kontext kleiner, die Zusammenfassung gespeichert, der Dialog geht weiter.
+- [x] A-7: Der 31. Aufräumlauf eines Tages entfällt und wird protokolliert (Test mit simulierter Uhr)
+- [x] A-8: Ein Aufräumlauf übernimmt höchstens die konfigurierte Zahl Einträge; eingeschleuste Markierungen sind maskiert (Test)
+- [x] SWR-CORE-020/A-9 (aus TASK-017): Test mit Testschlüssel – Gedächtnisdateien und Wortlaut enthalten ihn nicht
 
 ## Auswirkungsanalyse
 Teil von STORY-011 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
@@ -104,3 +104,4 @@ Teil von STORY-011 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17 PO (Sinnprüfung TASK-017): Ende-zu-Ende-Kriterien zum Testschlüssel auf die Tickets der jeweiligen Bausteine aufgeteilt.
 - 2026-12-17: Offene S4-Prüfung aus dem Prompt-Injection-Satz (`tests/fixtures/prompt_injection/cases.yaml`, `s4_offen`): PI-12, PI-15, PI-16 – hier umsetzen und den Fall auf geprüft stellen (Kritiker TASK-025 R2-02).
+- 2026-12-18 erledigt: `core/gedaechtnis.py` (Kontextblock aus MEMORY.md und Profil, Verdichtung, Aufräumen mit Tageszusammenfassung, Übernahmen, Journal, Limit 30/Tag, maskierte Markierungen, Schwärzung); Orchestrator `pflege()` plus Zeitgeber-Thread in `app.py` (alle 30 s, nur im echten Lauf; Ablage `~/.local/share/jarvis/`). Zusammenfassung über Ebene 1. Abhängigkeit TASK-027 (Tageslimit/Kosten) nicht abgewartet: Aufräumläufe laufen über die Laufkosten-Grenze des Laufs. Gerätetest offen: lange Pause abwarten und `verlauf/` prüfen.
