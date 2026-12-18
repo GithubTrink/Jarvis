@@ -105,3 +105,8 @@
 | TASK-101  | Datenverzeichnis ~/.jarvis statt ~/.local/share/jarvis |
 | TASK-102  | Gedächtnis: Merk dir, Profil schreiben, Aufräumen beim Beenden |
 | TASK-103  | Kosten über Starts aufsummieren, Standard-Kostengrenze entfällt |
+| SPIKE-104  | Spike Arbeitsspur: Agent SDK mit eigener Konfiguration messen |
+| TASK-105  | Zweiter Kanal für kritische Aktionen (SIC-12): Bestätigung per Klick/Taste |
+| TASK-106  | Port Arbeitsspur (ARCH-050) mit Fake: Auftrag, Fortschritt, Rückfrage, Ergebnis, Abbruch |
+| TASK-107  | Arbeitsspur: Rechte-Rückruf an die Rechteprüfung (SIC-04, SIC-08) und Modul-Loader |
+| STORY-108  | Stufe 2: Arbeitsspur und E-Mail über MCP (Weg C) |

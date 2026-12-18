@@ -1,0 +1,8 @@
+# DEC-004 – Zwei Spuren: schneller Dialog plus Arbeitsspur (Weg C)
+
+- **Datum:** 2026-12-18 · **Entscheider:** PO (Stefan Trinkert) · **Herkunft:** `docs/reviews/BEWERTUNG-2026-12-18-unterbau.md` (Weg C)
+- **Entscheidung:** Jarvis wird **zweispurig**. Die **schnelle Spur** (eigener Kern, Haiku, Messages-API: Sprache, Befehle, Dialog, Gedächtnis, Anzeige) bleibt unverändert. Alles, was **Werkzeuge** braucht (Mail, Kalender, Dateien, Web, Programme, MCP-Server, Unteragenten), übernimmt eine **Arbeitsspur**: das Claude Agent SDK (Claude-Code-Laufzeit) als eigener Hintergrundprozess mit eigener, getrennter Konfiguration. Die Rechteprüfung bleibt Jarvis' Sache und hängt als Rückruf in der Arbeitsspur.
+- **Ersetzt:** Konzept §4/§7 „erste Umsetzung Agent SDK“ und ARCH-002 „vor Stufe 2 neue ADR Agentenschleife“. Die eigene Werkzeugschleife (Weg A) wird **nicht** gebaut; sie bleibt nur Rückfall, falls der Spike (SPIKE-104) schlechte Werte zeigt.
+- **Bedingung:** Ein Spike von 1–2 Tagen vor Stufe 2 misst Antwortzeit, Kosten, Rechte-Rückruf per Stimme, Abschottung gegen `~/.claude` und Abbrechen per „Stopp“. Zeigt er dafür unbrauchbare Werte, legt der PO neu fest (Rückfall Weg A mit kleiner eigener Schleife).
+- **Folgen:** neue ADR ARCH-010; Stufen 2–4 werden zu „Werkzeug freigeben“ statt „Werkzeug bauen“; kritische Aktionen verlangen einen zweiten Kanal (Klick/Taste, nicht Stimme; SIC-12); Abrechnung der Arbeitsspur (Abo oder API-Guthaben) ist vor dem Einbau zu klären (Review 5.3, Abschnitt 7).
+- **Unberührt:** Stufe 1 (Kosten, Verlauf, Sicherung), die Sprachkette, die Anzeige, die Bindung des Anbieter-SDK an `jarvis.model` für die schnelle Spur.

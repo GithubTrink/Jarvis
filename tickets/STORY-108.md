@@ -1,0 +1,90 @@
+---
+# ── Identifikation ─────────────────────────────────────────────
+id: STORY-108
+type: STORY
+title: "Stufe 2: Arbeitsspur und E-Mail über MCP (Weg C)"
+level: C
+parent: STORY-008
+depends_on: [SPIKE-104]
+sprint: null
+release: "0.1.0"
+timebox_days: null
+
+# ── Status & Zuständigkeit ─────────────────────────────────────
+status: backlog
+owner: R4-BE
+priority: null
+estimate: null
+blocked: null
+loop_count: 0
+
+# ── Änderungsgrund ─────────────────────────────────────────────
+change:
+  reason: new_feature
+  trigger: "DEC-004; ersetzt die geplante Eigenbau-Werkzeugschleife"
+  summary: "Stufe 2: Arbeitsspur und E-Mail über MCP (Weg C)"
+
+# ── Anforderungen ──────────────────────────────────────────────
+requirements:
+  sys_req: []
+  swr: []
+  swr_new: []
+
+# ── Architektur ────────────────────────────────────────────────
+architecture:
+  components: []
+  adr: []
+  interfaces: []
+
+# ── Implementierung ────────────────────────────────────────────
+implementation:
+  domain: BE
+  sw_components: []
+  units: []
+
+# ── Verifikation ───────────────────────────────────────────────
+verification:
+  methods: [unit]
+  tests: [tests/test_orchestrator.py]
+
+# ── Auswirkung & Risiko ────────────────────────────────────────
+impact:
+  risk: medium
+  safety_relevant: false
+  security_relevant: true
+  compatibility: ""
+  affected_tickets: []
+
+# ── Gate-Ergebnisse ────────────────────────────────────────────
+gates:
+  G1: null
+  G2: null
+  G3: null
+  G4: null
+  G5: null
+  G6: null
+  G7: null
+  G8: null
+  G9: null
+
+# ── Verknüpfungen ──────────────────────────────────────────────
+links:
+  branch: null
+  merge_request: null
+  handover: null
+  decisions: []
+  origin: null
+
+# ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
+history:
+  - { ts: 2026-12-18T17:00:00Z, by: PO, event: created, to: implementation, note: "PO-Wunsch Layout Kernfenster" }
+---
+# STORY-108
+
+## Beschreibung
+- Ablösung der bisherigen Stufe-2-Planung (E-Mail über eigenes IMAP/SMTP): Arbeitsspur mit Agent SDK (ARCH-010), erstes Werkzeug E-Mail über vorhandenen MCP-Server, Rechteprüfung als Rückruf, Arbeitsansicht.
+- Tickets: SPIKE-104 (zuerst), TASK-105, TASK-106, TASK-107; danach Adapter Agent SDK, E-Mail-Modul, Arbeitsansicht (ANZ-06–07), Abrechnung/Kosten der Arbeitsspur (ARB-06).
+
+## Akzeptanzkriterien
+- [ ] „Was ist heute an Mails gekommen?“ liefert eine kurze Zusammenfassung über die Arbeitsspur
+- [ ] Beim ersten Löschen fragt Jarvis nach der Regel (auch mit Bedingung); kritische Aktion nur mit Klick (SIC-12)

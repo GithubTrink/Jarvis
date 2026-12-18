@@ -5,7 +5,7 @@
 | Status | **Entwurf** (P3, R3) – wartet auf G2 (Freigabe Mensch bzw. Auto-Kritiker, Bestätigung Sicherheitsdesign durch R10) |
 | Stand | 2026-12-16 |
 | Grundlage | `requirements/system.yaml`, `requirements/software.yaml` (Baseline Stufe 1, 46 SWR, **G1 freigegeben 2026-12-16**, Status approved) · **G2 freigegeben 2026-12-16**, `docs/discovery/konzept.md`, `docs/adr/ARCH-001-spracherkennung.md` |
-| Zugehörig | ADRs `docs/adr/ARCH-001` … `ARCH-009`, `docs/ipc-api.md`, `docs/schemas/`, `docs/threat-model.md`, `docs/security-decisions.md`, `docs/data-model.md`, `docs/model-setup.md`, `docs/third-party.md`, `tests/fixtures/prompt_injection/cases.yaml` |
+| Zugehörig | ADRs `docs/adr/ARCH-001` … `ARCH-010`, `docs/ipc-api.md`, `docs/schemas/`, `docs/threat-model.md`, `docs/security-decisions.md`, `docs/data-model.md`, `docs/model-setup.md`, `docs/third-party.md`, `tests/fixtures/prompt_injection/cases.yaml` |
 
 > Hinweis: Neu mit G1 sind SWR-UI-008 (Scrollen per Sprache) und SWR-UI-009 (Meldungsbanner), in die Zuordnungstabelle §6 eingetragen; SWR-CORE-015 ist reiner Schätzbetrieb.
 
@@ -17,6 +17,7 @@
 4. **Zwei Prozesse**: Kern (Audio, Dialog, Modelle, Daten) und Anzeige (nur Darstellung). Verbindung nur lokal über Unix-Domain-Socket (ARCH-005). Fällt die Anzeige aus, läuft der Dialog.
 5. **Testbar ohne Außenwelt**: Fake-Modell, aufgezeichnete Audiodateien, simulierte Uhr, virtueller Desktop (xvfb).
 6. **Billig zuerst**: Befehl (lokal) vor Haiku vor Sonnet/Opus.
+7. **Zwei Spuren** (ARCH-010, DEC-004, PO 2026-12-18): Die schnelle Spur (Kern, Haiku, Messages-API) bleibt für Dialog, Gedächtnis und Anzeige. Alles mit Werkzeugen läuft in einer **Arbeitsspur** (Agent SDK als eigener Hintergrundprozess, eigene Konfiguration); Rechteprüfung und Fragen per Stimme/Klick bleiben im Kern als Rückruf. Die Übergabestelle ist der Port `Arbeitsspur` (ARCH-050).
 
 ## 2 Kontext und Zielumgebung
 
@@ -37,6 +38,7 @@ Kennungen: **ARCH-001 … ARCH-009 sind ADRs**, **ARCH-010 … ARCH-039 Komponen
 | ARCH-010 | Audioeingang | `jarvis.voice.audio_in` | BE | liest die echo-bereinigte PipeWire-Quelle (16 kHz mono, 32-ms-Blöcke), Silero-VAD, schneidet Äußerungen aus, meldet „Sprachbeginn“/„Sprachende“; im Debugmodus Mitschnitt | VAD je Block < 5 ms; Sprachbeginn-Meldung ≤ 100 ms nach Sprachbeginn; Sprachende-Nachlauf (Hangover) konfigurierbar, Start 400 ms / ≤ 50 MB |
 | ARCH-011 | Spracherkennung | `jarvis.voice.stt` | INT | Port `Erkenner.erkenne(audio) → Text`; Adapter Parakeet TDT 0.6B v3 int8 mit Vorab-Erkennung an Sprechpausen und Steuerwort-Abgleich (ARCH-001, Nachtrag 2026-12-17); Adapter Vosk klein mit fester Wortliste nur im Mute | Parakeet ≤ 0,8 s nach Sprechende (gemessen 0,47–0,50 s Median) / ≤ 1,5 GB; Vosk ≤ 0,1 s / ≤ 300 MB |
 | ARCH-012 | Sprachausgabe | `jarvis.voice.tts` | INT | Port `Sprecher`; Adapter Piper `de_DE-thorsten-medium`; satzweise Synthese, Wiedergabe mit kleinem Puffer, Lautstärke, Pegelwerte für die Anzeige, sofortiges Abbrechen | erster Satz synthetisiert ≤ 0,3 s (zu messen); Abbruch ≤ 0,1 s; Ausgabepuffer ≤ 100 ms / ≤ 150 MB |
+| ARCH-050 | Arbeitsspur (ab Stufe 2) | `jarvis.arbeit` (`port.py`, `agent_sdk_adapter.py`, `fake.py`) | INT (mit SEC) | Port `Arbeitsspur`: Auftrag hinein (Text, Kontext, Rechteprofil); Fortschritt, Rechte-Rückfrage, Ergebnis, Fehler heraus; Abbruch per „Stopp“. Adapter startet die Claude-Code-Laufzeit als Unterprozess mit eigener Konfiguration (nichts aus `~/.claude`), Version festgenagelt; Serverliste und Rechte-Regeln erzeugt der Modul-Loader. Fake für Tests. Anbieter-SDK `claude-agent-sdk` nur im Adapter | Antwort der schnellen Spur auf „Ich kümmere mich darum“ < 2 s; Arbeitszeit annehmbar, weil angesagt und angezeigt (SPIKE-104 misst) |
 | ARCH-013 | Dialogsteuerung | `jarvis.core.dialog` | BE | Zustandsautomat (§4), Antwortmodi, Schrittführung, Zwischenmeldung nach 3 s (nur Anzeige, „Ich denke …“, nicht gesprochen), Unterbrechen, Moduswechsel-Ansage, Pausen-Timer für das Aufräumen | Zustandswechsel < 10 ms |
 | ARCH-014 | Befehlserkennung | `jarvis.core.befehle` | BE | erkennt Befehle aus erkanntem Text (Normalisierung, Befehlsliste aus Konfiguration, Varianten), ohne Modell | < 10 ms je Text |
 | ARCH-015 | Orchestrator | `jarvis.core.orchestrator` | BE | ordnet jede Eingabe Befehl oder Modell zu; Modellwahl Haiku → Sonnet/Opus nach konfigurierbaren Kriterien und Unsicherheitsmarke; prüft Antwort gegen Schema (ARCH-003), fordert einmal neu an; Offline-Meldung; bei 100 % Monatsguthaben Umschalten auf den konfigurierten Ausweichzugang mit Ansage, ohne Ausweichzugang Sperre | eigene Logik < 20 ms (ohne Modell) |
@@ -360,7 +362,7 @@ Vom PO bzw. Tech Lead zu entscheiden. Keine dieser Fragen ist in den Dokumenten 
 
 | ID | Punkt | Vorschlag des Architekten | Betrifft |
 |---|---|---|---|
-| P-01 | **Laufzeit/Modellzugang**: direkte Messages-API (`anthropic`-SDK) statt Claude Agent SDK – weicht von konzept §4 („erste Umsetzung: Agent SDK“) ab, RB-03 lässt beides zu | Option B (ARCH-002); Agent SDK vor Stufe 2 neu bewerten | ARCH-002, G2-Pflicht „Runtime-ADR entschieden“ |
+| P-01 | **Laufzeit/Modellzugang**: direkte Messages-API (`anthropic`-SDK) statt Claude Agent SDK – weicht von konzept §4 („erste Umsetzung: Agent SDK“) ab, RB-03 lässt beides zu | Option B (ARCH-002); **2026-12-18 entschieden (DEC-004, ARCH-010): zwei Spuren – schnelle Spur auf der Messages-API, Arbeitsspur mit Agent SDK ab Stufe 2** | ARCH-002, G2-Pflicht „Runtime-ADR entschieden“ |
 | P-02 | **Latenz SWR-VOICE-006** ist voraussichtlich nicht haltbar (R-01). Falls der Durchstich > 2 s zeigt: Grenze lockern, Erkennung während der Äußerung bauen, oder lokale Sofortquittung? | **Erledigt 2026-12-17:** 1,41–1,45 s Median, P90 1,58 s (SPIKE-045); Grenze vom PO bestätigt | SWR-VOICE-006 |
 | P-03 | **„arbeitet mit Thema“** (SWR-UI-002): In Stufe 1 gibt es kein Werkzeug als Thema. Woher kommt das Thema? | Anfang des erkannten Texts (max. 4 Wörter), nach der Antwort ersetzt durch `thema` aus dem Antwortformat | SWR-UI-002 |
 | P-04 | **Aufräumen und Tageszusammenfassung sind zeitgesteuerte Modellaufrufe ohne Live-Dialog.** DEC-001 begründet „keine Tageslimits“ damit, dass Jarvis Modelle nur im Live-Dialog aufruft – das stimmt für diese Hintergrundaufrufe nicht | Eigene Kostenkategorie `hintergrund`, Obergrenze Aufräumläufe je Tag (Konfiguration, Start 30); DEC-001 vom PO ergänzen lassen | DEC-001, A4, Profil §6 |

@@ -74,9 +74,10 @@ Im Mute-Zustand verwirft die Befehlserkennung alles außer „Jarvis weiter“; 
 | Spracherkennung | Audio → Text, Deutsch mit englischen Fachbegriffen | siehe Abschnitt 4.1 |
 | Befehlserkennung | erkennt feste Befehle ohne Modell, im Mute-Zustand nur „Jarvis weiter“ | einfache Regeln über dem erkannten Text |
 | Orchestrator | Absicht erkennen, einfache Antworten, verteilen | **Claude Haiku** (entschieden) |
-| Modellzugang | einheitliche Schnittstelle zu allen Modellen | eigener schmaler Adapter im Kern, erste Umsetzung: Claude Agent SDK mit API-Schlüssel der verknüpften API-Organisation (100 $ Guthaben je Monat) |
-| Werkzeuge | Zugriff auf E-Mail, Kalender, Fabriken … | je Werkzeug ein MCP-Server (Abschnitt 6.2) |
-| Rechteprüfung | prüft jeden Werkzeugaufruf gegen die gespeicherten Entscheidungen, fragt beim ersten Mal | eigene Komponente im Kern, Regeln je Person in einer Datei (Abschnitt 9.1) |
+| Modellzugang (schnelle Spur) | einheitliche Schnittstelle für den Dialog | eigener schmaler Adapter im Kern auf der Messages-API (`anthropic`-SDK) mit dem API-Schlüssel der verknüpften Organisation. **Entscheidung 2026-12-18 (DEC-004, ARCH-010): zwei Spuren.** |
+| Arbeitsspur (ab Stufe 2) | alles, was Werkzeuge braucht: Mail, Kalender, Dateien, Web, Programme, Unteragenten | **Claude Agent SDK** (Claude-Code-Laufzeit) als eigener Hintergrundprozess mit eigener, getrennter Konfiguration; die schnelle Spur gibt Aufträge ab, Fortschritt und Ergebnis kommen in die Anzeige, die Kurzfassung wird gesprochen |
+| Werkzeuge | Zugriff auf E-Mail, Kalender, Fabriken … | je Werkzeug ein MCP-Server (Abschnitt 6.2), von der Arbeitsspur genutzt; vorhandene Server (Thunderbird, WhatsApp) werden bevorzugt wiederverwendet |
+| Rechteprüfung | prüft jeden Werkzeugaufruf gegen die gespeicherten Entscheidungen, fragt beim ersten Mal | eigene Komponente im Kern, Regeln je Person in einer Datei (Abschnitt 9.1); hängt als Rechte-Rückruf in der Arbeitsspur, kritische Aktionen verlangen einen zweiten Kanal (SIC-12) |
 | Sprachausgabe | Text → Sprache | **lokal, männliche Stimme** (entschieden): Piper mit einer deutschen Männerstimme, z. B. „thorsten“ |
 | Anzeige | Statusleiste, Langfassung, Verlauf, Dokumente, 3D-Modelle, Arbeitsansicht | **PySide6** (entschieden), Abschnitt 10 |
 | Gedächtnis | kurz- und langfristiges Wissen, Verlauf | Markdown-Dateien auf der lokalen SSD, Suchindex in SQLite (Abschnitt 8) |
@@ -459,9 +460,9 @@ Kern und Anzeige laufen als getrennte Prozesse und sprechen über eine lokale Ve
 | Stufe | Ziel | Abnahme (Beispiel) |
 |---|---|---|
 | 1 – Unterhaltung | Jarvis kann sich unterhalten, noch ohne Werkzeuge | Nach dem Start beantwortet Jarvis eine Wissensfrage in 1–3 Sätzen, die Langfassung steht aufbereitet auf der Anzeige; eine Schritt-für-Schritt-Anleitung kommt Schritt für Schritt, der Wechsel wird angesagt; „kürzer“ und „ausführlicher“ wirken; Mute, „Jarvis weiter“, Stopp und Unterbrechen funktionieren auch über Raummikrofon und Monitorlautsprecher; Statusleiste mit Verbrauch und Restguthaben ist sichtbar, der Hintergrund pulsiert blau beim Sprechen; nach 10 Minuten Pause wird aufgeräumt; „Was haben wir heute besprochen?“ zeigt den Verlauf. |
-| 2 – Erstes Werkzeug: E-Mail | Werkzeuge, Rechteprüfung und Arbeitsansicht am Beispiel E-Mail (IMAP) | „Was ist heute an Mails gekommen?“ liefert eine kurze Zusammenfassung; eine Antwort wird per Sprache formuliert, in der Arbeitsansicht per Zeilenbefehlen korrigiert und gesendet; beim ersten Löschen fragt Jarvis nach der Regel – auch mit Bedingung („nur Newsletter“) –, danach nicht mehr. |
-| 3 – Alltagswerkzeuge | Kalender, Todos, Briefing, Obsidian, Internet, Dokumente, Jarvis-Postfach | „Briefing“ fasst Kalender und Todos zusammen; ein STL-Modell lässt sich mit der Maus drehen; ein Word-Dokument wird per Sprache geändert; Jarvis schickt ein Ergebnis von `jarvis@trinkert.de` und nimmt einen Auftrag von einem freigegebenen Absender an. |
-| 4 – Werkzeugausbau und Gedächtnis | SW-Factory, Handy, Aktenverwaltung, Programme, MCP-Suche, Langzeitsuche, offene Aufgaben | „Wie steht die SW-Fabrik?“ liefert den Board-Status; „Wo waren wir?“ nennt die offene Aufgabe vom Vortag; ein neues Werkzeug wird erst nach Freigabe aktiv. |
+| 2 – Arbeitsspur und erstes Werkzeug: E-Mail | Vorab Spike SPIKE-104 (Agent SDK, Antwortzeit, Kosten, Rechte-Rückruf, Abschottung). Dann Arbeitsspur, Rechteprüfung und Arbeitsansicht am Beispiel E-Mail (vorhandener Thunderbird-MCP-Server, sonst IMAP) | „Was ist heute an Mails gekommen?“ liefert eine kurze Zusammenfassung; eine Antwort wird per Sprache formuliert, in der Arbeitsansicht per Zeilenbefehlen korrigiert und gesendet; beim ersten Löschen fragt Jarvis nach der Regel – auch mit Bedingung („nur Newsletter“) –, danach nicht mehr. |
+| 3 – Alltagswerkzeuge | Werkzeuge nacheinander **freigeben** statt bauen (Beschreibung, Rechte, Anzeige): Kalender, Todos, Briefing, Obsidian, Internet, Dokumente, Jarvis-Postfach | „Briefing“ fasst Kalender und Todos zusammen; ein STL-Modell lässt sich mit der Maus drehen; ein Word-Dokument wird per Sprache geändert; Jarvis schickt ein Ergebnis von `jarvis@trinkert.de` und nimmt einen Auftrag von einem freigegebenen Absender an. |
+| 4 – Werkzeugausbau und Gedächtnis | größtenteils Fähigkeit der Arbeitsspur (Programme, MCP-Suche, offene Aufgaben); eigene Arbeit: SW-Factory, Handy, Aktenverwaltung anbinden, Langzeitsuche | „Wie steht die SW-Fabrik?“ liefert den Board-Status; „Wo waren wir?“ nennt die offene Aufgabe vom Vortag; ein neues Werkzeug wird erst nach Freigabe aktiv. |
 | 5 – Kamera und mobil | Kamera, Gesten, AR, Handy-App von unterwegs | Ein 3D-Modell per Geste drehen; Jarvis von unterwegs per App ansprechen. |
 | 6 – Mehrere User und Erkennung | Familie als User, Erkennung an Stimme und Gesicht | Jarvis erkennt ein Familienmitglied an der Stimme und wendet dessen Entscheidungen an; eine unbekannte Stimme bekommt keinen Zugriff. |
 
@@ -498,6 +499,7 @@ Die Fragen im Wortlaut mit deinen Antworten stehen in [fragen-antworten.md](frag
 | ID | Entscheidung | Quelle |
 |---|---|---|
 | E-01 | Kein Aktivierungswort: Jarvis wird gestartet, danach läuft ein fortlaufender 1:1-Dialog. | F-13 |
+| E-60 | **Zwei Spuren** (PO 2026-12-18, DEC-004): schnelle Spur bleibt eigener Kern; Werkzeuge über eine Arbeitsspur mit dem Claude Agent SDK; kritische Aktionen nur mit zweitem Kanal. Ersetzt „erste Umsetzung: Agent SDK für alles“ und den geplanten Eigenbau der Werkzeugschleife. | docs/reviews/BEWERTUNG-2026-12-18-unterbau.md |
 | E-02 | Kein Diktatmodus. Der Dialog ist jederzeit unterbrechbar, indem der User spricht. | F-15 |
 | E-03 | Mute: Jarvis hört nur noch auf „Jarvis weiter“ und setzt dann den Dialog fort. | F-16 |
 | E-04 | Rechteprüfung: Jarvis fragt einmalig und speichert, wie künftig zu verfahren ist. | – |

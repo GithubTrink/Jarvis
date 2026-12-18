@@ -98,11 +98,11 @@ Offen (architecture.md P-14, K-05): ob die mit dem Max-Abo verknüpfte Organisat
 
 ## Konsequenzen
 - Selbst zu bauen: Gateway-Port, Anthropic-Adapter, Fake-Adapter, Zugangswahl haupt/ausweich, Kostenquelle mit Abgleich, Streaming-Parser für das Antwortformat (ARCH-003), ab Stufe 2 Werkzeugschleife mit Rechteprüfung (ARCH-040/041).
-- Vor Stufe 2 neue ADR „Agentenschleife“: eigene Schleife vs. Agent SDK als zweiter Adapter mit Rechteprüfung über Callback – Entscheidung auf Basis einer Messung.
+- Vor Stufe 2 neue ADR „Agentenschleife“: **entschieden am 2026-12-18 als ARCH-010 / DEC-004 (Weg C: Arbeitsspur mit Agent SDK; die schnelle Spur bleibt auf der Messages-API).**
 - Rückweg: Wechsel des Anbieters oder auf A betrifft nur `jarvis.model`.
 
 ## Entscheidung
-Tech Lead: ______ · Datum: ______ · Entscheidung: A / B / C / weitere Prüfung
+Tech Lead: PO · Datum: 2026-12-16 · Entscheidung: C (B für Stufe 1). Stand 2026-12-18: Agentenschleife ab Stufe 2 → ARCH-010 (zwei Spuren).
 
 ## Nachtrag 2026-12-17 (TASK-064, SPIKE-063)
 - `ModellAnfrage` trägt zusätzlich `denken` (`aus | adaptiv`) und `effort` aus der Ebenen-Konfiguration (`modelle.yaml`); der Adapter übersetzt sie in `thinking` und `output_config.effort`. Ebene 1 läuft ohne Denken mit Effort `low` (Antwortzeit SWR-VOICE-006), Ebene 2/3 adaptiv. Keine Strukturänderung am Port.

@@ -1,5 +1,7 @@
 # Aufgehoben für Stufe 2 (Werkzeuge, Mails, Web)
 
+> **Stand 2026-12-18:** Stufe 2 läuft nach Weg C (DEC-004, ARCH-010): Werkzeuge in einer Arbeitsspur mit dem Agent SDK, Rechteprüfung als Rückruf im Kern. Die Härtung unten gilt für die Übergabestelle, die Rechteprüfung und die Fremdinhalte weiter.
+
 Beim Aufräumen nach `docs/reviews/REVIEW-2026-12-18-aufblaehung.md` (TASK-089) wurde die Härtung auf das Nötige für den
 Prototyp zurückgebaut (Entscheidung PO 2026-12-18). Was dort stand, ist nicht verloren:
 

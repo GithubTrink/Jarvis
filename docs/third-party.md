@@ -67,7 +67,7 @@ Ausweichzugang (SWR-CORE-016, P-15): Bibliothek und Lizenz werden mit der eigene
 
 | Komponente | Grund |
 |---|---|
-| `claude-agent-sdk` + Claude-Code-Laufzeit | ARCH-002 (Vorschlag B); Neubewertung vor Stufe 2 |
+| `claude-agent-sdk` + Claude-Code-Laufzeit | in Stufe 1 nicht verwendet; **ab Stufe 2 vorgesehen** für die Arbeitsspur (ARCH-010, DEC-004). Aufnahme in Abschnitt 3 (Version, Lizenz, Prüfung) mit SPIKE-104 |
 | PyTorch | zu groß; Silero über onnxruntime |
 | `python-dotenv` | `.env` wird über systemd `EnvironmentFile` geladen |
 | mem0 | konzept §8.1 |

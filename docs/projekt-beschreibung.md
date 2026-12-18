@@ -27,9 +27,9 @@ Das System wird modular aufgebaut, damit Fähigkeiten und Werkzeuge schrittweise
 - Gedächtnis: Kurzzeitgedächtnis des Dialogs, Langzeitgedächtnis in lesbaren Markdown-Dateien (`MEMORY.md`) und Nutzerprofil; nach 10 Minuten Pause wird aufgeräumt und Wichtiges übernommen; dauerhafte Tageszusammenfassung; Verlauf abrufbar („Was haben wir heute/gestern besprochen?“); nächtliche Sicherung auf das Netzlaufwerk.
 
 ### Später
-- Stufe 2: erstes Werkzeug E-Mail (IMAP) mit Rechteprüfung („einmal fragen, dann merken“, auch mit Bedingungen) und Arbeitsansicht (Zeilennummern, Arbeitsdokument, Befehle); vorhandene MCP-Server einbinden (mem0 als Zugang zu bestehenden Erinnerungen, rea, WhatsApp, Bilderzeugung).
+- Stufe 2: **Arbeitsspur** (Claude Agent SDK als Hintergrundprozess, Weg C, DEC-004) und erstes Werkzeug E-Mail (über MCP-Server, bevorzugt vorhandene) mit Rechteprüfung („einmal fragen, dann merken“, auch mit Bedingungen) und Arbeitsansicht (Zeilennummern, Arbeitsdokument, Befehle); vorhandene MCP-Server einbinden (mem0 als Zugang zu bestehenden Erinnerungen, rea, WhatsApp, Bilderzeugung).
 - Stufe 3: Google-Kalender, Todo-Liste, Briefing, Obsidian, Internet, Dokumente (LibreOffice/Word), Anzeige von PDF, Bildern und 3D-Modellen mit weiteren Fenstern (z. B. Galerie → einzelnes Bild) und Mausbedienung, eigenes Postfach `jarvis@trinkert.de`; Automatisierung: Workflows wie das Briefing und wiederkehrende Aufgaben laufen zu festen Zeiten oder bei Ereignissen (neue Mail, Termin, geänderte Datei), Aufträge per Mail werden erledigt und zurückgemeldet – unbeaufsichtigt nur, was auf „immer erlauben“ steht; verpasste Zeitpunkte werden nach dem Start einmal und mit niedriger Priorität nachgeholt; eine Übersicht zeigt alle übernommenen Aufgaben mit Status.
-- Stufe 4: SW-Factory, Handy, Aktenverwaltung, Erstellen und Ausführen von Programmen (abgeschottet), Werkzeugbau mit vorheriger Suche nach vorhandenen MCP-Servern, Suche nach Bedeutung im Gedächtnis, Infrastrukturwissen (`INFRASTRUCTURE.md`), offene Aufgaben.
+- Stufe 4 (vieles davon leistet die Arbeitsspur): SW-Factory, Handy, Aktenverwaltung, Erstellen und Ausführen von Programmen (abgeschottet), Werkzeugbau mit vorheriger Suche nach vorhandenen MCP-Servern, Suche nach Bedeutung im Gedächtnis, Infrastrukturwissen (`INFRASTRUCTURE.md`), offene Aufgaben.
 - Stufe 5: Kamera, Gesten, Augmented Reality, Handy-App für unterwegs.
 - Stufe 6: mehrere User (Rechte Creator, Admin, User, Gast), Erkennung an Stimme und Gesicht.
 - Hardware- und 3D-Druck-Factory sowie Smart Home, sobald es sie gibt.
@@ -43,7 +43,7 @@ Das System wird modular aufgebaut, damit Fähigkeiten und Werkzeuge schrittweise
 - Anzeige des erkannten Textes im Normalbetrieb (nur im zuschaltbaren Debugmodus).
 
 ## Rahmenbedingungen
-- Plattform/Technik: Python-Kern und PySide6-Anzeige als getrennte Prozesse; Claude über das Agent SDK; Werkzeuge als MCP-Server; Piper als Stimme.
+- Plattform/Technik: Python-Kern und PySide6-Anzeige als getrennte Prozesse; zwei Spuren: schneller Dialog über die Claude-Messages-API im eigenen Kern, Werkzeugarbeit über das Claude Agent SDK als Hintergrundprozess (Arbeitsspur, ab Stufe 2); Werkzeuge als MCP-Server; kritische Aktionen mit zweitem Kanal (Klick/Taste); Piper als Stimme.
 - Daten und Datenschutz: Gedächtnis, Verlauf und Protokoll werden lokal unter `~/.jarvis/` gespeichert und nächtlich auf das Netzlaufwerk gesichert. Zur Verarbeitung gehen Gesprächsinhalte an die Claude-API; bei einer Cloud-Spracherkennung verlässt auch Audio das Haus. Aufbewahrung: Wortlaut und Protokoll 7 Tage, Tageszusammenfassungen dauerhaft (konzept §8.3). Geheimnisse nur in `.env` (Entwicklung) bzw. KeePassXC.
 - Zeit/Budget:
   - Stufe 1 bis 2027-01-31.

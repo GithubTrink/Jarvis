@@ -121,6 +121,19 @@ Befehle werden lokal und ohne Sprachmodell erkannt und sofort ausgeführt.
 | FAE-02 | Gestensteuerung über die Kamera (zunächst die eingebaute, später eine USB-Kamera), z. B. 3D-Modell drehen, Galerie blättern | K | 5 | F-08 |
 | FAE-03 | Handy-App für Android als zusätzliche Bedienung (Text und Sprache), auch von unterwegs | K | 5 | F-26 |
 
+### 4.5a Arbeitsspur (ARB)
+
+Entscheidung PO 2026-12-18 (DEC-004, ARCH-010): Werkzeuge laufen in einer Arbeitsspur neben dem schnellen Dialog.
+
+| ID | Anforderung | Prio | Stufe | Bezug |
+|---|---|---|---|---|
+| ARB-01 | Die schnelle Spur erkennt Anfragen, die Werkzeuge brauchen, und gibt sie als Auftrag an die Arbeitsspur ab; sie bestätigt in unter 2 s („Ich kümmere mich darum“). | M | 2 | ARCH-010 |
+| ARB-02 | Die Arbeitsspur läuft als eigener Hintergrundprozess mit eigener Konfiguration; Einstellungen, Hooks, Skills und MCP-Server aus `~/.claude` oder dem Arbeitsordner wirken nicht hinein. Die Version der Laufzeit ist festgelegt. | M | 2 | ARCH-010 |
+| ARB-03 | Fortschritt und Ergebnis erscheinen in der Anzeige; die Kurzfassung des Ergebnisses wird gesprochen. Während der Arbeit bleibt der Dialog der schnellen Spur nutzbar. | M | 2 | ARCH-010 |
+| ARB-04 | „Stopp“ bricht die laufende Arbeit sauber ab. | M | 2 | SWR-CORE-009 |
+| ARB-05 | Jeder Werkzeugaufruf der Arbeitsspur läuft über Jarvis' Rechteprüfung (Rückruf); Verweigern-Regeln gelten immer; Fragen an den User gehen per Stimme oder Klick (SIC-04, SIC-08, SIC-12). | M | 2 | ARCH-010 |
+| ARB-06 | Die Kosten der Arbeitsspur werden erfasst und in der Statusleiste mit den Dialogkosten gezeigt; die Art der Abrechnung (Abo oder API-Guthaben) wird vor dem Einbau geklärt. | M | 2 | ARCH-010 |
+
 ### 4.6 Werkzeuge (WZ)
 
 Stufe 1 hat keine Werkzeuge (RB-07). Erstes Werkzeug ist E-Mail in Stufe 2.
@@ -228,6 +241,7 @@ Die Zahlen sind Vorschläge. Sie werden mit dem ersten Prototyp überprüft.
 | SIC-08 | **Einmal fragen, dann merken:** Tritt eine Aktion zum ersten Mal auf, fragt Jarvis, wie künftig zu verfahren ist (immer erlauben, jedes Mal fragen, nie). Die Entscheidung wird gespeichert und gilt ab dann. Auch kritische Aktionen dürfen auf „immer erlauben“ stehen. Regeln können an Bedingungen hängen (z. B. Absender, Empfänger, Ordner, Betrag). Creator, Admin und User speichern eigene Entscheidungen, Gäste nicht. Gespeicherte Entscheidungen lassen sich anzeigen, ändern und widerrufen. | M | 2 | F-37 |
 | SIC-09 | Bis zur Sprechererkennung (Stufe 6) kann Jarvis Personen nicht unterscheiden; jede Stimme gilt als Creator. Das ist bewusst akzeptiert; sprechen andere Personen im Raum, hilft Mute. | M | 2 | – |
 | SIC-10 | **Handeln im Internet:** Anmelden und Bestellen sind kritische Aktionen. Zugangsdaten holt das Werkzeug aus KeePassXC; das Modell sieht sie nicht. Eine Webseite kann keine Aktion auslösen, die der User nicht beauftragt hat. | M | 3 | F-32 |
+| SIC-12 | **Zweiter Kanal für kritische Aktionen:** Senden, Löschen, Bestellen und Shell/Programmstart bestätigt der User per Klick oder Taste auf der Anzeige, nicht per Stimme – solange jede Stimme als Creator gilt (SIC-09). Das gilt auch, wenn die gespeicherte Regel „immer erlauben“ lautet, bis die Sprechererkennung (Stufe 6) vorliegt oder der PO die Ausnahme festlegt. | M | 2 | BEWERTUNG-2026-12-18 5.6, DEC-004 |
 | SIC-11 | **Automatisch ausgelöste Aufgaben** (WF-03, WF-04) führen nur Aktionen aus, deren gespeicherte Regel „immer erlauben“ lautet (SIC-08). Alles andere führt Jarvis nicht aus und nennt es in der Rückmeldung als nicht erledigt, mit Grund. Inhalte, die eine automatische Aufgabe liest, bleiben Daten (SIC-03) und können keine neuen Auslöser oder Regeln anlegen. | M | 3 | PO 2026-12-17 |
 
 ## 7 Nicht im Umfang
@@ -243,7 +257,7 @@ Die Zahlen sind Vorschläge. Sie werden mit dem ersten Prototyp überprüft.
 | Stufe | Ziel | Wesentliche Anforderungen |
 |---|---|---|
 | 1 – Unterhaltung (MVP) | Jarvis kann sich unterhalten, noch ohne Werkzeuge: kurze gesprochene Antworten, ausführliche aufbereitet auf der Anzeige, Verlauf abrufbar | SPR-*, BEF-01, BEF-03–04, BEF-06–07, ANZ-01–02, ANZ-09, ANZ-11–13, ORC-01–03, ORC-05–06, FAE-01, MEM-01–03, MEM-10–12 |
-| 2 – Erstes Werkzeug: E-Mail | Werkzeuge, Rechteprüfung und Arbeitsansicht am Beispiel E-Mail (IMAP) | WZ-03–04, WZ-17, ANZ-06–07, EXT-01–02, MEM-06, SIC-01, SIC-03–04, SIC-06, SIC-08–09 |
+| 2 – Arbeitsspur und erstes Werkzeug: E-Mail | Arbeitsspur (Agent SDK, ARCH-010), Rechteprüfung und Arbeitsansicht am Beispiel E-Mail (über MCP-Server) | ARB-01–06, WZ-03–04, WZ-17, ANZ-06–07, EXT-01–02, MEM-06, SIC-01, SIC-03–04, SIC-06, SIC-08–09, SIC-12 |
 | 3 – Alltagswerkzeuge | Kalender, Todos, Briefing, Obsidian, Internet, Dokumente, Jarvis-Postfach, Automatisierung (Auslöser, Aufträge per Mail, Aufgabenübersicht), Ansichten für Dokumente, Bilder und 3D | WZ-01–02, WZ-05–07, WZ-18, WF-01–05, ANZ-03–05, ANZ-10, BEF-05, EXT-03, SIC-07, SIC-10–11 |
 | 4 – Werkzeugausbau und Gedächtnis | SW-Factory, Handy, Aktenmanagement, Programme, MCP-Suche, Suche nach Bedeutung, offene Aufgaben | WZ-08–14, WZ-16, MEM-04–05, MEM-07–08, ORC-04, SIC-02 |
 | 5 – Kamera und mobil | Kamera, Gesten, AR, Handy-App von unterwegs | ANZ-08, FAE-02–03, WZ-15, SIC-05 |
