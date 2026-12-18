@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4-BE
 priority: null
 estimate: null
@@ -77,6 +77,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T09:00:00Z, by: R4, event: created, to: backlog, note: "Restfunde TASK-054" }
+  - { ts: 2026-12-18T09:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: Backlog-Tickets freigegeben" }
 ---
 
 ## Beschreibung
