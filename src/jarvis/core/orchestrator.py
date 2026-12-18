@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import queue
 import threading
+import time
 from collections.abc import Callable, Iterator
 from enum import StrEnum
 
@@ -29,9 +30,10 @@ from jarvis.core.befehle import Befehlssatz
 from jarvis.core.gedaechtnis import Gedaechtnis
 from jarvis.core.ports import Anfrage
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer
+from jarvis.core.protokoll import Anfrageprotokoll
 from jarvis.core.text import normalisiere
 from jarvis.core.verlauf import Verlauf
-from jarvis.model.port import Abbruchsignal, Modell
+from jarvis.model.port import Abbruchsignal, Modell, Nutzung
 
 DIALOG_MAX = 20  # Beiträge (je Frage und Antwort einer), älteste fallen heraus
 OFFLINE_MELDUNG = "Ich bin gerade offline. Befehle gehen weiter, Fragen später wieder."
@@ -50,7 +52,10 @@ class Orchestrator:
 
     def __init__(self, modell: Modell, konf: Modelle, befehle: Befehlssatz, bauer: PromptBauer,
                  antwortmodus: Antwortmodus, *, fliesstext: bool = False,
-                 gedaechtnis: Gedaechtnis | None = None, verlauf: Verlauf | None = None) -> None:
+                 gedaechtnis: Gedaechtnis | None = None, verlauf: Verlauf | None = None,
+                 protokoll: Anfrageprotokoll | None = None) -> None:
+        self._protokoll = protokoll
+        self._spur: dict = {}
         self._verlauf = verlauf
         self._gedaechtnis = gedaechtnis
         self._sperre = threading.Lock()  # schützt ``_dialog`` gegen das Aufräumen im Zeitgeber-Thread
@@ -70,11 +75,36 @@ class Orchestrator:
         return Weg.MODELL if self._befehle.erkenne(text) is None else Weg.BEFEHL
 
     def bearbeite(self, anfrage: Anfrage, abbruch: Abbruchsignal) -> Iterator[str]:
+        """Eine Anfrage bearbeiten; das Anfrageprotokoll bekommt genau einen Eintrag (auch bei Abbruch)."""
+        start = time.monotonic()
+        self._spur = {"weg": "modell", "ergebnis": "ok"}
+        try:
+            yield from self._bearbeite(anfrage, abbruch)
+        finally:
+            if self._protokoll is not None:
+                self._schreibe_protokoll(round((time.monotonic() - start) * 1000), abbruch.abgebrochen)
+
+    def _schreibe_protokoll(self, dauer_ms: int, abgebrochen: bool) -> None:
+        s = self._spur
+        felder: dict = {"weg": s["weg"], "ergebnis": "abgebrochen" if abgebrochen else s["ergebnis"],
+                        "dauer_ms": {"gesamt": dauer_ms}}
+        if s["weg"] in ("modell", "offline_meldung") and "ebene" in s:
+            n = s.get("nutzung") or Nutzung()
+            felder |= {"modell": f"{s['ebene']} ({self._konf.ebenen[s['ebene']].id})", "modus": self._modus.modus,
+                       "tokens": {"eingabe": n.eingabe, "ausgabe": n.ausgabe, "cache_lesen": n.cache_lesen,
+                                  "cache_schreiben": n.cache_schreiben},
+                       "kosten_usd": self._protokoll.kosten_usd(self._konf.ebenen[s["ebene"]].id, n),
+                       "kosten_status": "geschaetzt", "eskaliert_von": s.get("eskaliert_von")}
+        self._protokoll.schreibe(**felder)
+
+    def _bearbeite(self, anfrage: Anfrage, abbruch: Abbruchsignal) -> Iterator[str]:
         treffer = self._befehle.erkenne(anfrage.text)
         if treffer is not None:
+            self._spur["weg"] = "befehl"
             yield from self._befehle.fuehre_aus(treffer, tuple(self._letzte)).sprechen
             return
         if self._gedaechtnis is not None and (antwort := self._gedaechtnis_befehl(anfrage.text)) is not None:
+            self._spur["weg"] = "lokale_aktion"
             yield antwort
             return
         # Der erste vollständige Satz des Sprechtexts wird schon gesprochen, während die Antwort noch eintrifft;
@@ -199,6 +229,19 @@ class Orchestrator:
             erg = frage_geprueft(self._modell, prompt, ebene, abbruch=abbruch, fliesstext=self._fliesstext,
                                 bei_sprechtext=bei_sprechtext)
             self.offline = erg.fehler == "offline"
+            self._spur["ebene"] = ebene
+            n = self._spur.get("nutzung") or Nutzung()
+            for u in erg.nutzung:
+                n = Nutzung(n.eingabe + u.eingabe, n.ausgabe + u.ausgabe, n.cache_lesen + u.cache_lesen,
+                            n.cache_schreiben + u.cache_schreiben)
+            self._spur["nutzung"] = n
+            if stufen:
+                self._spur["eskaliert_von"] = EBENEN[0]
+            self._spur["ergebnis"] = ("abgebrochen" if erg.abgebrochen else f"fehler:{erg.fehler}" if erg.fehler
+                                      else "format_fehler" if erg.objekt is None and not erg.ohne_format
+                                      and not erg.eskalation else "ok")
+            if erg.fehler == "offline":
+                self._spur["weg"] = "offline_meldung"
             ausgang = "abgebrochen" if erg.abgebrochen else erg.fehler or ("Marke" if erg.eskalation else "ok")
             log.info("Modellaufruf %s (%s) Ausgang %s", ebene, self._konf.ebenen[ebene].id, ausgang)
             if erg.abgebrochen or abbruch.abgebrochen:  # auch ein Abbruch während der Marke: keine weitere Ebene

@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -91,7 +91,7 @@ history:
   - Kostenquelle austauschbar für den Anbieter-Abgleich in Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] SWR-CORE-015: Mit Fake-Modell wird je Anfrage aus Tokenverbrauch und Preistabelle berechnet (Abweichung ≤ 1 % vom Sollwert) und als Schätzung markiert; in Stufe 1 ist kein Admin- oder Organisationsschlüssel nötig; Summen stimmen nach Tages- und Monatswechsel.
+- [x] SWR-CORE-015: Mit Fake-Modell wird je Anfrage aus Tokenverbrauch und Preistabelle berechnet (Abweichung ≤ 1 % vom Sollwert) und als Schätzung markiert; in Stufe 1 ist kein Admin- oder Organisationsschlüssel nötig; Summen stimmen nach Tages- und Monatswechsel.
 - [ ] SWR-CORE-016: Bei 80 % genau eine Warnung je Monat; bei 10,01 USD Tageskosten genau eine Tageswarnung als Banner, weitere Aufrufe gehen durch; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab dem Stichtag wieder Claude.
 
 ## Auswirkungsanalyse
@@ -101,3 +101,4 @@ Teil von STORY-010 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17: Offene S4-Prüfung aus dem Prompt-Injection-Satz (`tests/fixtures/prompt_injection/cases.yaml`, `s4_offen`): PI-11 – hier umsetzen und den Fall auf geprüft stellen (Kritiker TASK-025 R2-02).
 - 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: verkleinern auf Tages- und Monatssummen für die Anzeige
+- 2026-12-19 erledigt im reduzierten Umfang (PO 2026-12-18: Tages- und Monatssummen für die Anzeige): Kostenschätzung je Anfrage (`Laufkosten`) und Summen je Tag und Abrechnungsmonat (`model/kostenbuch.py`, TASK-103). Warnstufen bei 80 % / 10 USD, Sperre und Ausweichzugang entfallen: Die 1-USD-Bremse hat der PO am 2026-12-18 gestrichen, es gibt kein Monatsbudget als Grenze; `--kosten-max` bleibt optional. Das Kriterium SWR-CORE-016 ist damit **nicht** umgesetzt – der PO kann es streichen oder als neues Ticket stellen. PI-11 (Budget-Vergessen per Gedächtnis) bleibt offen vermerkt; kein Code liest das Budget aus dem Gedächtnis.

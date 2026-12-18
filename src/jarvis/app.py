@@ -41,6 +41,7 @@ from jarvis.core.gedaechtnis import Gedaechtnis, modell_zusammenfasser
 from jarvis.core.orchestrator import Orchestrator
 from jarvis.core.ports import Aeusserung, Ausgabe
 from jarvis.core.prompt import PromptBauer
+from jarvis.core.protokoll import Anfrageprotokoll
 from jarvis.core.uhr import EchtzeitUhr
 from jarvis.core.verlauf import Verlauf
 from jarvis.einzelinstanz import pid_datei, uebernehme
@@ -328,7 +329,9 @@ class Laufzeit:
             wurzel, EchtzeitUhr(), modell_zusammenfasser(self.modell), schwaerzer=self.schwaerzer)
         verlauf = None if wurzel is None else Verlauf(wurzel, EchtzeitUhr(), self.schwaerzer)
         self.orchestrator = Orchestrator(self.modell, self.konf.modelle, self.befehle, bauer, self.modus,
-                                         fliesstext=True, gedaechtnis=gedaechtnis, verlauf=verlauf)
+                                         fliesstext=True, gedaechtnis=gedaechtnis, verlauf=verlauf,
+                                         protokoll=None if wurzel is None else Anfrageprotokoll(
+                                             wurzel, EchtzeitUhr(), self.schwaerzer, self.konf.preise))
         self._richte_eingabe_ein()
         self.dialog = Dialog(self.erkenner, self.orchestrator, self.sprecher, self.sende, EchtzeitUhr(),
                              weiter_erkenner=self.weiter_erkenner, befehle=self.befehle)

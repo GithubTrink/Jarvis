@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -86,8 +86,8 @@ history:
 - **Technischer Inhalt:** JSONL je Tag unter `protokoll/`, Felder nach `docs/data-model.md`, Schwärzung aus TASK-017, Zeitstempel der Latenzkette, Löschung nach 7 Tagen.
 
 ## Akzeptanzkriterien
-- [ ] SWR-MEM-007: Jede Anfrage erzeugt genau einen Protokolleintrag mit den vier Feldern; nach 8 Tagen (simulierte Uhr) Einträge gelöscht, Kostensummen vorhanden.
-- [ ] SWR-CORE-020/A-9 (aus TASK-017): Test mit Testschlüssel – das Anfrageprotokoll enthält ihn nicht
+- [x] SWR-MEM-007: Jede Anfrage erzeugt genau einen Protokolleintrag mit den vier Feldern; nach 8 Tagen (simulierte Uhr) Einträge gelöscht, Kostensummen vorhanden.
+- [x] SWR-CORE-020/A-9 (aus TASK-017): Test mit Testschlüssel – das Anfrageprotokoll enthält ihn nicht
 
 ## Auswirkungsanalyse
 Teil von STORY-012 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
@@ -95,3 +95,4 @@ Teil von STORY-012 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17 PO (Sinnprüfung TASK-017): Ende-zu-Ende-Kriterien zum Testschlüssel auf die Tickets der jeweiligen Bausteine aufgeteilt.
+- 2026-12-19 erledigt: `core/protokoll.py` (`protokoll/<datum>.jsonl`, genau ein Eintrag je Anfrage mit Weg, Modell, Modus, Tokens, geschätzten Kosten, Eskalation, Ergebnis, Dauer; geschwärzt; 7 Tage). Nicht erfasst: Zeiten bis erstes Token und erster Satz (stehen im Log). Nur im echten Lauf.
