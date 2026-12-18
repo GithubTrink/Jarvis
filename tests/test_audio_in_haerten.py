@@ -35,12 +35,17 @@ def _source_outputs(quelle_index: int, pid: int | None = None) -> str:
 
 class _Pactl:
     def __init__(self, source_outputs: str | None) -> None:
+        self.umgebungen: list = []
         self.ausgaben = {("list", "short", "sources"): QUELLEN}
         if source_outputs is not None:
             self.ausgaben[("list", "source-outputs")] = source_outputs
 
     def __call__(self, args, **kwargs):
+        self.umgebungen.append(kwargs.get("zusatz_umgebung"))
         text = self.ausgaben.get(tuple(args[1:]))
+        if text is not None and args[1:] == ["list", "source-outputs"] and (kwargs.get("zusatz_umgebung") or {}).get(
+                "LC_ALL") != "C":
+            text = text.replace("Source Output", "Quellausgabe").replace("Source:", "Quelle:")  # de_DE.UTF-8
         return subprocess.CompletedProcess(args, 0 if text is not None else 1, stdout=text or "", stderr="")
 
 
@@ -49,7 +54,7 @@ class _Strom:
         self.callback = kwargs["callback"]
 
     def start(self) -> None:
-        for _ in range(3):
+        for _ in range(4):
             self.callback(np.zeros((512, 1), dtype=np.float32), 512, None, None)
 
     def stop(self) -> None:
@@ -103,10 +108,117 @@ def test_strom_an_echo_quelle_wird_zugelassen(monkeypatch):
     assert quelle.bindung_pruefen().ok is True
     quelle.pruefen = lambda: EchoPruefung(True, "jarvis_aec_quelle", "")
     eingang, _, ereignisse = _eingang_mit(quelle)
+    ende = threading.Event()
+    eingang._bei_pegel = lambda _p: ende.set()  # erster Pegel = Blöcke werden verarbeitet (kein Timing-Raten)
     thread = eingang.starten()
+    assert ende.wait(5)  # Blöcke wurden verarbeitet, die Bindung war also geprüft und gut
     eingang.stoppen()
     thread.join(5)
     assert "echo_fehlt" not in [e.art for e in ereignisse]
+
+
+def test_pactl_laeuft_mit_lc_all_c_und_deutsche_ausgabe_wird_nicht_verlangt(monkeypatch):
+    monkeypatch.delenv("PULSE_SOURCE", raising=False)
+    pactl = _Pactl(_source_outputs(70))
+    quelle = SounddeviceQuelle("jarvis_aec_quelle", sd=_sd(), ausfuehren=pactl, schlafen=lambda _s: None)
+    assert quelle.bindung_pruefen().ok is True
+    assert pactl.umgebungen and all(u == {"LC_ALL": "C"} for u in pactl.umgebungen)
+
+
+def test_strom_erscheint_erst_beim_dritten_versuch(monkeypatch):
+    monkeypatch.delenv("PULSE_SOURCE", raising=False)
+    pactl = _Pactl(_source_outputs(70))
+    gut = pactl.ausgaben[("list", "source-outputs")]
+    antworten = iter(["", "Source Output #1\n\tSource: 70\n", gut])
+
+    def verzoegert(args, **kwargs):
+        if args[1:] == ["list", "source-outputs"]:
+            pactl.ausgaben[("list", "source-outputs")] = next(antworten)
+        return pactl(args, **kwargs)
+
+    pausen: list = []
+    quelle = SounddeviceQuelle("jarvis_aec_quelle", sd=_sd(), ausfuehren=verzoegert, schlafen=pausen.append)
+    assert quelle.bindung_pruefen().ok is True
+    assert len(pausen) == 2
+
+
+def test_mehrere_eigene_straeme_alle_muessen_an_der_echo_quelle_haengen(monkeypatch):
+    monkeypatch.delenv("PULSE_SOURCE", raising=False)
+    zwei_gut = _source_outputs(70) + _source_outputs(70).replace("#12", "#13")
+    gemischt = _source_outputs(70) + _source_outputs(48).replace("#12", "#13")
+    assert _sounddevice_quelle(zwei_gut).bindung_pruefen().ok is True
+    assert _sounddevice_quelle(gemischt).bindung_pruefen().ok is False
+
+
+class _KaputteQuelle:
+    def pruefen(self) -> EchoPruefung:
+        return EchoPruefung(True, "x", "")
+
+    def bloecke(self):
+        yield np.zeros(512, dtype=np.float32)
+        raise OSError("Gerät weg")
+
+    def schliessen(self) -> None:
+        pass
+
+
+# ── Strom schließen, Fehler beim Aufräumen ───────────────────────────────────
+
+
+class _MerkSchliessen(_KaputteQuelle):
+    def __init__(self) -> None:
+        self.geschlossen = 0
+
+    def schliessen(self) -> None:
+        self.geschlossen += 1
+
+
+def test_nach_geraetefehler_wird_die_quelle_geschlossen():
+    quelle = _MerkSchliessen()
+    eingang, _, ereignisse = _eingang_mit(quelle)
+    assert eingang.laufen() is False
+    assert quelle.geschlossen >= 1
+    assert "fehler" in [e.art for e in ereignisse]
+
+
+def test_nach_vad_fehler_wird_die_quelle_geschlossen():
+    quelle = _MerkSchliessen()
+
+    def kaputt(_block):
+        raise RuntimeError("VAD")
+
+    eingang, _, ereignisse = _eingang_mit(quelle)
+    eingang._vad = kaputt
+    assert eingang.laufen() is False
+    assert quelle.geschlossen >= 1
+
+
+def test_sounddevice_quelle_stoppt_den_strom_wenn_der_leser_abbricht(monkeypatch):
+    monkeypatch.delenv("PULSE_SOURCE", raising=False)
+    gestoppt: list = []
+
+    class Strom(_Strom):
+        def stop(self) -> None:
+            gestoppt.append("stop")
+
+        def close(self) -> None:
+            gestoppt.append("close")
+
+    quelle = SounddeviceQuelle("jarvis_aec_quelle", sd=types.SimpleNamespace(InputStream=Strom))
+    bloecke = quelle.bloecke()
+    next(bloecke)
+    bloecke.close()  # Leser bricht ab (Ausnahme im Verbraucher)
+    assert gestoppt == ["stop", "close"]
+
+
+def test_fehler_in_aufraeumen_erzeugt_fehlerereignis():
+    class Kaputt(DebugMitschnitt):
+        def aufraeumen(self) -> int:
+            raise PermissionError("Verzeichnis")
+
+    eingang, _, ereignisse = _eingang_mit(DateiQuelle(stille(0.2)), mitschnitt=Kaputt(SimulierteUhr(START)))
+    assert eingang.laufen() is False
+    assert [e.art for e in ereignisse] == ["fehler"]
 
 
 # ── F-02: Löschung über Neustart ─────────────────────────────────────────────
@@ -164,18 +276,6 @@ def test_aufraeumen_ueberspringt_fremde_dateinamen():
 
 
 # ── F-03: Fehler im Aufnahme-Thread ──────────────────────────────────────────
-
-
-class _KaputteQuelle:
-    def pruefen(self) -> EchoPruefung:
-        return EchoPruefung(True, "x", "")
-
-    def bloecke(self):
-        yield np.zeros(512, dtype=np.float32)
-        raise OSError("Gerät weg")
-
-    def schliessen(self) -> None:
-        pass
 
 
 def test_geraetefehler_im_aufnahme_thread_erzeugt_fehlerereignis(monkeypatch):

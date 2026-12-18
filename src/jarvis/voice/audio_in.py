@@ -77,7 +77,8 @@ def pruefe_echo_cancel(quelle: str | None, ausfuehren: Callable | None = None) -
 
     def pactl(*args: str) -> str | None:
         try:
-            ergebnis = ausfuehren(["pactl", *args], capture_output=True, text=True, timeout=5)
+            ergebnis = ausfuehren(["pactl", *args], capture_output=True, text=True, timeout=5,
+                                 zusatz_umgebung={"LC_ALL": "C"})
         except Exception:  # pactl fehlt, Zeitüberschreitung u. a. → fail-closed
             return None
         return ergebnis.stdout if ergebnis.returncode == 0 else None
@@ -177,7 +178,8 @@ class SounddeviceQuelle:
 
         def pactl(*args: str) -> str | None:
             try:
-                ergebnis = ausfuehren(["pactl", *args], capture_output=True, text=True, timeout=5)
+                ergebnis = ausfuehren(["pactl", *args], capture_output=True, text=True, timeout=5,
+                                 zusatz_umgebung={"LC_ALL": "C"})
             except Exception:
                 return None
             return ergebnis.stdout if ergebnis.returncode == 0 else None
@@ -209,9 +211,12 @@ class SounddeviceQuelle:
 
         self._stream = sd.InputStream(callback=rueckruf, blocksize=self._block, samplerate=RATE, channels=1,
                                       dtype="float32", device=self._geraet)
-        self._stream.start()
-        while (block := self._warteschlange.get()) is not None:
-            yield block
+        try:
+            self._stream.start()
+            while (block := self._warteschlange.get()) is not None:
+                yield block
+        finally:  # Leser bricht ab oder Fehler: Mikrofon-Strom nie weiterlaufen lassen
+            self.schliessen()
 
     def schliessen(self) -> None:
         if self._stream is not None:
@@ -267,15 +272,15 @@ class Audioeingang:
 
     def laufen(self) -> bool:
         """Startprüfung, dann Blöcke bis Quellenende oder ``stoppen()``. False = nicht zugehört (fail-closed)."""
-        if self._mitschnitt is not None:
-            self._mitschnitt.aufraeumen()  # unabhängig von Echo-Prüfung und Debug-Schalter (24-h-Grenze, SWR-VOICE-008)
-        pruefung = self._quelle.pruefen()
-        if not pruefung.ok:
-            self._bei_ereignis(Ereignis("echo_fehlt", 0.0, pruefung.meldung))
-            return False
-        bindung = getattr(self._quelle, "bindung_pruefen", None)
-        gebunden = bindung is None
         try:
+            if self._mitschnitt is not None:
+                self._mitschnitt.aufraeumen()  # unabhängig von Echo-Prüfung und Debug (24-h-Grenze, SWR-VOICE-008)
+            pruefung = self._quelle.pruefen()
+            if not pruefung.ok:
+                self._bei_ereignis(Ereignis("echo_fehlt", 0.0, pruefung.meldung))
+                return False
+            bindung = getattr(self._quelle, "bindung_pruefen", None)
+            gebunden = bindung is None
             for block in self._quelle.bloecke():
                 if self._gestoppt.is_set():
                     break
@@ -284,13 +289,14 @@ class Audioeingang:
                     pruefung = bindung()
                     if not pruefung.ok:
                         self._bei_ereignis(Ereignis("echo_fehlt", self._zeit_s, pruefung.meldung))
-                        self._quelle.schliessen()
                         return False
                 self.verarbeite(block)
             self._segmentierer.ende(self._zeit_s)
         except Exception as fehler:  # Gerätefehler im Aufnahme-Thread: melden statt still enden
             self._bei_ereignis(Ereignis("fehler", self._zeit_s, f"{type(fehler).__name__}: {fehler}"))
             return False
+        finally:
+            self._quelle.schliessen()
         return True
 
     def starten(self) -> threading.Thread:
