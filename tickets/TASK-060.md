@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_prompt.py, tests/test_prompt_injection.py, "tests/test_antwortmodus.py::test_task064_gekuerzt_mit_langfassung_endet_mit_hinweis"]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -102,3 +102,4 @@ history:
 - 2026-12-17: aus `docs/reviews/SECURITY-2026-12-17-task-025.md` und `REVIEW-2026-12-17-task-025.md` angelegt.
 - 2026-12-17: Kritiker TASK-025 Runde 2 R2-01: gekürzter Schritt im Schrittmodus soll wie im Modus „kurz“ `gekuerzt` im Protokoll vermerken.
 - 2026-12-18: Umsetzungsstand (Branch worktree-agent-a949a51a4e59f2d52): N-1..N-5, F-05..F-07 und R2-01 umgesetzt und getestet; Abnahme (Kritiker/Security) und Abhaken stehen aus.
+- 2026-12-18: Security G8 M-1 behoben: `budgethinweis` wird vor der Kürzung des Steuerblocks geschwärzt (Test zuerst, rot gegen den alten Stand). Offen/abweichend: (a) Test-zuerst-Abweichung: die Tests der Erstumsetzung liefen erst nach der Umsetzung; (b) Nebenänderung außerhalb des Ticketumfangs: autouse-Fixture in `tests/conftest.py` entfernt GIT_*-Variablen (sonst überschrieben Test-Fixtures im Pre-commit-Hook den Index).

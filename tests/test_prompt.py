@@ -409,3 +409,16 @@ def test_task060_huellen_der_datenbloecke_zaehlen_zum_budget():
         assert f'<daten quelle="{q}"' in e.prompt.fest
     innen = sum(schaetze_tokens(block(e.prompt.fest, q)) for q in ("MEMORY.md", "profil", "tageskontext"))
     assert innen < e.tokens["memory"] + e.tokens["profil"] + e.tokens["tageskontext"]
+
+
+def test_task060_m1_geheimnis_im_budgethinweis_wird_vor_der_kuerzung_geschwaerzt():
+    s = Schwaerzer()
+    s.registriere("geheim-wert-123")
+    gekuerzt = 0
+    for budget in range(26, 40):
+        for pad in range(0, 12):
+            e = bauer(budgets=Budgets(steuerung=budget), schwaerzer=s).baue(
+                Eingabe("x", budgethinweis="x" * pad + "geheim-wert-123" + "y" * 15))
+            gekuerzt += any(h.startswith("Steuerung zu lang") for h in e.hinweise)
+            assert not any(t in alles(e.prompt) for t in ("geheim", "wert-123", "123", "heim-w")), (budget, pad)
+    assert gekuerzt > 0

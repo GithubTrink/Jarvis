@@ -300,7 +300,7 @@ class PromptBauer:
         voll = self._tokens(steuerung)
         if voll <= self._budgets.steuerung:
             return steuerung, []
-        hinweis = e.budgethinweis
+        hinweis = self._schwaerzer.schwaerze(e.budgethinweis) if self._schwaerzer else e.budgethinweis  # vor Kürzung
         while hinweis and self._tokens(steuerung) > self._budgets.steuerung:
             hinweis = hinweis[: len(hinweis) // 2]
             steuerung = self._steuerung(e, hinweis)
