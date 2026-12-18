@@ -26,3 +26,6 @@ docs/store/index.html
 reports/coverage/
 *.egg-info/
 .claude/worktrees/
+
+# Laufprotokolle und Aufnahmen des Prototyps (privat, nie einchecken; TASK-088)
+logs/

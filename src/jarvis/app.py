@@ -43,7 +43,7 @@ from jarvis.core.prompt import PromptBauer
 from jarvis.core.uhr import EchtzeitUhr
 from jarvis.einzelinstanz import pid_datei, uebernehme
 from jarvis.ipc.server import AnzeigeServer, IpcFehler
-from jarvis.logdatei import Logdatei, ProtokollAdapter
+from jarvis.logdatei import Logdatei, ProtokollAdapter, standard_ordner
 from jarvis.model.laufkosten import Laufkosten
 from jarvis.model.port import Modell, ModellAdapter
 from jarvis.model.probe import ProbeAdapter
@@ -161,6 +161,7 @@ class Bausteine:
     quelle: Audioquelle | None = None                    # statt Mikrofon
     einschwingzeit_s: float | None = None
     ohne_anzeige_prozess: bool = False                   # Anzeige-Prozess nie starten (Tests)
+    logordner: Path | None = None                       # Protokoll und Aufnahmen; ``None`` = keine (Tests)
     schluesseldatei: Path | None = None                  # Schlüsseldatei; ``None`` = keine lesen (Tests)
     echo_laden: Callable[[], Any] | None = None          # statt pactl load-module (Tests)
 
@@ -272,7 +273,7 @@ class Laufzeit:
         self.opt, self.b = opt, b
         self.umgebung: Mapping[str, str] = prozessumgebung if b.umgebung is None else b.umgebung
         self.schwaerzer = Schwaerzer()
-        self._log = Logdatei(prozessumgebung if b.umgebung is None else b.umgebung)
+        self._log = Logdatei(b.logordner)
         roh = b.ausgabe or self._terminal_und_log
         self.ausgabe: Callable[[str], None] = lambda text: roh(self.schwaerzer.schwaerze(text))
         self.konf: Konfiguration = lade()
@@ -428,9 +429,10 @@ class Laufzeit:
         audio = aeusserung.audio
         spitze = float(np.max(np.abs(audio))) if len(audio) else 0.0
         effektiv = float(np.sqrt(np.mean(np.square(audio)))) if len(audio) else 0.0
+        datei = self._log.speichere_aufnahme(audio)
         self.protokoll(f"MIKROFON Äußerung {len(audio) / RATE_HZ:.2f} s (Stream {aeusserung.beginn_s:.2f}–"
                        f"{aeusserung.ende_s:.2f} s), Spitze {spitze:.3f}, Effektiv {effektiv:.4f}, "
-                       f"stumm={aeusserung.im_mute}")
+                       f"stumm={aeusserung.im_mute}, Aufnahme: {datei.name if datei else '-'}")
         self.dialog.melde_aeusserung(aeusserung)
 
     def _bei_audio_ereignis(self, ereignis) -> None:
@@ -694,6 +696,7 @@ def main(argv: list[str] | None = None, *, bausteine: Bausteine | None = None) -
     if bausteine is None:  # nur echte Läufe: eine ältere Instanz beenden (TASK-088)
         uebernehme(pid_datei(), melde=print)
     try:
-        return asyncio.run(lauf(opt, bausteine or Bausteine(schluesseldatei=standard_pfad())))
+        echt = Bausteine(schluesseldatei=standard_pfad(), logordner=standard_ordner())
+        return asyncio.run(lauf(opt, bausteine or echt))
     except KeyboardInterrupt:
         return 130

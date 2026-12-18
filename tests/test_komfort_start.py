@@ -178,15 +178,37 @@ def test_silero_neues_format_state_und_sr():
 # ── Logdatei ────────────────────────────────────────────────────
 
 
-def test_logdatei_schreibt_zeilen_mit_modus_0600_und_fehler_sind_kein_absturz(tmp_path):
+def test_logdatei_schreibt_zeilen_und_aufnahmen_mit_engen_rechten(tmp_path):
+    import numpy as np
+
     from jarvis.logdatei import Logdatei
 
-    log = Logdatei({"XDG_STATE_HOME": str(tmp_path)})
+    log = Logdatei(tmp_path / "logs")
     log.schreibe("· Zustand: zuhoeren")
+    wav = log.speichere_aufnahme(np.zeros(1600, dtype=np.float32))
     assert "· Zustand: zuhoeren" in log.pfad.read_text(encoding="utf-8")
-    assert oct(log.pfad.stat().st_mode & 0o777) == "0o600"
-    kaputt = Logdatei({"XDG_STATE_HOME": str(tmp_path / "jarvis" / "jarvis.log" / "x")})  # Elternpfad ist eine Datei
-    kaputt.schreibe("egal")  # darf nicht werfen
+    assert oct(log.pfad.stat().st_mode & 0o777) == "0o600" and oct(wav.stat().st_mode & 0o777) == "0o600"
+    assert wav.suffix == ".wav" and wav.stat().st_size > 44
+    neu = Logdatei(tmp_path / "logs")  # nächster Lauf: der vorige bleibt als jarvis.alt.log
+    neu.schreibe("zweiter Lauf")
+    assert "· Zustand: zuhoeren" in (tmp_path / "logs" / "jarvis.alt.log").read_text(encoding="utf-8")
+
+
+def test_alte_aufnahmen_werden_beim_start_geloescht_und_ohne_ordner_passiert_nichts(tmp_path):
+    import os
+
+    from jarvis.logdatei import Logdatei
+
+    (tmp_path / "audio").mkdir()
+    alt, neu = tmp_path / "audio" / "alt.wav", tmp_path / "audio" / "neu.wav"
+    alt.write_bytes(b"x")
+    neu.write_bytes(b"x")
+    os.utime(alt, (1, 1))
+    Logdatei(tmp_path).schreibe("start")
+    assert not alt.exists() and neu.exists()
+    ohne = Logdatei(None)
+    ohne.schreibe("nichts")
+    assert ohne.speichere_aufnahme(__import__("numpy").zeros(10, dtype="float32")) is None
 
 
 def test_protokolladapter_schreibt_anfrage_und_antwort_und_reicht_ereignisse_durch():
