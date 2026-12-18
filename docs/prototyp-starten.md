@@ -33,8 +33,8 @@ read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY     # Schlüssel einfüge
 python -m jarvis --text
 ```
 
-Ohne gesetzten Schlüssel läuft der Fake-Modus mit deutlichem Hinweis. Kostengrenze je Lauf: Standard und Höchstwert
-1,00 USD, niedriger mit `--kosten-max 0.20`. Wird sie erreicht (die Kosten werden vor und nach jedem Aufruf aus
+Ohne gesetzten Schlüssel läuft der Fake-Modus mit deutlichem Hinweis. Kostengrenze je Lauf:
+keine Grenze; auf Wunsch `--kosten-max 0.20` (USD je Lauf). Wird sie erreicht (die Kosten werden vor und nach jedem Aufruf aus
 Tokens × Preistabelle geschätzt), beendet sich der Lauf mit Meldung (Exitcode 3). Die Kosten stehen in der
 Anzeige (kleines Kernfenster mit Ring, Modus und Kosten) und am Ende im Terminal.
 

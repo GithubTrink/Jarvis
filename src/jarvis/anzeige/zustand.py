@@ -255,14 +255,14 @@ class AnzeigeZustand(QObject):
         vor = "≈ " if geschaetzt else ""
 
         def wert(feld: str) -> str:
-            return _PLATZHALTER if k is None else vor + _betrag(k[feld])
+            return _PLATZHALTER if k is None or k[feld] is None else vor + _betrag(k[feld])
 
         modell, modell_farbe = "", "text"
         if k and k["zugang"] == "ausweich":
             modell, modell_farbe = f"{k.get('zugang_name') or 'Ausweich'} (Ausweich)", "warn"
         elif k and k["zugang"] == "gesperrt":
             modell, modell_farbe = "gesperrt", "error"
-        budget = _ganzzahl_oder_betrag(k["budget_usd"]) if k else _PLATZHALTER
+        budget = _ganzzahl_oder_betrag(k["budget_usd"]) if k and k["budget_usd"] is not None else None
         symbol = _SYMBOLFARBE[self._zustand] if self._verbunden else "inactive"
         self._v = {
             "zustandText": self._zustandstext(),
@@ -274,7 +274,7 @@ class AnzeigeZustand(QObject):
             "restText": wert("rest_usd"),
             "heuteLabel": "HEUTE" + zusatz,
             "monatLabel": "MONAT" + zusatz,
-            "restLabel": f"REST VON {budget} $" + zusatz,
+            "restLabel": ("REST (KEIN LIMIT)" if budget is None else f"REST VON {budget} $") + zusatz,
             "geschaetzt": geschaetzt,
             "restFarbe": {"warnung": "warn", "gesperrt": "error"}.get(k["warnstufe"], "text") if k else "text",
             "modellText": modell,

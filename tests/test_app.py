@@ -82,14 +82,14 @@ def _lauf(opt: Optionen, b: Bausteine) -> int:
 
 def test_optionen_standard_und_betriebsarten():
     opt = lese_optionen([])
-    assert (opt.text, opt.sprache, opt.fake, opt.kosten_max) == (False, True, False, 1.0)  # Standard: Sprache
+    assert (opt.text, opt.sprache, opt.fake, opt.kosten_max) == (False, True, False, None)  # Standard: Sprache
     opt = lese_optionen(["--fake", "--text", "--kosten-max", "0.25"])
     assert (opt.text, opt.sprache, opt.fake, opt.kosten_max) == (True, False, True, 0.25)
     assert lese_optionen(["--audiodatei", "a.wav"]).sprache is True
 
 
-@pytest.mark.parametrize("wert", ["1.01", "0", "-1", "abc"])
-def test_kostengrenze_ueber_ein_dollar_wird_abgelehnt(wert, capsys):
+@pytest.mark.parametrize("wert", ["0", "-1", "abc"])  # PO 2026-12-18: keine Obergrenze mehr, nur Werte > 0
+def test_ungueltige_kostengrenze_wird_abgelehnt(wert, capsys):
     with pytest.raises(SystemExit) as ende:
         lese_optionen(["--kosten-max", wert])
     assert ende.value.code == 2
@@ -164,7 +164,7 @@ def test_fake_text_ende_zu_ende_mit_ipc(kurz_run):
     assert zustaende[-1] == "zuhoeren"
     assert "langfassung" in anzeige.typen
     kosten = [n for n in anzeige.nachrichten if n["typ"] == "kosten"]
-    assert kosten and kosten[-1]["kosten"]["budget_usd"] == 1.0 and kosten[-1]["kosten"]["monat_usd"] > 0
+    assert kosten and kosten[-1]["kosten"]["budget_usd"] is None and kosten[-1]["kosten"]["monat_usd"] > 0
     assert not (kurz_run / "jarvis" / "anzeige.sock").exists()  # sauber beendet, Socket aufgeräumt
 
 

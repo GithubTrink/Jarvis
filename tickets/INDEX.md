@@ -104,3 +104,4 @@
 | TASK-100  | Zeittests getrennt ohne Abdeckungsmessung ausführen (Marker zeit) |
 | TASK-101  | Datenverzeichnis ~/.jarvis statt ~/.local/share/jarvis |
 | TASK-102  | Gedächtnis: Merk dir, Profil schreiben, Aufräumen beim Beenden |
+| TASK-103  | Kosten über Starts aufsummieren, Standard-Kostengrenze entfällt |

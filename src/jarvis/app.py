@@ -46,6 +46,7 @@ from jarvis.einzelinstanz import pid_datei, uebernehme
 from jarvis.ipc.pfad import IpcFehler
 from jarvis.ipc.server import AnzeigeServer
 from jarvis.logdatei import Logdatei, ProtokollAdapter, StromQuelle, protokoll, standard_ordner
+from jarvis.model.kostenbuch import Kostenbuch
 from jarvis.model.laufkosten import Laufkosten
 from jarvis.model.port import Modell, ModellAdapter
 from jarvis.model.probe import ProbeAdapter
@@ -67,8 +68,6 @@ from jarvis.voice.vad import EnergieVad, SileroVad, Sprachwahrscheinlichkeit, si
 
 RATE_HZ = 16000
 VORLAUF_S = 0.5  # Aufnahme vor dem Sprachbeginn (die Pausenerkennung setzt spät ein)
-KOSTEN_MAX_STANDARD = 1.0
-KOSTEN_MAX_OBERGRENZE = 1.0
 EXIT_OK, EXIT_ARGUMENTE, EXIT_KOSTENGRENZE = 0, 2, 3
 ENDE_WOERTER = frozenset({"ende", "exit", "quit", ":q"})
 PARAKEET_ORDNER = "parakeet-v3-u8"
@@ -94,7 +93,7 @@ class Optionen:
     sprache: bool = False
     fake: bool = False
     audiodatei: Path | None = None
-    kosten_max: float = KOSTEN_MAX_STANDARD
+    kosten_max: float | None = None  # keine Grenze, solange der Nutzer sie nicht setzt
     ohne_anzeige: bool = False
     nachlauf_s: float | None = None  # Pause bis Äußerungsende; ``None`` = Konfiguration (0,3 s)
     modell: str | None = None        # haiku | sonnet | opus: Startmodell dieses Laufs; ``None`` = Konfiguration
@@ -124,8 +123,8 @@ def _kosten_max(wert: str) -> float:
         zahl = float(wert)
     except ValueError:
         raise argparse.ArgumentTypeError(f"{wert!r} ist keine Zahl") from None
-    if not 0 < zahl <= KOSTEN_MAX_OBERGRENZE:
-        raise argparse.ArgumentTypeError(f"muss größer 0 und höchstens {KOSTEN_MAX_OBERGRENZE:.2f} USD sein")
+    if not zahl > 0:
+        raise argparse.ArgumentTypeError("muss größer 0 sein")
     return zahl
 
 
@@ -138,8 +137,8 @@ def lese_optionen(argv: list[str] | None = None) -> Optionen:
     ap.add_argument("--fake", action="store_true", help="Fake-Modell: ohne Schlüssel, ohne Netz, ohne Kosten")
     ap.add_argument("--audiodatei", type=Path, metavar="DATEI",
                     help="aufgezeichnete Datei statt Mikrofon (wie --sprache), z. B. zum Ausprobieren")
-    ap.add_argument("--kosten-max", type=_kosten_max, default=KOSTEN_MAX_STANDARD, metavar="USD",
-                    help=f"harte Kostengrenze dieses Laufs (Standard und Höchstwert {KOSTEN_MAX_OBERGRENZE:.2f})")
+    ap.add_argument("--kosten-max", type=_kosten_max, default=None, metavar="USD",
+                    help="optionale harte Kostengrenze dieses Laufs (Standard: keine)")
     ap.add_argument("--ohne-anzeige", action="store_true", help="Anzeige nicht starten (nur Terminal)")
     ap.add_argument("--nachlauf", type=float, metavar="S",
                     help="Pause in Sekunden, nach der eine Äußerung endet (Standard 0.3; bei zerhackter Erkennung 0.8)")
@@ -169,6 +168,7 @@ class Bausteine:
     logordner: Path | None = None                       # Protokoll und Aufnahmen; ``None`` = keine (Tests)
     schluesseldatei: Path | None = None                  # Schlüsseldatei; ``None`` = keine lesen (Tests)
     echo_laden: Callable[[], Any] | None = None          # statt pactl load-module (Tests)
+    kostenbuch_datei: Path | None = None                 # Kostensummen über Starts; ``None`` = nur im echten Lauf
     gedaechtnis_wurzel: Path | None = None               # Ablage des Gedächtnisses; ``None`` = nur im echten Lauf
 
 
@@ -263,6 +263,10 @@ def starte_anzeige(umgebung: Mapping[str, str], ausgabe: Callable[[str], None]) 
     return prozess
 
 
+def _grenztext(grenze: float | None) -> str:
+    return "keine" if grenze is None else f"{grenze:.2f} USD"
+
+
 def _daten_verzeichnis() -> Path:
     return modelle_verzeichnis()
 
@@ -304,8 +308,13 @@ class Laufzeit:
 
         adapter, self.modell_name = self._waehle_adapter()
         adapter = ProtokollAdapter(adapter)
+        buchdatei = b.kostenbuch_datei or (jarvis_home() / "kosten.json" if b.logordner is not None
+                                           and not opt.fake else None)
+        self.kostenbuch = Kostenbuch(buchdatei)
+        self._uhr = EchtzeitUhr()
         self.kosten = Laufkosten(adapter, self.konf.preise, opt.kosten_max, bei_buchung=self._bei_buchung,
-                                 bei_grenze=self._bei_grenze)
+                                 bei_grenze=self._bei_grenze,
+                                 buch=lambda usd: self.kostenbuch.buche(self._uhr.jetzt().date(), usd))
         self.modell = Modell(self.kosten, self.konf.modelle.ebenen, self.schwaerzer)  # schwärzender Port (A-9)
         bauer = PromptBauer(EchtzeitUhr(), saetze_max=self.konf.antwort.kurz.saetze_max)
         self.modus = _AnzeigeModus(self.konf.antwort, self._neue_langfassung)
@@ -491,8 +500,11 @@ class Laufzeit:
 
     def _kostenstand(self) -> dict:
         summe, grenze = self.kosten.summe_usd, self.kosten.grenze_usd
-        stufe = "gesperrt" if self.kosten.erreicht else "warnung" if summe >= 0.8 * grenze else "normal"
-        return {"heute_usd": summe, "monat_usd": summe, "budget_usd": grenze, "rest_usd": max(0.0, grenze - summe),
+        tag = self._uhr.jetzt().date()
+        stufe = ("gesperrt" if self.kosten.erreicht
+                 else "warnung" if grenze is not None and summe >= 0.8 * grenze else "normal")
+        return {"heute_usd": self.kostenbuch.heute(tag), "monat_usd": self.kostenbuch.monat(tag), "budget_usd": grenze,
+                "rest_usd": None if grenze is None else max(0.0, grenze - summe),
                 "warnstufe": stufe, "geschaetzt": True, "zugang": "gesperrt" if self.kosten.erreicht else "haupt",
                 "zugang_name": self.modell_name}
 
@@ -615,7 +627,7 @@ class Laufzeit:
         fake = self.modell_name == "Fake"
         modell = "Fake (Probeantworten, keine Kosten)" if fake else f"{self.modell_name} ({ebene})"
         self.ausgabe(f"Jarvis {versions_text()} Prototyp · Modell: {modell} · Eingabe: {eingabe} · "
-                     f"Ausgabe: {ausgabe} · Kostengrenze: {self.kosten.grenze_usd:.2f} USD")
+                     f"Ausgabe: {ausgabe} · Kostengrenze: {_grenztext(self.kosten.grenze_usd)}")
         if not self.spracheingang:
             self.ausgabe("Frage eintippen und Enter; „ende“ oder Strg+D beendet. Befehle wie „stopp“ gehen auch.")
 
