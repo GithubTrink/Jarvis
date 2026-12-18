@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -93,11 +93,12 @@ history:
   - Wächtertest: direkte `subprocess.run`/`Popen` in `src/` außerhalb `jarvis/sec/umgebung.py` → rot (A-9).
 
 ## Akzeptanzkriterien
-- [ ] Vorab-Erkennung nutzt im Betrieb die Silero-VAD; ohne VAD Fehler statt Pegel-Rückfall (Test)
-- [ ] Modell mit fehlendem Teil in `sha256.json` wird abgewiesen (Test)
-- [ ] „Wie spät ist es?“ kommt unverändert zurück (Test)
-- [ ] Wächtertest findet direkte Prozessstarts außerhalb `sec/umgebung.py` (Test)
+- [x] (bereits erfüllt: VAD in `audio_in.py`, `VorabErkennung` existiert nicht mehr) Vorab-Erkennung nutzt im Betrieb die Silero-VAD; ohne VAD Fehler statt Pegel-Rückfall (Test)
+- [x] Modell mit fehlendem Teil in `sha256.json` wird abgewiesen (Test)
+- [x] (durch TASK-094 `kanonisch`/`Befehlssatz`; test_befehle) „Wie spät ist es?“ kommt unverändert zurück (Test)
+- [x] Wächtertest (Ausnahmen: app.py, messung_stt.py) findet direkte Prozessstarts außerhalb `sec/umgebung.py` (Test)
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review TASK-021 (Runden 1 und 2) angelegt.
 - 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: auf die Erkennung des Rufnamens (Jarvis) zuschneiden
+- 2026-12-18 erledigt: `pruefe_modell` verlangt Einträge für alle Modellteile; Wächtertest für direkte Prozessstarts. Kriterien 1 und 3 waren durch TASK-020/094 schon erfüllt. Rest (F-07 Kleinigkeiten) nicht umgesetzt, da der Code (steuerwort.py, VorabErkennung) nicht mehr existiert. Hinweis: die installierte Parakeet-Einrichtung muss `sha256.json` mit allen Teilen haben, sonst meldet der Start „Prüfsumme fehlt“.

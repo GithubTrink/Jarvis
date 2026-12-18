@@ -65,7 +65,11 @@ def pruefe_modell(ordner: Path) -> None:
     liste = ordner / PRUEFSUMMEN
     if not liste.is_file():
         raise ModellFehler(f"Prüfsummen fehlen in {ordner} – Einrichtung ausführen")
-    for name, erwartet in json.loads(liste.read_text(encoding="utf-8")).items():
+    summen = json.loads(liste.read_text(encoding="utf-8"))
+    for name in (*BEGLEITDATEIEN, *(f"{teil}.int8.onnx" for teil in MODELLTEILE)):
+        if name not in summen:  # ein nicht erfasster Teil würde sonst ungeprüft geladen
+            raise ModellFehler(f"Prüfsumme fehlt für {name} in {liste} – Einrichtung ausführen")
+    for name, erwartet in summen.items():
         pfad = ordner / name
         if not pfad.is_file():
             raise ModellFehler(f"Modelldatei fehlt: {pfad}")

@@ -201,3 +201,17 @@ def test_lade_audio_echt(tmp_path):
         w.writeframes((ton(0.5) * 32767).astype("<i2").tobytes())
     audio = audiodatei.lade_audio(pfad)
     assert abs(len(audio) - 8000) <= 1 and 0.25 < float(np.max(audio)) < 0.35
+
+
+def test_pruefe_modell_weist_fehlenden_eintrag_in_den_pruefsummen_ab(tmp_path):
+    """TASK-059 F-03: ein Modellteil ohne Eintrag in sha256.json wird nicht ungeprüft geladen."""
+    for name in (*einrichtung.BEGLEITDATEIEN, *(f"{t}.int8.onnx" for t in einrichtung.MODELLTEILE)):
+        (tmp_path / name).write_bytes(name.encode())
+    einrichtung.pruefsummen_schreiben(tmp_path)
+    einrichtung.pruefe_modell(tmp_path)  # vollständig: ok
+    liste = tmp_path / einrichtung.PRUEFSUMMEN
+    summen = json.loads(liste.read_text())
+    del summen["encoder-model.int8.onnx"]
+    liste.write_text(json.dumps(summen))
+    with pytest.raises(einrichtung.ModellFehler, match="encoder-model.int8.onnx"):
+        einrichtung.pruefe_modell(tmp_path)

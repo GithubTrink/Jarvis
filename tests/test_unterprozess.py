@@ -83,3 +83,27 @@ def test_unterprozess_sieht_keine_geheimnisse(monkeypatch):
     assert KEY not in ausgabe
     assert "FREMDE_VARIABLE_TASK017" not in sichtbar
     assert sichtbar["PATH"] == os.environ["PATH"]
+
+
+def test_waechter_keine_direkten_prozessstarts_ausserhalb_der_umgebungsmodule():
+    """TASK-059 / A-9: Prozesse starten über ``sec/umgebung.py``; neue direkte Aufrufe machen den Test rot.
+
+    Bekannte Ausnahmen (bestehender Stand, kein Geheimnis in der Umgebung relevant): Git-Version in ``app.py``,
+    Start der Anzeige ``app.py``, ``pactl``/Aufnahme in ``messung_stt.py``.
+    """
+    import re
+    from pathlib import Path
+
+    wurzel = Path(__file__).parents[1] / "src" / "jarvis"
+    erlaubt = {"sec/umgebung.py", "app.py", "messung_stt.py"}
+    muster = re.compile(r"subprocess\.(run|Popen|call|check_output|check_call)\(|os\.(system|popen|exec\w*|spawn\w*)\(")
+    funde = sorted(
+        str(p.relative_to(wurzel)) for p in wurzel.rglob("*.py")
+        if str(p.relative_to(wurzel)) not in erlaubt and muster.search(p.read_text(encoding="utf-8")))
+    assert funde == [], f"direkte Prozessstarts außerhalb von sec/umgebung.py: {funde}"
+
+
+def test_waechter_erkennt_einen_direkten_prozessstart(tmp_path):
+    import re
+    muster = re.compile(r"subprocess\.(run|Popen|call|check_output|check_call)\(")
+    assert muster.search("import subprocess\nsubprocess.run(['ls'])")
