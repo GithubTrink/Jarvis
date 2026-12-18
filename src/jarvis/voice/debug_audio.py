@@ -62,12 +62,23 @@ class DebugMitschnitt:
         return sorted(p for p in self.verzeichnis.iterdir() if p.name.startswith(_PRAEFIX) and p.suffix == ".wav")
 
     def aufraeumen(self) -> int:
-        """Löscht Dateien, die älter als die Aufbewahrung sind (z. B. aus einem früheren Lauf)."""
-        grenze = self._uhr.jetzt() - self._aufbewahrung
-        alt = [p for p in self.dateien() if _zeitpunkt(p) <= grenze]
-        for pfad in alt:
-            self._loeschen(pfad)
-        return len(alt)
+        """Löscht Dateien, die älter als die Aufbewahrung sind (z. B. aus einem früheren Lauf), und setzt für die
+        übrigen einen Zeitgeber mit der Restzeit, damit die 24-h-Grenze auch über einen Neustart hält."""
+        jetzt = self._uhr.jetzt()
+        geloescht = 0
+        for pfad in self.dateien():
+            zeitpunkt = _zeitpunkt(pfad)
+            if zeitpunkt is None:
+                continue  # fremder Dateiname: nicht anfassen
+            rest = (zeitpunkt + self._aufbewahrung - jetzt).total_seconds()
+            if rest <= 0:
+                self._loeschen(pfad)
+                geloescht += 1
+            else:
+                with self._sperre:
+                    if pfad not in self._zeitgeber:
+                        self._zeitgeber[pfad] = self._uhr.zeitgeber(rest, lambda p=pfad: self._loeschen(p))
+        return geloescht
 
     def alle_loeschen(self) -> int:
         """„Debug aus“: alles sofort löschen."""
@@ -84,6 +95,9 @@ class DebugMitschnitt:
             pfad.unlink(missing_ok=True)
 
 
-def _zeitpunkt(pfad: Path) -> datetime:
+def _zeitpunkt(pfad: Path) -> datetime | None:
     stempel = pfad.stem.removeprefix(_PRAEFIX).rsplit("-", 1)[0]
-    return datetime.strptime(stempel, _FORMAT)
+    try:
+        return datetime.strptime(stempel, _FORMAT)
+    except ValueError:
+        return None

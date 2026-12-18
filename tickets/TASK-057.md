@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: blocked (PO: Gerätetest echo-cancel am echten Mikrofon, Kriterium 5)
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_audio_in_haerten.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-17T21:00:00Z, by: R4, event: created, to: backlog, note: "Funde Kritiker TASK-020" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
+  - { ts: 2026-12-18T12:00:00Z, by: R4-BE, event: status, from: ready, to: blocked, note: "Kriterien 1-4 erfüllt (Kritiker G4/G7, G8 bestanden nach M-1/M-2); Kriterium 5 Gerätetest wartet auf PO" }
 ---
 
 ## Beschreibung
@@ -92,11 +93,14 @@ history:
 - **Abgrenzung:** Bereitstellung des Silero-Modells gehört zur Einrichtung (TASK-058).
 
 ## Akzeptanzkriterien
-- [ ] Hängt der Strom nicht an der Echo-Quelle, meldet der Audioeingang `echo_fehlt` und hört nicht zu (Test mit nachgebautem `pactl`)
-- [ ] Mitschnitt mit 23 h Alter beim Start wird 1 h später gelöscht; Start mit Debug aus löscht nach Ablauf ebenfalls (Test mit SimulierteUhr)
-- [ ] Gerätefehler im Aufnahme-Thread erzeugt ein Fehlerereignis (Test)
-- [ ] Äußerung, die im Mute beginnt, wird nicht mitgeschnitten (Test)
+- [x] Hängt der Strom nicht an der Echo-Quelle, meldet der Audioeingang `echo_fehlt` und hört nicht zu (Test mit nachgebautem `pactl`)
+- [x] Mitschnitt mit 23 h Alter beim Start wird 1 h später gelöscht; Start mit Debug aus löscht nach Ablauf ebenfalls (Test mit SimulierteUhr)
+- [x] Gerätefehler im Aufnahme-Thread erzeugt ein Fehlerereignis (Test)
+- [x] Äußerung, die im Mute beginnt, wird nicht mitgeschnitten (Test)
 - [ ] Gerätetest: PO bestätigt am echten Mikrofon, dass die Quelle `echo-cancel` genutzt wird
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review TASK-020 angelegt.
+- 2026-12-18: F-01..F-04 umgesetzt (Quellbindung über `pactl list source-outputs`, Restzeit-Zeitgeber in `aufraeumen()`, Fehlerereignis `fehler`, Mute ab Sprachbeginn, Löschen nach „Debug aus“ beim Speichern); Tests in `tests/test_audio_in_haerten.py`. Offen: Gerätetest PO (letztes Kriterium), F-05 (Echo-Test ab 2,0 s, Mindestdauer Sprachbeginn) und F-06 (architecture.md 0,3 s, `block_s`).
+- 2026-12-18: Nachbesserung nach Kritiker/G8: M-1 (Strom per finally schließen), M-2 (pactl mit LC_ALL=C), F-02/F-04 (Tests, aufraeumen im try). Nicht umgesetzt, als Notiz: N-1 (Bindung nur beim Start geprüft), N-2 (getattr fail-open; `bindung_pruefen` in den Port Audioquelle aufnehmen), N-4, F-03 (Gesamtfrist für pactl), Reste F-05/F-06 (Echo-Test ab 2,0 s, Mindestdauer Sprachbeginn, architecture.md 0,3 s/block_s).
+- 2026-12-18 Prüfung: Kritiker bestanden (`docs/reviews/REVIEW-2026-12-18-task-057.md`); Security-Audit G8 zuerst zurück (M-1 Mikrofon-Strom blieb nach Fehler offen, M-2 pactl-Parser bei deutscher Ausgabe), nach Nacharbeit 5d4f6f2 bestanden (`docs/reviews/SECURITY-2026-12-18-task-057.md`). Offen für den PO: Gerätetest am echten Mikrofon (Quelle `echo-cancel`; dabei messen, nach wie vielen pactl-Versuchen der Strom erscheint). Restfunde als Backlog: TASK-073.

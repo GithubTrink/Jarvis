@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import os
 import queue
+import re
 import shlex
 import threading
+import time
 import wave
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -46,7 +48,7 @@ class Aeusserung:
 
 @dataclass(frozen=True)
 class Ereignis:
-    art: str  # sprachbeginn | pausenbeginn | sprachende | echo_fehlt
+    art: str  # sprachbeginn | pausenbeginn | sprachende | echo_fehlt | fehler
     zeit_s: float
     text: str = ""
 
@@ -75,7 +77,8 @@ def pruefe_echo_cancel(quelle: str | None, ausfuehren: Callable | None = None) -
 
     def pactl(*args: str) -> str | None:
         try:
-            ergebnis = ausfuehren(["pactl", *args], capture_output=True, text=True, timeout=5)
+            ergebnis = ausfuehren(["pactl", *args], capture_output=True, text=True, timeout=5,
+                                 zusatz_umgebung={"LC_ALL": "C"})
         except Exception:  # pactl fehlt, Zeitüberschreitung u. a. → fail-closed
             return None
         return ergebnis.stdout if ergebnis.returncode == 0 else None
@@ -95,6 +98,17 @@ def pruefe_echo_cancel(quelle: str | None, ausfuehren: Callable | None = None) -
     if quelle not in namen:
         return EchoPruefung(False, quelle, f"echo-bereinigte Quelle {quelle} fehlt – kein Zuhören")
     return EchoPruefung(True, quelle, "")
+
+
+def _source_output_quellen(text: str, pid: int) -> list[str]:
+    """Quell-Indizes aller Aufnahmeströme des Prozesses ``pid`` aus ``pactl list source-outputs``."""
+    indizes = []
+    for block in re.split(r"^Source Output #\d+\s*$", text, flags=re.MULTILINE)[1:]:
+        quelle = re.search(r"^\s*Source:\s*(\d+)\s*$", block, flags=re.MULTILINE)
+        prozess = re.search(r'application\.process\.id\s*=\s*"(\d+)"', block)
+        if quelle and prozess and int(prozess.group(1)) == pid:
+            indizes.append(quelle.group(1))
+    return indizes
 
 
 # ── Quellen ──────────────────────────────────────────────────────────────────
@@ -141,12 +155,13 @@ class SounddeviceQuelle:
     Pulse-Gerät gewählt (ARCH-009 Variante a). Der Rückruf kopiert nur Blöcke in eine Warteschlange."""
 
     def __init__(self, quelle_name: str | None, *, block: int = 512, geraet: str | int = "pulse", sd=None,
-                 ausfuehren: Callable | None = None) -> None:
+                 ausfuehren: Callable | None = None, schlafen: Callable[[float], None] = time.sleep) -> None:
         self.quelle_name = quelle_name
         self._block = block
         self._geraet = geraet
         self._sd = sd
         self._ausfuehren = ausfuehren
+        self._schlafen = schlafen
         self._warteschlange: queue.Queue[np.ndarray | None] = queue.Queue()
         self._stream = None
 
@@ -154,6 +169,35 @@ class SounddeviceQuelle:
         pruefung = pruefe_echo_cancel(self.quelle_name, self._ausfuehren)
         self.quelle_name = pruefung.quelle
         return pruefung
+
+    def bindung_pruefen(self) -> EchoPruefung:
+        """Nach dem Stromstart: hängt unser Aufnahmestrom wirklich an der echo-bereinigten Quelle? Jeder Fehler
+        oder eine andere Quelle gilt als „nein“ (fail-closed, ARCH-009 Prüfpunkt 1)."""
+        ausfuehren = self._ausfuehren or starte
+        name = self.quelle_name
+
+        def pactl(*args: str) -> str | None:
+            try:
+                ergebnis = ausfuehren(["pactl", *args], capture_output=True, text=True, timeout=5,
+                                 zusatz_umgebung={"LC_ALL": "C"})
+            except Exception:
+                return None
+            return ergebnis.stdout if ergebnis.returncode == 0 else None
+
+        meldung = f"Aufnahmestrom hängt nicht an der echo-bereinigten Quelle {name} – kein Zuhören"
+        for versuch in range(5):  # der Strom erscheint erst kurz nach dem Start
+            if versuch:
+                self._schlafen(0.1)
+            ausgabe = pactl("list", "source-outputs")
+            quellen = pactl("list", "short", "sources")
+            if ausgabe is None or quellen is None:
+                continue
+            index_zu_name = {z.split("\t")[0]: z.split("\t")[1] for z in quellen.splitlines() if z.count("\t") >= 1}
+            eigene = _source_output_quellen(ausgabe, os.getpid())
+            if eigene:
+                ok = name is not None and all(index_zu_name.get(i) == name for i in eigene)
+                return EchoPruefung(ok, name, "" if ok else meldung)
+        return EchoPruefung(False, name, meldung)
 
     def bloecke(self) -> Iterator[np.ndarray]:
         sd = self._sd
@@ -167,9 +211,12 @@ class SounddeviceQuelle:
 
         self._stream = sd.InputStream(callback=rueckruf, blocksize=self._block, samplerate=RATE, channels=1,
                                       dtype="float32", device=self._geraet)
-        self._stream.start()
-        while (block := self._warteschlange.get()) is not None:
-            yield block
+        try:
+            self._stream.start()
+            while (block := self._warteschlange.get()) is not None:
+                yield block
+        finally:  # Leser bricht ab oder Fehler: Mikrofon-Strom nie weiterlaufen lassen
+            self.schliessen()
 
     def schliessen(self) -> None:
         if self._stream is not None:
@@ -210,6 +257,7 @@ class Audioeingang:
         self._pegel_puffer: list[np.ndarray] = []
         self._pegel_samples = 0
         self._gestoppt = threading.Event()
+        self._mute_beginn = False
         self.stumm = False
 
     @property
@@ -224,17 +272,31 @@ class Audioeingang:
 
     def laufen(self) -> bool:
         """Startprüfung, dann Blöcke bis Quellenende oder ``stoppen()``. False = nicht zugehört (fail-closed)."""
-        pruefung = self._quelle.pruefen()
-        if not pruefung.ok:
-            self._bei_ereignis(Ereignis("echo_fehlt", 0.0, pruefung.meldung))
+        try:
+            if self._mitschnitt is not None:
+                self._mitschnitt.aufraeumen()  # unabhängig von Echo-Prüfung und Debug (24-h-Grenze, SWR-VOICE-008)
+            pruefung = self._quelle.pruefen()
+            if not pruefung.ok:
+                self._bei_ereignis(Ereignis("echo_fehlt", 0.0, pruefung.meldung))
+                return False
+            bindung = getattr(self._quelle, "bindung_pruefen", None)
+            gebunden = bindung is None
+            for block in self._quelle.bloecke():
+                if self._gestoppt.is_set():
+                    break
+                if not gebunden:  # erster Block: der Strom läuft, jetzt prüfen, woran er hängt (ARCH-009)
+                    gebunden = True
+                    pruefung = bindung()
+                    if not pruefung.ok:
+                        self._bei_ereignis(Ereignis("echo_fehlt", self._zeit_s, pruefung.meldung))
+                        return False
+                self.verarbeite(block)
+            self._segmentierer.ende(self._zeit_s)
+        except Exception as fehler:  # Gerätefehler im Aufnahme-Thread: melden statt still enden
+            self._bei_ereignis(Ereignis("fehler", self._zeit_s, f"{type(fehler).__name__}: {fehler}"))
             return False
-        if self._mitschnitt is not None:
-            self._mitschnitt.aufraeumen()
-        for block in self._quelle.bloecke():
-            if self._gestoppt.is_set():
-                break
-            self.verarbeite(block)
-        self._segmentierer.ende(self._zeit_s)
+        finally:
+            self._quelle.schliessen()
         return True
 
     def starten(self) -> threading.Thread:
@@ -267,10 +329,14 @@ class Audioeingang:
         self._pegel_samples = len(rest)
 
     def _melde(self, art: str, zeit_s: float) -> None:
+        if art == "sprachbeginn":
+            self._mute_beginn = self.stumm  # Mute gilt ab Sprachbeginn für die ganze Äußerung
         self._bei_ereignis(Ereignis(art, zeit_s))
 
     def _aeusserung(self, segment: Segment) -> None:
-        aeusserung = Aeusserung(segment.audio, segment.beginn_s, segment.ende_s, self.stumm)
+        aeusserung = Aeusserung(segment.audio, segment.beginn_s, segment.ende_s, self.stumm or self._mute_beginn)
         if self._debug and not aeusserung.im_mute and self._mitschnitt is not None:
             self._mitschnitt.speichern(aeusserung.audio)
+            if not self._debug:  # „Debug aus“ kam während des Speicherns: Datei dennoch löschen
+                self._mitschnitt.alle_loeschen()
         self._bei_aeusserung(aeusserung)
