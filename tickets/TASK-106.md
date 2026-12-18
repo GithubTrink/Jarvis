@@ -87,4 +87,5 @@ history:
 
 ## Akzeptanzkriterien
 - [ ] Anfrage mit Werkzeugbedarf geht als Auftrag an die Arbeitsspur und wird in unter 2 s bestätigt (Fake-Test)
+- [ ] Auftragsbuch: Auftrag mit Ziel, Prüfkriterium, Stand; „erledigt“ erst nach bestandener Prüfung; bei Fehlschlag höchstens 2 Folgeaufträge, dann Rückfrage (Test mit Fake)
 - [ ] Fortschritt, Ergebnis und Abbruch durch „Stopp“ erreichen Dialog und Anzeige (Test)
