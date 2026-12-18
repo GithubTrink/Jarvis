@@ -25,10 +25,11 @@ from jarvis.core.anfrage import FEHLERMELDUNG, Ergebnis, frage_geprueft
 from jarvis.core.antwortmodus import Antwortmodus
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import Anfrage
-from jarvis.core.prompt import Eingabe, PromptBauer
+from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer
 from jarvis.model.port import Abbruchsignal, Modell
 from jarvis.voice.steuerwort import normalisiere
 
+DIALOG_MAX = 20  # Beiträge (je Frage und Antwort einer), älteste fallen heraus
 OFFLINE_MELDUNG = "Ich bin gerade offline. Befehle gehen weiter, Fragen später wieder."
 EBENEN = ("ebene_1", "ebene_2", "ebene_3")
 
@@ -52,6 +53,7 @@ class Orchestrator:
         self._bauer = bauer
         self._modus = antwortmodus
         self._letzte: list[str] = []
+        self._dialog: list[Beitrag] = []
         self.offline = False
 
     def ordne_zu(self, text: str) -> Weg:
@@ -68,6 +70,8 @@ class Orchestrator:
         if isinstance(ergebnis, str):
             yield ergebnis
             return
+        self._dialog += [Beitrag("user", anfrage.text), Beitrag("assistant", ergebnis.sprechtext)]
+        del self._dialog[:-DIALOG_MAX]
         ausgabe = self._modus.verarbeite(ergebnis.objekt)
         saetze = [s for s in (ausgabe.ansage, *ausgabe.beitraege, ausgabe.ansage_danach) if s]
         self._letzte = [s for s in ausgabe.beitraege if s]
@@ -79,7 +83,7 @@ class Orchestrator:
         """Geprüfte Antwort, feste Meldung oder ``None`` bei Abbruch."""
         modus = self._modus
         eingabe = Eingabe(text, modus=modus.modus, vorgabe=modus.vorgabe, schritt=modus.schritt,
-                          schritte_gesamt=modus.schritte_gesamt)
+                          schritte_gesamt=modus.schritte_gesamt, dialog=tuple(self._dialog))
         prompt = self._bauer.baue(eingabe).prompt
         ebene, stufen = EBENEN[0], 0
         while True:

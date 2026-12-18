@@ -317,3 +317,18 @@ def test_antwort_ohne_format_wird_gesprochen_statt_der_fehlermeldung():
     orchestrator, fake, _, _ = bauen(Antwort("Ich habe das verstanden und schaue es mir an."), fliesstext=True)
     assert frage(orchestrator) == ["Ich habe das verstanden und schaue es mir an."]
     assert fake.aufrufe == 1
+
+
+def test_zweite_frage_bekommt_den_bisherigen_dialog_mit():
+    """B-1 (REVIEW-2026-12-18): Jarvis weiß bei der zweiten Frage, was die erste war."""
+    from jarvis.model.fake import Antwort
+
+    ok = ("<sprechtext>Berlin.</sprechtext><anzeige></anzeige><meta>"
+          '{"modus":"kurz","thema":"x","rueckfrage":false,"sicherheit":0.9,"eskalation":null,'
+          '"thema_abgeschlossen":true,"lokale_aktion":null}</meta>')
+    orchestrator, fake, _, _ = bauen(Antwort(ok), Antwort(ok))
+    frage(orchestrator, "Hauptstadt von Deutschland?")
+    frage(orchestrator, "Und wie viele Einwohner?")
+    zweite = fake.anfragen[1].prompt.nachrichten
+    assert [(n.rolle, n.text) for n in zweite] == [
+        ("user", "Hauptstadt von Deutschland?"), ("assistant", "Berlin."), ("user", "Und wie viele Einwohner?")]
