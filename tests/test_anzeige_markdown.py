@@ -260,3 +260,35 @@ def test_viele_tabellen_bleiben_schnell_und_klein():
     bloecke = bereite_auf(md)
     assert time.perf_counter() - t0 < GRENZE_S
     assert sum(zellen_von(b) for b in bloecke if b["art"] == "tabelle") <= MAX_ZELLEN_GESAMT
+
+
+# ── Unsichtbare Zeichen nach Unicode-Kategorie (SEC-F-11) ──────────────────────────────────────────────────────
+
+UNSICHTBAR = [
+    "\u061c", "\u2028", "\u2029", "\u00ad", "\u180e", "\u034f", "\ufff9", "\ufffa", "\ufffb",
+    "\U000e0001", "\U000e0020", "\U000e0041", "\U000e007f",  # Tag-Zeichen
+    "\u200b", "\u200d", "\u202e", "\u2066", "\ufeff", "\u0085", "\x00", "\x7f", "\u115f", "\u3164",
+]
+
+
+@pytest.mark.parametrize("zeichen", UNSICHTBAR, ids=[f"U+{ord(c):04X}" for c in UNSICHTBAR])
+def test_unsichtbares_zeichen_wird_entfernt(zeichen):
+    assert bereite_auf(f"a{zeichen}b")[0]["text"] == "ab"
+    assert bereite_auf(f"## a{zeichen}b")[0]["text"] == "ab"
+    assert bereite_auf(f"```\na{zeichen}b\n```")[0]["text"] == "ab"
+    assert bereite_auf(f"- a{zeichen}b")[0]["eintraege"] == ["ab"]
+    assert bereite_auf(f"k{zeichen}1|k2\n-|-\na{zeichen}b|c")[0]["zeilen"] == [["ab", "c"]]
+
+
+def test_sichtbare_zeichen_und_umbrueche_bleiben():
+    assert bereite_auf("Grüße – 日本語 😀 ñ")[0]["text"] == "Grüße – 日本語 😀 ñ"
+    assert bereite_auf("```\na\tb\nc\n```")[0]["text"] == "a\tb\nc"
+    assert [b["text"] for b in bereite_auf("a\n\nb")] == ["a", "b"]
+
+
+def test_filter_ist_schnell_auch_bei_unicode():
+    import time
+
+    t0 = time.perf_counter()
+    bereite_auf("ä\u200b" * (GROSS // 2))
+    assert time.perf_counter() - t0 < GRENZE_S

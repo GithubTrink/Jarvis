@@ -13,6 +13,8 @@ Blockarten: ``h`` (stufe 2|3, text), ``absatz`` (text, vorspann), ``liste`` (geo
 from __future__ import annotations
 
 import re
+import unicodedata
+from functools import cache
 
 MAX_BLOECKE = 2000
 # Grenzen für Tabellen (SEC-F-09): sie greifen beim Zerlegen, bevor Zellen entstehen
@@ -20,8 +22,11 @@ MAX_SPALTEN = 12
 MAX_ZELLEN = 500  # je Tabelle (Kopf und Zeilen)
 MAX_ZELLEN_GESAMT = 2000  # alle Tabellen eines Dokuments
 
-# Steuerzeichen (außer Zeilenumbruch/Tab) sowie Bidi-/Zero-Width-Zeichen, die Text umdeuten oder verbergen
-_STEUER = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
+# Unsichtbare Zeichen, die Text umdeuten oder verbergen: Kategorien Cc (Steuer), Cf (Format: Bidi, Zero-Width, Tags,
+# weicher Trennstrich …), Zl/Zp (Zeilen-/Absatztrenner) – außer Zeilenumbruch und Tab – sowie einige Zeichen anderer
+# Kategorien ohne sichtbare Gestalt (Kombinations-Verbinder, Hangul-Füller)
+_VERBOTEN = frozenset({"Cc", "Cf", "Zl", "Zp"})
+_ZUSATZ = frozenset("\u034f\u115f\u1160\u3164\uffa0")
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _KOPF = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)$")
 _LISTE = re.compile(r"^\s*([-*+]|\d+[.)])\s+(.*)$")
@@ -39,8 +44,14 @@ def einzeilig(text: str) -> str:
     return bereinige(text.translate(_ZEILENWECHSEL)).strip()
 
 
+@cache
+def _erlaubt(zeichen: str) -> bool:
+    return zeichen in "\n\t" or (unicodedata.category(zeichen) not in _VERBOTEN and zeichen not in _ZUSATZ)
+
+
 def bereinige(text: str) -> str:
-    return _STEUER.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return "".join(filter(_erlaubt, text))
 
 
 def _ohne_ziele(text: str) -> str:
