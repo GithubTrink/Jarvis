@@ -1,6 +1,6 @@
 #!/bin/sh
 # ci/local – lokale Prüfung von Jarvis (Pflicht vor jedem Commit, MSDP docs/10 §3). Zwei Stufen:
-#   ci/local          schnell (Standard, Commit-Hook): Secret-Scan · Lint · alle Tests ohne die langsamen
+#   ci/local          schnell (Standard, Commit-Hook): Secret-Scan · Lint · alle Tests ohne die langsamen und die mit Zeitgrenze
 #                     Referenztests, ohne Abdeckung, ohne pip-audit.
 #   ci/local --voll   vollständig (Release, G9, CI-Pipeline): Secret-Scan · Lint · alle Tests inkl. „langsam“ mit
 #                     Abdeckung (pytest-cov → reports/coverage/cobertura.xml) · Lieferkette (pip-audit, braucht Netz).
@@ -41,7 +41,7 @@ if [ -d tests ] && find tests -name "test_*.py" | grep -q .; then
     "$PY" -m pytest -q -m zeit
   else
     echo "ci/local: Tests (schnell)"
-    "$PY" -m pytest -q -m "not langsam"
+    "$PY" -m pytest -q -m "not langsam and not zeit"
   fi
 fi
 

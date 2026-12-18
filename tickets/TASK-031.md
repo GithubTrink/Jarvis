@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -86,11 +86,12 @@ history:
 - **Technischer Inhalt:** Einstieg `jarvis-sicherung`; Ziel `sicherung.ziel` (Vorgabe `~/NetworkDrives/Projekte/Backup/Jarvis`); kopiert `memory/`, `verlauf/*.md`, `zustand.sqlite` per SQLite-Backup-API (Schnappschuss geleert), nie `verlauf/wortlaut/`; Temporärverzeichnis, dann umbenennen; 14 Stände rollierend; Wiederherstellung dokumentiert und getestet.
 
 ## Akzeptanzkriterien
-- [ ] SWR-MEM-005: Der Sicherungslauf kopiert memory/, die Tageszusammenfassungen und zustand.sqlite (ohne Schnappschuss) in ein Zielverzeichnis; die Sicherung enthält keine Datei unter verlauf/wortlaut/; Fehler stehen im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
-- [ ] Wiederherstellung aus einer Sicherung in ein leeres Datenverzeichnis ergibt denselben Gedächtnisstand (Test)
+- [x] SWR-MEM-005: Der Sicherungslauf kopiert memory/, die Tageszusammenfassungen und zustand.sqlite (ohne Schnappschuss) in ein Zielverzeichnis; die Sicherung enthält keine Datei unter verlauf/wortlaut/; Fehler stehen im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
+- [x] Wiederherstellung aus einer Sicherung in ein leeres Datenverzeichnis ergibt denselben Gedächtnisstand (Test)
 
 ## Auswirkungsanalyse
 Teil von STORY-011 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIEW-2026-12-16-security-g2.md`.
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-18 erledigt: `python -m jarvis.sicherung` (memory/, verlauf/*.md, kosten.json; nie Wortlaut, kein Suchindex; 14 Stände; Temporärordner, dann umbenennen; `--wiederherstellen`). `zustand.sqlite` gibt es nicht mehr, die Kosten stehen in `kosten.json`. Timer-Dateien in `systemd/` (vom PO zu installieren: `cp systemd/* ~/.config/systemd/user/` und `systemctl --user enable --now jarvis-sicherung.timer`). Gerätetest offen: Timer installieren und eine Sicherung auf dem Netzlaufwerk prüfen.

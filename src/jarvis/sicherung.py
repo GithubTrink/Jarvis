@@ -1,0 +1,87 @@
+"""Nächtliche Sicherung (TASK-031, SWR-MEM-005): Gedächtnis und Verlauf auf das Netzlaufwerk.
+
+Aufruf: ``python -m jarvis.sicherung [--ziel ORDNER]`` (gedacht für einen systemd-Timer, siehe ``systemd/``).
+Gesichert werden ``memory/``, die Tageszusammenfassungen ``verlauf/*.md`` und ``kosten.json`` – **nie** der Wortlaut
+(``verlauf/wortlaut/``) und nicht der Suchindex (wird aus den Dateien neu aufgebaut). Jede Sicherung entsteht in einem
+Temporärordner und wird erst danach umbenannt; es bleiben die letzten 14 Stände. Ein fehlendes Ziel ist ein Fehler im
+Protokoll (Rückgabewert 1), kein Absturz.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import shutil
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from jarvis.pfade import jarvis_home
+
+log = logging.getLogger("jarvis.sicherung")
+
+ZIEL_STANDARD = Path.home() / "NetworkDrives" / "Projekte" / "Backup" / "Jarvis"
+STAENDE = 14
+_FORMAT = "%Y-%m-%dT%H%M%S"
+
+
+def sichere(wurzel: Path, ziel: Path, jetzt: datetime | None = None, staende: int = STAENDE) -> Path:
+    """Legt einen neuen Stand unter ``ziel`` an und gibt dessen Ordner zurück; wirft ``OSError`` bei Fehlern."""
+    jetzt = jetzt or datetime.now()
+    if not ziel.is_dir():
+        raise FileNotFoundError(f"Sicherungsziel fehlt: {ziel}")
+    name = jetzt.strftime(_FORMAT)
+    temp, fertig = ziel / f".tmp-{name}", ziel / name
+    shutil.rmtree(temp, ignore_errors=True)
+    try:
+        temp.mkdir()
+        if (wurzel / "memory").is_dir():
+            shutil.copytree(wurzel / "memory", temp / "memory")
+        verlauf = wurzel / "verlauf"
+        if verlauf.is_dir():
+            (temp / "verlauf").mkdir()
+            for datei in sorted(verlauf.glob("*.md")):  # nie wortlaut/
+                shutil.copy2(datei, temp / "verlauf" / datei.name)
+        if (wurzel / "kosten.json").is_file():
+            shutil.copy2(wurzel / "kosten.json", temp / "kosten.json")
+        temp.rename(fertig)
+    except OSError:
+        shutil.rmtree(temp, ignore_errors=True)
+        raise
+    alte = sorted(p for p in ziel.iterdir() if p.is_dir() and not p.name.startswith("."))
+    for p in alte[:-staende]:
+        shutil.rmtree(p, ignore_errors=True)
+    return fertig
+
+
+def stelle_wieder_her(stand: Path, wurzel: Path) -> None:
+    """Spielt einen Stand in ein (leeres) Datenverzeichnis zurück."""
+    wurzel.mkdir(parents=True, exist_ok=True)
+    for name in ("memory", "verlauf"):
+        if (stand / name).is_dir():
+            shutil.copytree(stand / name, wurzel / name, dirs_exist_ok=True)
+    if (stand / "kosten.json").is_file():
+        shutil.copy2(stand / "kosten.json", wurzel / "kosten.json")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m jarvis.sicherung", description="Sicherung von Gedächtnis und Verlauf")
+    ap.add_argument("--ziel", type=Path, default=ZIEL_STANDARD, help="Zielordner (Standard: Netzlaufwerk Backup)")
+    ap.add_argument("--wiederherstellen", type=Path, metavar="STAND",
+                    help="Stand in das Datenverzeichnis zurückspielen")
+    a = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    try:
+        if a.wiederherstellen:
+            stelle_wieder_her(a.wiederherstellen, jarvis_home())
+            log.info("Wiederhergestellt aus %s", a.wiederherstellen)
+        else:
+            log.info("Sicherung angelegt: %s", sichere(jarvis_home(), a.ziel))
+    except OSError as exc:
+        log.error("Sicherung fehlgeschlagen: %s: %s", type(exc).__name__, exc)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

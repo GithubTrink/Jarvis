@@ -1,0 +1,7 @@
+[Unit]
+Description=Jarvis: Sicherung von Gedächtnis und Verlauf
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/NetworkDrives/Projekte/PRG_DesktopTools/Jarvis
+ExecStart=%h/NetworkDrives/Projekte/PRG_DesktopTools/Jarvis/.venv/bin/python -m jarvis.sicherung

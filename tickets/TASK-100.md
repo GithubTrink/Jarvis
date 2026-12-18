@@ -86,3 +86,4 @@ history:
 
 ## Akzeptanzkriterien
 - [x] `pytest -m zeit` läuft für sich grün; der Abdeckungslauf schließt sie aus
+- 2026-12-19 PO: Zeittests (Marker zeit) laufen nicht mehr im schnellen Lauf des Commit-Hooks (Rechnerlast machte sie flatterhaft); sie laufen weiter in `ci/local --voll` und in der GitHub-CI. Schwellwerte unverändert.
