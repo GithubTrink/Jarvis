@@ -103,6 +103,7 @@ def test_parakeet_standardlader_ist_onnx_asr(tmp_path, monkeypatch):
 # ── Einrichtung: Quantisierung U8U8, Prüfsummen ─────────────────────────────
 
 def test_quantisieren_u8u8_und_pruefsummen(tmp_path):
+    pytest.importorskip("onnx")  # optionales Extra „einrichtung“; in der CI nicht installiert
     quelle, ziel = tmp_path / "fp32", tmp_path / "u8"
     quelle.mkdir()
     for name in ("config.json", "vocab.txt", "encoder-model.onnx", "decoder_joint-model.onnx"):
@@ -152,6 +153,7 @@ def test_quantisieren_ohne_onnx_meldet_einrichtungsextra(tmp_path, monkeypatch):
 
 
 def test_standard_quantisierung_ist_quantize_dynamic():
+    pytest.importorskip("onnx")  # optionales Extra „einrichtung“; in der CI nicht installiert
     from onnxruntime.quantization import quantize_dynamic
     assert einrichtung.standard_quantisierung() is quantize_dynamic
 

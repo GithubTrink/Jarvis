@@ -46,10 +46,10 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** S · **Version:** 0.1.0 · **letztes Release:** –
-- **In Arbeit / Prüfung:** –
-- **Nächstes Ticket:** EPIC-002 – Ausbaustufe 1 – Unterhaltung
+- **In Arbeit / Prüfung:** TASK-098 – CI-Pipeline: Qt-Systembibliotheken installieren (libEGL fehlte, alle Läufe seit TASK-032 rot) (in-arbeit)
+- **Nächstes Ticket:** TASK-098 – CI-Pipeline: Qt-Systembibliotheken installieren (libEGL fehlte, alle Läufe seit TASK-032 rot)
 - **Wartet auf dich:** nichts
-- **Board:** Backlog 14 · Geplant 20 · In Arbeit 0 · Prüfung & Abnahme 0 · Erledigt 51 · Blockiert 0 · Verworfen 12
+- **Board:** Backlog 14 · Geplant 20 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 51 · Blockiert 0 · Verworfen 12
 <!-- msdp:stand:end -->
 
 ## Verweise
