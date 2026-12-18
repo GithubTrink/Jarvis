@@ -29,3 +29,8 @@ reports/coverage/
 
 # Laufprotokolle und Aufnahmen des Prototyps (privat, nie einchecken; TASK-088)
 logs/
+
+# Nachweise und PDF-Sicherungen bleiben lokal (REVIEW-2026-12-18 B-8)
+reports/evidence/
+docs/historie/
+logs/

@@ -87,10 +87,10 @@ history:
 - [x] B-1 Dialogverlauf geht als Nachrichtenliste ans Modell.
 - [x] B-4 Unbenutztes gelöscht (Uhr-Tageswechsel, Vosk, VorabErkennung, ungelesene Konfiguration, leere Pakete), Testhilfen nach tests/fakes.py und tests/hilfen.py, Schemas nur im Paket.
 - [x] B-2 Härtung auf das Nötige zurückgebaut (Schwärzung, Absicherungs-Hooks, Prompt-Maskierung, IPC-Härtung, Netzsperre der Anzeige, Härtungstests); Material für Stufe 2 unter docs/stufe2/.
-- [ ] B-5 Kern kennt kein Audio; `app.py` geteilt; ein Protokollweg.
+- [x] B-5 Kern kennt kein Audio; ein Protokollweg; IPC-Pfad neutral. Offen bewusst: `app.py` nicht geteilt, Dialog nicht als Zustandstabelle (Nutzen gering, Risiko hoch).
 - [x] B-6 IPC bleibt, ohne Schemaprüfung und Härtung.
-- [ ] B-7 Wenige Tests an Nahtstellen, Abdeckungsschwelle ausgesetzt.
-- [ ] B-3 Ticketverweise aus dem Quelltext entfernt, Prozessstufe gesenkt.
-- [ ] B-8 Aufräumen.
+- [x] B-7 Abdeckungsschwelle ausgesetzt (`coverage.min: null`), Testauswahl und vosk-Sperrdatei entfernt, TASK-069 verworfen. Offen: die übrigen ca. 850 Tests sind nicht auf Nahtstellen gekürzt (Löschen von Tests lebenden Codes braucht eine eigene Freigabe des PO).
+- [x] B-3 Ticket-, ADR- und Anforderungs-Verweise aus `src/` entfernt. Offen, PO-Entscheidung: Prozessstufe (S statt M) bzw. Prozess aussetzen – nicht geändert, weil Hooks und Ticketformat daran hängen.
+- [x] B-8 Nachweise, PDF-Historie und logs/ nicht mehr im Git, README, PROJECT_CONTEXT aktualisiert. Offen: Prozesskopie 2.30.0 erneuern, Ebene der offenen Tickets, 22 Backlog-Tickets (PO).
 
 ## Notizen & Entscheidungen

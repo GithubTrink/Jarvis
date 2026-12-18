@@ -11,15 +11,14 @@
 - **Repository (führend):** GitHub, privat – Remote noch nicht angelegt · Default-Branch `main`
 - **Agenten-Laufzeit:** Claude Code
 
-## Tech-Stack (geplant, ADRs folgen in P3)
-| Bereich | Technik + Version | ADR |
-|---|---|---|
-| Sprache/Framework | Python 3 (Kern), PySide6 (Anzeige), getrennte Prozesse mit lokaler Verbindung | offen |
-| KI | Claude über Agent SDK: Haiku orchestriert, Sonnet/Opus bei Bedarf; Modell-Adapter | offen |
-| Sprache | PipeWire-Echo-Unterdrückung, Silero VAD, STT per Spike (faster-whisper/Vosk/Cloud), Piper (deutsch, männlich) | offen |
-| Datenhaltung | Markdown + SQLite (FTS5, sqlite-vec) unter `~/.local/share/jarvis/` | offen |
-| Tests | pytest, UI-Tests auf virtuellem Desktop (xvfb) | offen |
-| Build/CI | `ci/local` | – |
+## Tech-Stack
+| Bereich | Technik |
+|---|---|
+| Kern | Python 3.12, asyncio; Dialog → Orchestrator → Modell-Port (Adapter: Claude oder Fake) |
+| Anzeige | PySide6/QML als eigener Prozess, lokaler Unix-Socket (NDJSON) |
+| Sprache | PipeWire-Echo-Unterdrückung, Silero-VAD, Parakeet (onnx-asr), Piper |
+| Tests | pytest; Oberflächen auf dem virtuellen Desktop (xvfb) |
+| Build/CI | `ci/local` |
 
 ## Befehle
 - Bauen: noch kein Code (folgt mit dem ersten Umsetzungsticket)
@@ -47,11 +46,11 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** M · **Version:** 0.1.0 · **letztes Release:** –
-- **In Arbeit / Prüfung:** TASK-069 – Teststrategie: ci/local schnell (betroffene Tests) und --voll (Release, G9, CI) (review); TASK-087 – Durchstich lauffähig: python -m jarvis (Mikrofon oder Tastatur → Orchestrator → Claude → Sprachausgabe, Anzeige) (in-arbeit)
-- **Nächstes Ticket:** TASK-087 – Durchstich lauffähig: python -m jarvis (Mikrofon oder Tastatur → Orchestrator → Claude → Sprachausgabe, Anzeige)
-- **Blockiert:** TASK-024 (blocked (PO: Messung „Jarvis weiter“ ≥ 19/20 Aufnahmen, Teil von SWR-CORE-008)); TASK-025 (blocked (PO: SWR-CORE-006 Statusleiste, TASK-032)); TASK-033 (blocked); TASK-042 (blocked (wartet auf TASK-026: Kriterium 1 braucht den Orchestrator; PO-Entscheidung zur Verschiebung offen)); TASK-054 (blocked (wartet auf TASK-035: Systemtest ss, Socket 0600)); TASK-056 (blocked (PO: Piper-Stimme für Messung Kriterium 4)); TASK-057 (blocked (PO: Gerätetest echo-cancel am echten Mikrofon, Kriterium 5))
-- **Wartet auf dich:** TASK-024 blockiert: PO: Messung „Jarvis weiter“ ≥ 19/20 Aufnahmen, Teil von SWR-CORE-008; TASK-025 blockiert: PO: SWR-CORE-006 Statusleiste, TASK-032; TASK-033 blockiert: ohne Grund; TASK-042 blockiert: wartet auf TASK-026: Kriterium 1 braucht den Orchestrator; PO-Entscheidung zur Verschiebung offen; TASK-054 blockiert: wartet auf TASK-035: Systemtest ss, Socket 0600; TASK-056 blockiert: PO: Piper-Stimme für Messung Kriterium 4; TASK-057 blockiert: PO: Gerätetest echo-cancel am echten Mikrofon, Kriterium 5; 1 zusammengeführte(r) Worktree(s) aufräumen: msdp worktrees --remove (Worktrees mit Änderungen bleiben stehen)
-- **Board:** Backlog 16 · Geplant 26 · In Arbeit 1 · Prüfung & Abnahme 1 · Erledigt 36 · Blockiert 7 · Verworfen 0
+- **In Arbeit / Prüfung:** TASK-089 – Aufräumen nach REVIEW-2026-12-18-aufblaehung (B-1 bis B-8) (implementation)
+- **Nächstes Ticket:** TASK-089 – Aufräumen nach REVIEW-2026-12-18-aufblaehung (B-1 bis B-8)
+- **Blockiert:** TASK-033 (blocked)
+- **Wartet auf dich:** TASK-033 blockiert: ohne Grund
+- **Board:** Backlog 22 · Geplant 26 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 38 · Blockiert 1 · Verworfen 1
 <!-- msdp:stand:end -->
 
 ## Verweise

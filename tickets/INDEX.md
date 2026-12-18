@@ -70,7 +70,7 @@
 | TASK-066  | Startskript spikes/echt-messen für Spike-Messläufe mit echtem Modell |
 | TASK-067  | Antwortvorgabe: lokale Aktionen von der Regel „nur nach Werkzeugergebnis bestätigen“ ausnehmen |
 | TASK-068  | Steuerblock: Zeitzone zur Zeile „Jetzt“ ergänzen |
-| TASK-069  | Teststrategie: ci/local schnell (betroffene Tests) und --voll (Release, G9, CI) |
+| TASK-069  | Teststrategie: ci/local schnell (betroffene Tests) und --voll (Release, G9, CI) (verworfen) |
 | TASK-070  | IPC-Härtung Rest: Schemagrenzen, NaN/große Zahlen, Warnungsdrosselung, Kürzung der Schrittanzeige |
 | TASK-071  | Modell-Gateway Rest: Sprechtext-Kappung, RecursionError in pruefe, Fehlergrund kürzen |
 | TASK-072  | Prompt Rest: Schwärzen nach Normalisierung, Schwärzer Pflicht, Budgetgrenzen |

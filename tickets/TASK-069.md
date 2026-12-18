@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: review
+status: cancelled
 owner: R4-BE
 priority: null
 estimate: null
