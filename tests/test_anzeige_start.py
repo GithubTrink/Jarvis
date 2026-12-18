@@ -47,9 +47,11 @@ class FakeClient:
 
         self.verbunden_geaendert = _Sig()
         self.nachricht = _Sig()
+        self.geschlossen: list[tuple] = []
+        FakeClient.letzter = self
 
-    def sende_fenster_geschlossen(self, *_):
-        pass
+    def sende_fenster_geschlossen(self, *args):
+        self.geschlossen.append(args)
 
     def start(self):
         pass
@@ -64,6 +66,7 @@ def start(monkeypatch):
 
     def baue(zustand, tokens, screen):
         gewaehlt["screen"] = screen
+        gewaehlt["zustand"] = zustand
         return object(), FakeFenster()
 
     monkeypatch.setattr(anzeige_app, "QGuiApplication", FakeApp)
@@ -103,3 +106,11 @@ def test_expliziter_monitor_hat_vorrang(start, monkeypatch):
     monkeypatch.setattr(anzeige_app, "lade_konfiguration", lambda: _Konfig("HDMI-1"))
     anzeige_app.main([], monitor="DVI-I-1-1")
     assert start["screen"].name() == "DVI-I-1-1"
+
+
+def test_main_verdrahtet_fenster_geschlossen_mit_dem_ipc_client(start, monkeypatch):
+    """TASK-033: Esc/× am Zusatzfenster (Signal des Zustandsobjekts) erreicht den Client, der es dem Kern meldet."""
+    monkeypatch.setattr(anzeige_app, "lade_konfiguration", lambda: _Konfig(None))
+    anzeige_app.main([])
+    start["zustand"].fensterGeschlossen.emit("verlauf-1", "tastatur")
+    assert FakeClient.letzter.geschlossen == [("verlauf-1", "tastatur")]

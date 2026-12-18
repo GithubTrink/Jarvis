@@ -132,11 +132,11 @@ def aufzaehlung(objekt, name):
     return wert
 
 
-def zeige(ansicht, item):
+def zeige(ansicht, item, davor=0.0):
     """Scrollt ``item`` an den oberen Rand der Ansicht (soweit möglich), damit es im Bildschirmfoto liegt."""
     y = item.mapToItem(ansicht.property("contentItem"), QPointF(0, 0)).y()
     maximum = max(0.0, ansicht.property("contentHeight") - ansicht.property("height"))
-    ansicht.setProperty("contentY", float(min(maximum, y)))
+    ansicht.setProperty("contentY", float(max(0.0, min(maximum, y - davor))))
     pump()
 
 
@@ -171,7 +171,7 @@ def test_langfassung_zeigt_ueberschriften_listen_tabelle_und_code(ui):
     assert pixel(fenster.grabWindow(), code, code.width() - 6, 6) == TOK["farbe"]["code_bg"]
     foto(fenster, "SWR-UI-003_langfassung_code_block.png")
     kopfzelle = [o for o in items(w) if o.objectName() == "tabellenzelle" and o.property("visible")][0].parentItem()
-    zeige(ansicht, kopfzelle)
+    zeige(ansicht, kopfzelle, davor=250.0)
     assert pixel(fenster.grabWindow(), kopfzelle, 4, 4) == TOK["farbe"]["code_inline_bg"]
     foto(fenster, "SWR-UI-003_langfassung_tabelle.png")
 
