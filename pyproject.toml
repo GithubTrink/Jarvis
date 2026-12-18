@@ -38,6 +38,7 @@ pythonpath = ["src", "."]
 markers = [
     "netz: hebt die Netzsperre für diesen Test auf (nur Spikes und ausdrücklich begründete Fälle)",
     "zeit: Test mit Zeitgrenze; die volle Prüfung führt ihn getrennt ohne Abdeckungsmessung aus (sie verlangsamt Python)",
+    "zeit: Test mit Zeitgrenze; die volle Prüfung führt ihn getrennt ohne Abdeckungsmessung aus (sie verlangsamt Python)",
     "langsam: Integration mit lokalen Modellen und Aufnahmen, läuft in ci/local mit, überspringt sich ohne Daten (gezielt: pytest -m langsam)",
 ]
 

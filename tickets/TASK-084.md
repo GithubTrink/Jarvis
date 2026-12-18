@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -88,7 +88,8 @@ history:
 - **Risiko:** berührt Antwortmodus und Dialog; ggf. Architekturentscheidung (ARCH-003).
 
 ## Akzeptanzkriterien
-- [ ] Der erste Satz wird gesprochen, bevor die Antwort vollständig ist (Test mit Fake-Modell und Strom).
-- [ ] Eskalation über die Marke weiterhin vor dem ersten gesprochenen Satz (Test).
-- [ ] Kürzung und Schritte funktionieren mit nachträglichem `meta` (Test).
+- [x] Der erste Satz wird gesprochen, bevor die Antwort vollständig ist (Test mit Fake-Modell und Strom).
+- [x] Eskalation über die Marke weiterhin vor dem ersten gesprochenen Satz (Test).
+- [x] Kürzung und Schritte funktionieren mit nachträglichem `meta` (Test).
 - 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: jetzt sinnvoll, Ebene B
+- 2026-12-18 erledigt: Orchestrator fragt im Thread, gibt den ersten vollständigen Satz sofort weiter; Rest folgt nach meta (ohne Doppelung); Tests test_orchestrator

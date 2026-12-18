@@ -340,3 +340,40 @@ def test_marke_fuehrt_nicht_zu_einem_zweiten_aufruf_desselben_modells(monkeypatc
     orchestrator, fake, *_ = bauen(marke("ebene_2"), gueltig("Nicht gebraucht."))
     frage(orchestrator)
     assert len(fake.anfragen) == 1
+
+
+# --- TASK-084: erster Satz vor dem Ende der Antwort -------------------------------------------------------------
+
+def _strom(*stuecke: str, pause: float = 0.3) -> Antwort:
+    return Antwort(list(stuecke), stueck_verzoegerung_s=pause)
+
+
+def test_erster_satz_wird_vor_dem_ende_der_antwort_weitergegeben():
+    import time
+    orchestrator, *_ = bauen(_strom("<sprechtext>Erster Satz. Zwei", "ter Satz.</sprechtext><anzeige></anzeige>",
+                                    f"<meta>{meta()}</meta>"))
+    start = time.monotonic()
+    erzeuger = orchestrator.bearbeite(Anfrage("Wie spät ist es?"), Abbruchsignal())
+    erster = next(erzeuger)
+    nach_erstem = time.monotonic() - start
+    rest = list(erzeuger)
+    gesamt = time.monotonic() - start
+    assert erster == "Erster Satz."
+    assert nach_erstem < gesamt - 0.25  # der erste Satz kam, bevor Anzeige und Meta eintrafen
+    assert [erster, *rest] == ["Erster Satz. Zweiter Satz."] or [erster, *rest] == ["Erster Satz.", "Zweiter Satz."]
+
+
+def test_gestreamter_satz_wird_nicht_doppelt_gesprochen_und_meta_wirkt_nachtraeglich():
+    text = "Eins. Zwei. Drei. Vier. Fünf."
+    orchestrator, *_ = bauen(_strom(f"<sprechtext>{text}</sprechtext>", "<anzeige></anzeige>", f"<meta>{meta()}</meta>",
+                                    pause=0.0))
+    gesprochen = " ".join(frage(orchestrator))
+    assert gesprochen.count("Eins.") == 1
+    assert "Fünf." not in gesprochen  # Kürzung aus der Kurzfassung gilt auch nach dem gestreamten ersten Satz
+
+
+def test_marke_am_stromanfang_spricht_vor_der_eskalation_nichts():
+    orchestrator, fake, *_ = bauen(marke("ebene_2"), gueltig("Besser. Danach."))
+    ausgabe = frage(orchestrator)
+    assert ausgabe and ausgabe[0].startswith("Besser.")
+    assert len(fake.anfragen) == 2

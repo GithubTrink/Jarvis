@@ -17,12 +17,14 @@ Das Protokoll nennt Ebene und Modell-ID, nie Inhalte.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+import queue
+import threading
+from collections.abc import Callable, Iterator
 from enum import StrEnum
 
 from jarvis.config.schema import Modelle
 from jarvis.core.anfrage import FEHLERMELDUNG, Ergebnis, frage_geprueft
-from jarvis.core.antwortmodus import Antwortmodus
+from jarvis.core.antwortmodus import Antwortmodus, saetze
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.ports import Anfrage
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer
@@ -64,7 +66,21 @@ class Orchestrator:
         if treffer is not None:
             yield from self._befehle.fuehre_aus(treffer, tuple(self._letzte)).sprechen
             return
-        ergebnis = self._frage(anfrage.text, abbruch)
+        # Der erste vollständige Satz des Sprechtexts wird schon gesprochen, während die Antwort noch eintrifft;
+        # Modus, Kürzung und Schritte folgen aus ``meta`` am Ende und gelten für den Rest.
+        eingang: queue.Queue = queue.Queue()
+        threading.Thread(target=self._lauf, args=(anfrage.text, abbruch, eingang), daemon=True).start()
+        erster = ""
+        while True:
+            art, wert = eingang.get()
+            if art == "satz":
+                erster = wert
+                yield wert
+            elif art == "fehler":
+                raise wert
+            else:
+                ergebnis = wert
+                break
         if ergebnis is None:
             return
         if isinstance(ergebnis, str):
@@ -73,13 +89,33 @@ class Orchestrator:
         self._dialog += [Beitrag("user", anfrage.text), Beitrag("assistant", ergebnis.sprechtext)]
         del self._dialog[:-DIALOG_MAX]
         ausgabe = self._modus.verarbeite(ergebnis.objekt)
-        saetze = [s for s in (ausgabe.ansage, *ausgabe.beitraege, ausgabe.ansage_danach) if s]
+        sprech = [s for s in (ausgabe.ansage, *ausgabe.beitraege, ausgabe.ansage_danach) if s]
         self._letzte = [s for s in ausgabe.beitraege if s]
-        yield from saetze
+        yield from _ohne_bereits_gesprochenen(sprech, erster)
+
+    def _lauf(self, text: str, abbruch: Abbruchsignal, eingang: queue.Queue) -> None:
+        """Fragt das Modell in eigenem Thread; der erste Satz geht vor dem Ende der Antwort weiter."""
+        puffer, gemeldet = [], False
+
+        def bei_sprechtext(stueck: str) -> None:
+            nonlocal gemeldet
+            if gemeldet:
+                return
+            puffer.append(stueck)
+            teile = saetze("".join(puffer))
+            if len(teile) >= 2:  # der erste Satz ist vollständig
+                gemeldet = True
+                eingang.put(("satz", teile[0]))
+
+        try:
+            eingang.put(("ende", self._frage(text, abbruch, bei_sprechtext)))
+        except BaseException as exc:  # an den Aufrufer weiterreichen
+            eingang.put(("fehler", exc))
 
     # ── Modellwahl ──────────────────────────────────────────────
 
-    def _frage(self, text: str, abbruch: Abbruchsignal) -> Ergebnis | str | None:
+    def _frage(self, text: str, abbruch: Abbruchsignal,
+               bei_sprechtext: Callable[[str], None] | None = None) -> Ergebnis | str | None:
         """Geprüfte Antwort, feste Meldung oder ``None`` bei Abbruch."""
         modus = self._modus
         eingabe = Eingabe(text, modus=modus.modus, vorgabe=modus.vorgabe, schritt=modus.schritt,
@@ -87,7 +123,8 @@ class Orchestrator:
         prompt = self._bauer.baue(eingabe).prompt
         ebene, stufen = EBENEN[0], 0
         while True:
-            erg = frage_geprueft(self._modell, prompt, ebene, abbruch=abbruch, fliesstext=self._fliesstext)
+            erg = frage_geprueft(self._modell, prompt, ebene, abbruch=abbruch, fliesstext=self._fliesstext,
+                                bei_sprechtext=bei_sprechtext)
             self.offline = erg.fehler == "offline"
             ausgang = "abgebrochen" if erg.abgebrochen else erg.fehler or ("Marke" if erg.eskalation else "ok")
             log.info("Modellaufruf %s (%s) Ausgang %s", ebene, self._konf.ebenen[ebene].id, ausgang)
@@ -139,3 +176,16 @@ class Orchestrator:
             if n and any(woerter[i:i + n] == muster for i in range(len(woerter) - n + 1)):
                 return True
         return False
+
+
+def _ohne_bereits_gesprochenen(sprech: list[str], erster: str) -> list[str]:
+    """Streicht den schon gesprochenen ersten Satz am Anfang des ersten Beitrags, der mit ihm beginnt."""
+    if not erster:
+        return sprech
+    ziel = " ".join(erster.split())
+    for i, beitrag in enumerate(sprech):
+        text = " ".join(beitrag.split())
+        if text.startswith(ziel):
+            rest = text[len(ziel):].strip()
+            return [*sprech[:i], *([rest] if rest else []), *sprech[i + 1:]]
+    return sprech
