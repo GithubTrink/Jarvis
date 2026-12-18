@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [integration, review, unit]
-  tests: []
+  tests: [tests/test_anzeige_zustand.py, tests/test_anzeige_monitor.py, tests/test_anzeige_ipc_client.py, tests/test_anzeige_fenster.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -99,3 +99,4 @@ Teil von STORY-008 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-18 R4-FE: umgesetzt auf Branch task-032-anzeige (Test zuerst rot belegt, Tests grün; Nachweise reports/evidence/TASK-032/); Gate/Abnahme durch Hauptsession. Nicht umgesetzt (außerhalb des Tickets): Ring, Panel, Debugzeile, Rest-Ringanzeige, Netzsperre per QQmlNetworkAccessManagerFactory (QML-Quellen stattdessen per Test auf Netz-/Dateizugriff geprüft).
