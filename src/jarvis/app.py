@@ -295,7 +295,7 @@ class Laufzeit:
         self.kosten = Laufkosten(adapter, self.konf.preise, opt.kosten_max, bei_buchung=self._bei_buchung,
                                  bei_grenze=self._bei_grenze)
         self.modell = Modell(self.kosten, self.konf.modelle.ebenen, self.schwaerzer)  # schwärzender Port (A-9)
-        bauer = PromptBauer(EchtzeitUhr(), saetze_max=self.konf.antwort.kurz.saetze_max, schwaerzer=self.schwaerzer)
+        bauer = PromptBauer(EchtzeitUhr(), saetze_max=self.konf.antwort.kurz.saetze_max)
         self.modus = _AnzeigeModus(self.konf.antwort, self._neue_langfassung)
         stimme = b.sprecher if b.sprecher is not None else self._lade_sprecher()
         self.sprecher = AusgabeSprecher(self.ausgabe, stimme, self.protokoll)

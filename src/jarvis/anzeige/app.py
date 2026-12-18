@@ -12,8 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QTimer, QUrl
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest
-from PySide6.QtQml import QQmlApplicationEngine, QQmlNetworkAccessManagerFactory
+from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
 
 from jarvis.anzeige.ipc_client import IpcClient
@@ -27,30 +26,9 @@ log = logging.getLogger(__name__)
 QML_HAUPT = Path(__file__).resolve().parent / "qml" / "Main.qml"
 
 
-class _GesperrterManager(QNetworkAccessManager):
-    """Verwirft jede Netzanfrage der QML-Engine (ARCH-004: kein Netzzugriff der Oberfläche)."""
-
-    def createRequest(self, op, anfrage, daten=None):
-        log.warning("QML-Netzanfrage blockiert (Schema %s)", anfrage.url().scheme())
-        return super().createRequest(op, QNetworkRequest(QUrl("about:blank")), daten)
-
-
-class _SperrFabrik(QQmlNetworkAccessManagerFactory):
-    def create(self, parent):
-        return _GesperrterManager(parent)
-
-
-def sperre_netz(engine: QQmlApplicationEngine) -> None:
-    """Setzt die Netzsperre an der Engine (vor dem Laden von QML); die Fabrik lebt so lange wie die Engine."""
-    fabrik = _SperrFabrik()
-    engine.setNetworkAccessManagerFactory(fabrik)
-    engine._netzsperre = fabrik  # Referenz halten, sonst wird die Fabrik vom Python-GC freigegeben
-
-
 def baue_fenster(zustand: AnzeigeZustand, tokens: dict, screen) -> tuple[QQmlApplicationEngine, QQuickWindow]:
     """Lädt das QML-Hauptfenster (nur aus dem Paket) und legt es auf ``screen``; zeigt es nicht an."""
     engine = QQmlApplicationEngine()
-    sperre_netz(engine)
     engine.rootContext().setContextProperty("zustand", zustand)
     engine.rootContext().setContextProperty("Tok", tokens)
     engine.load(QUrl.fromLocalFile(str(QML_HAUPT)))

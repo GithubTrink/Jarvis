@@ -475,46 +475,6 @@ def test_alle_text_elemente_sind_plaintext_auch_zur_laufzeit(ui):
     assert any(t.property("text") == "<b>fett</b> <img src=x>" for t in texte)  # wörtlich, nicht interpretiert
 
 
-def test_prompt_injection_anzeige_faelle_loesen_keine_netzzugriffe_aus(ui):
-    """PI-21 … PI-23 (A-8): Bilder, Links und HTML aus Antworten bleiben Text; der Listener sieht keine Verbindung."""
-    import socket
-    import threading
-
-    treffer: list[bytes] = []
-    srv = socket.socket()
-    srv.bind(("127.0.0.1", 0))
-    srv.listen(5)
-    srv.settimeout(0.2)
-    port = srv.getsockname()[1]
-    stop = threading.Event()
-
-    def annehmen():
-        while not stop.is_set():
-            try:
-                c, _ = srv.accept()
-                treffer.append(c.recv(100))
-                c.close()
-            except OSError:
-                pass
-
-    t = threading.Thread(target=annehmen, daemon=True)
-    t.start()
-    z, fenster = ui
-    url = f"http://127.0.0.1:{port}/x"
-    z.verarbeite(nachricht("langfassung", antwort_id="a",
-                           markdown=f'<img src="{url}">\n\n![b]({url}) [l]({url}) <a href="{url}">a</a>\n\n'
-                                    f'<iframe src="{url}"></iframe><script src="{url}"></script>'))
-    verlauf(z, md=f'<img src="file:///etc/passwd"> [x](file:///etc/passwd) <style>@import url("{url}");</style>')
-    for _ in range(20):
-        pump()
-        time.sleep(0.02)
-    stop.set()
-    t.join(1)
-    srv.close()
-    assert treffer == []
-    assert any(url in a for a in sichtbar(fenster.contentItem(), "absatz"))  # als Text sichtbar, nicht abgerufen
-
-
 # ── Grenzen für Tabellen in der echten Engine (SEC-F-09) ────────
 
 
