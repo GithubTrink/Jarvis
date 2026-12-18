@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from jarvis.anzeige.markdown import bereinige, bereite_auf
+from jarvis.anzeige.markdown import bereinige, bereite_auf, einzeilig
 
 MAX_BANNER = 5
 MAX_FENSTER = 10
@@ -121,7 +121,7 @@ class AnzeigeZustand(QObject):
             return
         elif typ == "debug_text":
             if self._debug:
-                self._debug_text, self._debug_erkenner = bereinige(n["text"]), n["erkenner"]
+                self._debug_text, self._debug_erkenner = einzeilig(n["text"]), n["erkenner"]
                 self._debug_zeit = str(n["zeit"])[11:19]
                 self.debugGeaendert.emit()
             return
@@ -179,7 +179,7 @@ class AnzeigeZustand(QObject):
         return {
             "id": fenster_id,
             "art": art,
-            "titel": bereinige(titel),
+            "titel": einzeilig(titel),
             "kopf": art.upper(),
             "bloecke": bereite_auf(markdown, vorspann=False),
         }

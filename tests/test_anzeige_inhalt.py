@@ -192,3 +192,18 @@ def test_tokens_liefern_zeilenhoehe():
     from jarvis.anzeige.tokens import lade_tokens
 
     assert lade_tokens()["schrift"]["zeilenhoehe"]["body"] == 1.5
+
+
+# ── Einzeilige Felder (SEC-F-10) ────────────────────────────────
+
+
+def test_debug_text_ist_einzeilig(z):
+    z.verarbeite(nachricht("debug", an=True))
+    z.verarbeite(nachricht("debug_text", text="a\nb\r\nc\u2028d\u2029e", erkenner="vosk"))
+    assert z.debugText == "„a b  c d e“"
+
+
+def test_fenstertitel_ist_einzeilig(z):
+    titel = "heute\ngestern\u2028x\r"
+    z.verarbeite(nachricht("fenster_oeffnen", fenster_id="v", art="verlauf", titel=titel, markdown="a"))
+    assert z.fenster[0]["titel"] == "heute gestern x"

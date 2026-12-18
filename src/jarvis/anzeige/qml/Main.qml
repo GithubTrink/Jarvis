@@ -62,6 +62,7 @@ Window {
                 width: parent.width - debugEtikett.width - debugErkenner.width - debugZeit.width - 3 * parent.spacing
                 text: zustand.debugText
                 textFormat: Text.PlainText
+                maximumLineCount: 1
                 elide: Text.ElideRight
                 font.family: Tok.schrift.familie_mono
                 font.pixelSize: Tok.schrift.groesse.debug * fenster.s

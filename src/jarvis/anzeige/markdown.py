@@ -31,6 +31,14 @@ _TRENNZEICHEN = frozenset(" \t|:-")
 _CODE = re.compile(r"(`[^`]+`)")
 
 
+_ZEILENWECHSEL = {c: " " for c in (0x0A, 0x0B, 0x0C, 0x0D, 0x85, 0x2028, 0x2029)}
+
+
+def einzeilig(text: str) -> str:
+    """Für einzeilige Felder (Debugtext, Fenstertitel): jeder Zeilenwechsel wird zum Leerzeichen, dann bereinigt."""
+    return bereinige(text.translate(_ZEILENWECHSEL)).strip()
+
+
 def bereinige(text: str) -> str:
     return _STEUER.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
 

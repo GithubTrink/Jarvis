@@ -547,3 +547,19 @@ def test_ungekuerzte_tabelle_zeigt_keinen_hinweis(ui):
     z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="a|b\n-|-\n1|2"))
     pump()
     assert sichtbar(fenster.contentItem(), "tabellenHinweis") == []
+
+
+# ── Einzeilige Felder (SEC-F-10) ────────────────────────────────
+
+
+def test_einzeilige_felder_haben_maximumlinecount_1(ui):
+    z, fenster = ui
+    z.verarbeite(nachricht("debug", an=True))
+    z.verarbeite(nachricht("debug_text", text="eins\nzwei\ndrei", erkenner="vosk"))
+    verlauf(z, titel="Titel\nzweite Zeile")
+    pump()
+    assert element(fenster.contentItem(), "debugText").property("maximumLineCount") == 1
+    assert sichtbar(fenster.contentItem(), "debugText") == ["„eins zwei drei“"]
+    (f,) = zusatzfenster()
+    titel = element(f.contentItem(), "fensterTitel")
+    assert titel.property("maximumLineCount") == 1 and titel.property("text") == "Titel zweite Zeile"

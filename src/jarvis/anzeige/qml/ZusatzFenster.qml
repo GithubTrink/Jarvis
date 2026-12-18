@@ -75,6 +75,7 @@ Window {
                 width: parent.width - x - schliessen.width - Tok.space.m * fenster.s
                 text: fenster.modelData.titel
                 textFormat: Text.PlainText
+                maximumLineCount: 1
                 elide: Text.ElideRight
                 font.family: Tok.schrift.familie
                 font.bold: true
