@@ -607,8 +607,8 @@ def test_stopp_vor_beginn_der_ausgabe_geht_nicht_verloren():
         dialog.aeusserung(_aeusserung())
         await _warte_bis(lambda: dialog.zustand is Zustand.SPRECHEN)
         dialog.ereignis(Ereignis("sprachbeginn", 1.0))  # bevor sprich() seinen Stopp-Merker zurücksetzt
-        # Option A (TASK-056): sprich startet gar nicht (nie geleert) oder wird geleert.
-        await _warte_bis(lambda: senke.geleert_um is not None or dialog.zustand is not Zustand.SPRECHEN)
+        # Option A (TASK-056): sprich startet gar nicht oder wird geleert; feste Wartezeit, damit nichts vakuum besteht.
+        await asyncio.sleep(0.6)
         assert len(senke.samples) < 22050 * 0.3
         await dialog.stoppen()
 
