@@ -83,6 +83,9 @@ log = logging.getLogger("jarvis.app")
 # ── Optionen ────────────────────────────────────────────────────
 
 
+MODELL_EBENE = {"haiku": "ebene_1", "sonnet": "ebene_2", "opus": "ebene_3"}  # --modell → Ebene der Konfiguration
+
+
 @dataclass
 class Optionen:
     text: bool = False
@@ -92,6 +95,7 @@ class Optionen:
     kosten_max: float = KOSTEN_MAX_STANDARD
     ohne_anzeige: bool = False
     nachlauf_s: float | None = None  # Pause bis Äußerungsende; ``None`` = Konfiguration (0,3 s)
+    modell: str | None = None        # haiku | sonnet | opus: Startmodell dieses Laufs; ``None`` = Konfiguration
 
 
 def versions_text() -> str:
@@ -137,10 +141,12 @@ def lese_optionen(argv: list[str] | None = None) -> Optionen:
     ap.add_argument("--ohne-anzeige", action="store_true", help="Anzeige nicht starten (nur Terminal)")
     ap.add_argument("--nachlauf", type=float, metavar="S",
                     help="Pause in Sekunden, nach der eine Äußerung endet (Standard 0.3; bei zerhackter Erkennung 0.8)")
+    ap.add_argument("--modell", choices=sorted(MODELL_EBENE), metavar="haiku|sonnet|opus",
+                    help="Startmodell dieses Laufs (Standard: Haiku); zum Vergleichen der Antwortzeit")
     ap.add_argument("--version", action="version", version=f"Jarvis {versions_text()}")
     a = ap.parse_args(argv)
     return Optionen(a.text, not a.text, a.fake, a.audiodatei, a.kosten_max,
-                    a.ohne_anzeige, a.nachlauf)
+                    a.ohne_anzeige, a.nachlauf, a.modell)
 
 
 @dataclass
@@ -277,6 +283,9 @@ class Laufzeit:
         roh = b.ausgabe or self._terminal_und_log
         self.ausgabe: Callable[[str], None] = lambda text: roh(self.schwaerzer.schwaerze(text))
         self.konf: Konfiguration = lade()
+        if self.opt.modell:  # Startmodell dieses Laufs: gewünschte Ebene wird zur ersten
+            ebenen = {**self.konf.modelle.ebenen, "ebene_1": self.konf.modelle.ebenen[MODELL_EBENE[self.opt.modell]]}
+            self.konf = dataclasses.replace(self.konf, modelle=dataclasses.replace(self.konf.modelle, ebenen=ebenen))
         self.loop: asyncio.AbstractEventLoop | None = None
         self.server: AnzeigeServer | None = None
         self.ende: asyncio.Event | None = None

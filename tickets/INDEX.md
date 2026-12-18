@@ -98,3 +98,5 @@
 | TASK-094  | Befehle „Jarvis stopp“ und „Jarvis weiter“ trotz Hörfehlern am Rufnamen erkennen |
 | TASK-095  | „Jarvis stopp“ versetzt in Idle bis „Jarvis weiter“ |
 | TASK-096  | Anzeige: Inhaltsfenster in der Größe änderbar, kleinere Schrift, Formeln im Fließtext |
+| TASK-097  | Startmodell wählbar (--modell haiku|sonnet|opus) zum Latenzvergleich |
+| TASK-098  | CI-Pipeline: Qt-Systembibliotheken installieren (libEGL fehlte, alle Läufe seit TASK-032 rot) |

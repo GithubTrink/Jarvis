@@ -34,6 +34,11 @@ jobs:
       - run: python3 -m pip install --require-hashes -r ci/requirements-ci.txt
       - run: python3 -m pip install --no-deps --no-build-isolation -e .
       - run: python3 -m pip check
+      # Die Anzeige-Tests laden Qt (PySide6, Plattform offscreen); der Runner bringt dessen Systembibliotheken nicht mit.
+      - name: Qt-Systembibliotheken
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
       - run: chmod +x ci/* || true
       - run: ./ci/local   # enthält pip-audit (TASK-038)
       - name: Testberichte aufbewahren (reports, TASK-039)

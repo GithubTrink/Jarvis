@@ -472,3 +472,21 @@ def test_beenden_aus_der_anzeige_beendet_den_lauf():
     lz.ende = asyncio.Event()
     lz._bei_nachricht({"typ": "beenden"})
     assert lz.ende.is_set()
+
+
+@pytest.mark.parametrize("name, modell_id", [("haiku", "claude-haiku-5-5"), ("sonnet", "claude-sonnet-5-5"),
+                                             ("opus", "claude-opus-5-5")])
+def test_modell_option_waehlt_das_startmodell(name, modell_id):
+    from jarvis.app import Laufzeit, lese_optionen
+
+    opt = lese_optionen(["--text", "--fake", "--modell", name])
+    assert opt.modell == name
+    b, *_ = _bausteine()
+    assert Laufzeit(opt, b).konf.modelle.ebenen["ebene_1"].id == modell_id
+
+
+def test_ohne_modell_option_bleibt_haiku_das_startmodell():
+    from jarvis.app import Laufzeit, lese_optionen
+
+    b, *_ = _bausteine()
+    assert Laufzeit(lese_optionen(["--text", "--fake"]), b).konf.modelle.ebenen["ebene_1"].id == "claude-haiku-5-5"

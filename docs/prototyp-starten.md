@@ -43,6 +43,7 @@ Anzeige (kleines Kernfenster mit Ring, Modus und Kosten) und am Ende im Terminal
 ```sh
 python -m jarvis --sprache            # echtes Modell (Schlüssel gesetzt), sonst Fake
 python -m jarvis --sprache --fake     # Sprache ohne Schlüssel und Kosten
+python -m jarvis --sprache --modell sonnet   # Startmodell wählen: haiku (Standard), sonnet oder opus – Antwortzeit vergleichen
 python -m jarvis --sprache --fake --audiodatei aufnahme.wav    # aufgezeichnete Datei statt Mikrofon
 ```
 
