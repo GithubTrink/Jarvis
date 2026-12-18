@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [analysis, integration, unit]
-  tests: []
+  tests: [tests/test_befehle.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -99,3 +99,4 @@ Teil von STORY-007 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-18 R4-BE: umgesetzt, nicht abgeschlossen (Kritiker/Audit/Merge offen). `src/jarvis/core/befehle.py` (Befehlssatz), Dialog-Anbindung, `befehle.yaml` (+Schrittbefehle, Scrollen, `verwerfen`); 70 Tests in `tests/test_befehle.py`. Offen: IPC-Nachricht `scrollen` fehlt im Schema (TASK-033); „Jarvis weiter“ ≥ 19/20 nur mit Fake-Erkenner belegt.

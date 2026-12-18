@@ -90,6 +90,7 @@ class Antwortmodus:
         self._modus = "kurz"
         self._vorgabe: str | None = None
         self._schritte: tuple[str, ...] = ()
+        self._anzeigen: tuple[str, ...] = ()
         self._schritt: int | None = None
 
     @property
@@ -113,7 +114,7 @@ class Antwortmodus:
             return None
         self._modus = ziel
         if ziel != "schritte":
-            self._schritte, self._schritt = (), None
+            self._schritte, self._anzeigen, self._schritt = (), (), None
         return getattr(self._konf.ansagen, ziel)
 
     def zuruf(self, befehl: str) -> str | None:
@@ -149,6 +150,7 @@ class Antwortmodus:
             grenze = self._konf.kurz.saetze_max
             gekuerzt = [kuerze(s["sprechtext"], grenze) for s in schritte]
             self._schritte = tuple(text_ for text_, _ in gekuerzt)
+            self._anzeigen = tuple(s["anzeige"] for s in schritte)
             self._schritt = 1
             erster = saetze(text)[:1]
             einleitung = erster[0].strip() if erster and erster[0].strip() not in self._schritte[0] else ""
@@ -165,6 +167,31 @@ class Antwortmodus:
             return None
         self._schritt += 1
         return self._schritte[self._schritt - 1]
+
+    def zurueck(self) -> str | None:
+        """Vorheriger Schritt (Befehl „zurück“ im Schrittmodus); vor Schritt 1 ändert sich nichts."""
+        if self._schritt is None or self._schritt <= 1:
+            return None
+        self._schritt -= 1
+        return self._schritte[self._schritt - 1]
+
+    def nochmal(self) -> str | None:
+        """Aktueller Schritt noch einmal („nochmal“ im Schrittmodus)."""
+        return None if self._schritt is None else self._schritte[self._schritt - 1]
+
+    def gehe_zu(self, nr: int) -> str | None:
+        """„Schritt n“: springt zu Schritt ``nr`` (1-basiert); gibt es ihn nicht, ändert sich nichts."""
+        if self._schritt is None or not 1 <= nr <= len(self._schritte):
+            return None
+        self._schritt = nr
+        return self._schritte[nr - 1]
+
+    def schrittliste(self) -> dict[str, Any] | None:
+        """Inhalt der IPC-Nachricht ``schritte`` (Schrittansicht); ``None`` außerhalb des Schrittmodus."""
+        if self._schritt is None:
+            return None
+        eintraege = [{"nr": i, "anzeige": a, "erledigt": i < self._schritt} for i, a in enumerate(self._anzeigen, 1)]
+        return {"eintraege": eintraege, "aktuell": self._schritt}
 
     def fertig(self) -> str | None:
         """„fertig“/„beenden“ im Schrittmodus → zurück zu „kurz“ mit Ansage."""
