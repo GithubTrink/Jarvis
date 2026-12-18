@@ -83,3 +83,5 @@
 | TASK-079  | IPC-Server: Herunterfahren darf bei eingefrorener Anzeige nicht blockieren |
 | TASK-080  | Sprachausgabe Rest: strengere Tests, finally-Robustheit, Test zum verwaisten Stopp über öffentlichen Ablauf |
 | TASK-081  | Steuerblock-Zone Rest: Zeit ohne Zone, doppelte Versatzangabe |
+| TASK-082  | Konfiguration Rest: Geheimnis-Muster _key enger, Alias-Verbot begründen, Warn-/Sperrschwelle |
+| TASK-083  | Testwächter Rest: Netz-Audit-Ereignisse, dir_fd-relative Pfade, mkfifo/mknod/xattr |

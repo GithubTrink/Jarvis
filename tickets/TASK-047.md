@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: in-arbeit
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_konfiguration_haerten.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-17T16:40:00Z, by: R4, event: created, to: backlog, note: "Fund Kritiker TASK-016" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
+  - { ts: 2026-12-18T19:00:00Z, by: R4, event: status, from: ready, to: done, note: "Kritiker G4/G7 bestanden; Commit 2551c9a" }
 ---
 
 ## Beschreibung
@@ -90,10 +91,11 @@ history:
 - **Abgrenzung:** keine neuen Konfigurationsschlüssel.
 
 ## Akzeptanzkriterien
-- [ ] `budget_usd: .nan`, negative Beträge und Prozente > 1000 werden mit Warnung abgelehnt (Test)
-- [ ] `stichtag: 31` wird mit Warnung abgelehnt, Standard 11 gilt (Test)
-- [ ] Datei mit rekursivem Alias bzw. Alias-Bombe wird binnen 1 s ignoriert, Jarvis startet (Test)
-- [ ] `private_key`, leere `woerter` und Verweis auf unbekannte Ebene führen zu Warnung (Test)
+- [x] `budget_usd: .nan`, negative Beträge und Prozente > 1000 werden mit Warnung abgelehnt (Test)
+- [x] `stichtag: 31` wird mit Warnung abgelehnt, Standard 11 gilt (Test)
+- [x] Datei mit rekursivem Alias bzw. Alias-Bombe wird binnen 1 s ignoriert, Jarvis startet (Test)
+- [x] `private_key`, leere `woerter` und Verweis auf unbekannte Ebene führen zu Warnung (Test)
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Review TASK-016 angelegt.
+- 2026-12-18: umgesetzt (src/jarvis/config/laden.py: Lader _OhneAlias lehnt alle YAML-Aliase ab, Wertebereiche, Geheimnis-Muster _key). Kritiker bestanden (docs/reviews/REVIEW-2026-12-18-task-047.md). Folgeticket TASK-082 (F-01 _key zu breit, F-02, F-03, F-05).
