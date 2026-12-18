@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "jarvis/modell-antwort/v1",
-  "title": "Zweiteilige Modellantwort (SWR-CORE-002, ARCH-003)",
+  "title": "Zweiteilige Modellantwort",
   "description": "Vom Kern aus den Strom-Abschnitten <sprechtext>, <anzeige>, <meta> zusammengesetztes Objekt. Entwurf 2026-12-16. Eine Antwort, die nicht gegen dieses Schema gültig ist, wird verworfen und einmal neu angefordert.",
   "type": "object",
   "additionalProperties": false,
@@ -25,8 +25,8 @@
       "properties": {
         "modus": { "enum": ["kurz", "schritte", "gespraech"] },
         "thema": { "type": "string", "maxLength": 60, "description": "Kurzes Thema für die Statusleiste und die Themenliste der Tageszusammenfassung." },
-        "rueckfrage": { "type": "boolean", "description": "true, wenn der Sprechtext eine Rückfrage wegen Mehrdeutigkeit ist (SWR-CORE-001)." },
-        "sicherheit": { "type": "number", "minimum": 0, "maximum": 1, "description": "Selbsteinschätzung des Modells; wird nur protokolliert (Kalibrierung der Schwelle), eine Eskalation geschieht nur über die Marke vor dem Sprechen (ARCH-003, SWR-CORE-013)." },
+        "rueckfrage": { "type": "boolean", "description": "true, wenn der Sprechtext eine Rückfrage wegen Mehrdeutigkeit ist." },
+        "sicherheit": { "type": "number", "minimum": 0, "maximum": 1, "description": "Selbsteinschätzung des Modells; wird nur protokolliert (Kalibrierung der Schwelle), eine Eskalation geschieht nur über die Marke vor dem Sprechen." },
         "eskalation": {
           "oneOf": [
             { "type": "null" },
@@ -41,7 +41,7 @@
             }
           ]
         },
-        "thema_abgeschlossen": { "type": "boolean", "description": "true → Modus kehrt zu kurz zurück (SWR-CORE-005)." },
+        "thema_abgeschlossen": { "type": "boolean", "description": "true → Modus kehrt zu kurz zurück." },
         "schritte": {
           "type": "array",
           "maxItems": 50,
@@ -57,7 +57,7 @@
           }
         },
         "lokale_aktion": {
-          "description": "Stufe 1: nur lesende Anzeigeaktionen, Ausführung im Kern nach Rechteprüfung (ARCH-041). Keine Werkzeuge.",
+          "description": "Stufe 1: nur lesende Anzeigeaktionen, Ausführung im Kern nach Rechteprüfung. Keine Werkzeuge.",
           "oneOf": [
             { "type": "null" },
             {

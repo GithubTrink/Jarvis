@@ -1,4 +1,4 @@
-"""Design-Tokens für QML (ARCH-027): ``design/tokens.json`` → Karte mit QColor (kein CSS-#RRGGBBAA)."""
+"""Design-Tokens für QML: ``design/tokens.json`` → Karte mit QColor (kein CSS-#RRGGBBAA)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Audiodateien laden (ARCH-001): über ffmpeg als float32, mono, 16 kHz (PyAV passte nicht, SPIKE-003)."""
+"""Audiodateien laden: über ffmpeg als float32, mono, 16 kHz (PyAV passte nicht)."""
 
 from __future__ import annotations
 

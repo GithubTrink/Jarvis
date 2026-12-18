@@ -1,9 +1,9 @@
-"""Kostenwächter je Lauf (TASK-087): harte Grenze vor und nach jedem Modellaufruf, nur im Speicher.
+"""Kostenwächter je Lauf: harte Grenze vor und nach jedem Modellaufruf, nur im Speicher.
 
 Umhüllt einen ``ModellAdapter`` (unter dem schwärzenden ``Modell``-Port). Vor dem Aufruf wird vorsichtig geschätzt
-(2 Zeichen je Token, volle ``max_tokens`` als Ausgabe, wie im Spike-Skript SPIKE-063); sprengt die Schätzung die Grenze
-oder fehlt der Preis, geht kein Aufruf hinaus. Nach dem Aufruf wird die gemeldete Nutzung gebucht. Ist die Grenze
-erreicht, gehen keine weiteren Aufrufe hinaus. Keine Buchung über Läufe hinweg, kein Anfrageprotokoll (kommt später).
+(2 Zeichen je Token, volle ``max_tokens`` als Ausgabe); sprengt die Schätzung die Grenze oder fehlt der Preis, geht
+kein Aufruf hinaus. Nach dem Aufruf wird die gemeldete Nutzung gebucht. Ist die Grenze erreicht, gehen keine
+weiteren Aufrufe hinaus. Keine Buchung über Läufe hinweg, kein Anfrageprotokoll.
 Kosten eines mittendrin abgebrochenen Stroms ohne Nutzungsangabe sind nicht erfasst.
 """
 

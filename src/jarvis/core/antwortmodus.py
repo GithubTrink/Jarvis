@@ -1,7 +1,7 @@
-"""Antwortmodus der Dialogsteuerung (ARCH-013, architecture.md §5.2): kurz, Schritt für Schritt, Gespräch.
+"""Antwortmodus der Dialogsteuerung (architecture.md §5.2): kurz, Schritt für Schritt, Gespräch.
 
 Kürzen („kurz“ höchstens ``kurz.saetze_max`` Sätze) und Teilen („Gespräch“ höchstens ``sprechdauer_max_s``,
-geschätzt über Wörter ÷ Sprechrate) wirken im Kern, nicht nur im Prompt (ARCH-003). Jeder Moduswechsel liefert
+geschätzt über Wörter ÷ Sprechrate) wirken im Kern, nicht nur im Prompt. Jeder Moduswechsel liefert
 eine lokal formulierte Ansage aus ``antwort.yaml``; die Zurufe „kürzer“, „ausführlicher“ und „Schritt für Schritt“
 setzen den Modus für die nächste Antwort. Der Dialogzustand selbst (Zuhören, Sprechen …) liegt nicht hier.
 """
@@ -81,7 +81,7 @@ class Ausgabe:
     beitraege: tuple[str, ...]
     ansage: str | None = None
     ansage_danach: str | None = None
-    gekuerzt: bool = False  # Protokollvermerk (SWR-CORE-003)
+    gekuerzt: bool = False  # Protokollvermerk
 
 
 class Antwortmodus:
@@ -128,7 +128,7 @@ class Antwortmodus:
 
     def _kurz(self, text: str, ansage: str | None = None, langfassung: bool = False) -> Ausgabe:
         text, gekuerzt = kuerze(text, self._konf.kurz.saetze_max)
-        # Den Hinweis auf die Langfassung spricht der Kern, nicht das Modell (SWR-CORE-003, TASK-064).
+        # Den Hinweis auf die Langfassung spricht der Kern, nicht das Modell.
         hinweis = (self._konf.ansagen.langfassung,) if langfassung else ()
         return Ausgabe((text, *hinweis), ansage, gekuerzt=gekuerzt)
 
@@ -146,7 +146,7 @@ class Antwortmodus:
             if not schritte:
                 return self._kurz(text, ansage)
             # Der Kern spricht nur Einleitung + Schritt 1, jeden Schritt höchstens ``saetze_max`` Sätze lang –
-            # auch wenn das Modell weitere Schritte in den Sprechtext schreibt (Kritiker TASK-025 F-03).
+            # auch wenn das Modell weitere Schritte in den Sprechtext schreibt (Kritiker).
             grenze = self._konf.kurz.saetze_max
             gekuerzt = [kuerze(s["sprechtext"], grenze) for s in schritte]
             self._schritte = tuple(text_ for text_, _ in gekuerzt)

@@ -1,7 +1,7 @@
 #!/bin/sh
-# ci/local – lokale Prüfung von Jarvis (Pflicht vor jedem Commit, MSDP docs/10 §3). Zwei Stufen (TASK-069):
-#   ci/local          schnell (Standard, Commit-Hook): Secret-Scan · Lint · nur die von den Änderungen betroffenen
-#                     Tests (ci/tools/testauswahl.py), ohne die langsamen Referenztests, ohne Abdeckung, ohne pip-audit.
+# ci/local – lokale Prüfung von Jarvis (Pflicht vor jedem Commit, MSDP docs/10 §3). Zwei Stufen:
+#   ci/local          schnell (Standard, Commit-Hook): Secret-Scan · Lint · alle Tests ohne die langsamen
+#                     Referenztests, ohne Abdeckung, ohne pip-audit.
 #   ci/local --voll   vollständig (Release, G9, CI-Pipeline): Secret-Scan · Lint · alle Tests inkl. „langsam“ mit
 #                     Abdeckung (pytest-cov → reports/coverage/cobertura.xml) · Lieferkette (pip-audit, braucht Netz).
 #                     Läuft automatisch, wenn CI gesetzt ist (GitHub Actions).
@@ -37,14 +37,8 @@ if [ -d tests ] && find tests -name "test_*.py" | grep -q .; then
     mkdir -p reports/coverage
     "$PY" -m pytest -q --cov --cov-report=term --cov-report=xml:reports/coverage/cobertura.xml
   else
-    AUSWAHL=$("$PY" ci/tools/testauswahl.py)
-    case "$AUSWAHL" in
-      KEINE) echo "ci/local: Tests – keine betroffen (schnell)" ;;
-      ALLE) echo "ci/local: Tests – alle schnellen (schnell)"; "$PY" -m pytest -q -m "not langsam" ;;
-      *) echo "ci/local: Tests – betroffene (schnell): $AUSWAHL"
-         # shellcheck disable=SC2086
-         "$PY" -m pytest -q -m "not langsam" $AUSWAHL ;;
-    esac
+    echo "ci/local: Tests (schnell)"
+    "$PY" -m pytest -q -m "not langsam"
   fi
 fi
 

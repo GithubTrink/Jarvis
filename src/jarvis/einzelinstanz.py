@@ -1,4 +1,4 @@
-"""Nur eine Jarvis-Instanz (TASK-088): eine ältere Instanz wird beendet, damit der Start sauber ist.
+"""Nur eine Jarvis-Instanz: eine ältere Instanz wird beendet, damit der Start sauber ist.
 
 Die Prozessnummer steht in einer Datei unter ``XDG_RUNTIME_DIR``. Beendet wird nur ein Prozess, dessen Kommandozeile
 wirklich ``jarvis`` enthält (Schutz vor wiederverwendeten Nummern); erst SIGTERM, nach der Frist SIGKILL.

@@ -1,12 +1,12 @@
-"""Geprüfte Modellanfrage (SWR-CORE-002, ARCH-003; Baustein des Orchestrators ARCH-015).
+"""Geprüfte Modellanfrage (Baustein des Orchestrators).
 
 Die Antwort wird gestreamt, nach Stromende gegen ``jarvis/model/modell-antwort.schema.json`` geprüft und bei
 Formatfehler **einmal** mit Fehlerhinweis neu angefordert; scheitert auch das, gilt die feste Fehlermeldung.
 Antwortet das Modell ganz ohne Markierungen (reiner Fließtext), wird der Text nur mit ``fliesstext=True`` ohne
-Neuanfrage gesprochen (PO-Entscheidung 2026-12-18, nur im Prototyp-Start; Standard: verwerfen, ARCH-003). Der Text wird
+Neuanfrage gesprochen (PO-Entscheidung 2026-12-18 nur im Prototyp-Start Standard: verwerfen). Der Text wird
 bereinigt und auf ``SPRECH_MAX`` Zeichen gekürzt.
 Wurde bereits Sprechtext weitergegeben, wird nicht neu angefordert – die Anzeige meldet „Langfassung fehlt“.
-Gateway-Fehler, Abbruch und Eskalationsmarke gehen unverändert an den Aufrufer (Orchestrator, TASK-026).
+Gateway-Fehler, Abbruch und Eskalationsmarke gehen unverändert an den Aufrufer (Orchestrator).
 """
 
 from __future__ import annotations

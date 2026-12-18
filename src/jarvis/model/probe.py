@@ -1,4 +1,4 @@
-"""Probe-Adapter (TASK-087): Fake-Modell für ``python -m jarvis --fake`` – ohne Schlüssel, ohne Netz, ohne Kosten.
+"""Probe-Adapter: Fake-Modell für ``python -m jarvis --fake`` – ohne Schlüssel, ohne Netz, ohne Kosten.
 
 Antwortet je Anfrage im vorgeschriebenen Format (``<sprechtext>``, ``<anzeige>``, ``<meta>``), passend zur letzten
 Nutzernachricht. Die Nutzung (Tokens) wird aus der Länge geschätzt, damit Kostenanzeige und Kostengrenze auch im

@@ -1,15 +1,15 @@
-"""Orchestrator (ARCH-015, TASK-026): Befehl oder Modell, gestufte Modellwahl, Offline-Verhalten.
+"""Orchestrator: Befehl oder Modell, gestufte Modellwahl, Offline-Verhalten.
 
-- Zuordnung (SWR-CORE-012): Was ``Befehlssatz.erkenne`` trifft, wirkt lokal und erreicht nie das Modell; alles andere
+- Zuordnung: Was ``Befehlssatz.erkenne`` trifft, wirkt lokal und erreicht nie das Modell; alles andere
   geht zuerst an ``ebene_1``.
-- Eskalation (SWR-CORE-013, ARCH-003, AUTO-002): eskaliert wird nur über die Unsicherheitsmarke ``<eskalation …/>``
+- Eskalation (AUTO-002): eskaliert wird nur über die Unsicherheitsmarke ``<eskalation …/>``
   am Anfang des Stroms, also vor dem Sprechen, höchstens ``max_stufen_je_anfrage`` Mal. ``meta.sicherheit`` und
   ``meta.eskalation`` einer fertigen Antwort werden nur protokolliert (Kalibrierung der Schwelle), sie lösen keine
   zweite Anfrage aus. Die Marke wird nie gesprochen.
 - Auflage A-2: Das Modell erreicht (per Marke) höchstens ``modell_wunsch_max`` (Standard ``ebene_2``); ``ebene_3``
   nur, wenn der Nutzer ein Stichwort aus ``stichworte_ebene_3`` gesagt hat (nur sein Text zählt, nie Modell- oder
   Datentext) oder die Konfiguration ``modell_wunsch_max: ebene_3`` setzt (PI-05, PI-10).
-- Offline (SWR-CORE-018): Scheitert der Aufruf am Netz, folgt eine feste Meldung und ``offline`` ist gesetzt (der
+- Offline: Scheitert der Aufruf am Netz, folgt eine feste Meldung und ``offline`` ist gesetzt (der
   Dialog meldet es der Statusleiste); die nächste Frage versucht es wieder, Befehle laufen unabhängig vom Netz.
 Das Protokoll nennt Ebene und Modell-ID, nie Inhalte.
 """
@@ -42,7 +42,7 @@ class Weg(StrEnum):
 
 
 class Orchestrator:
-    """Erfüllt den Port ``Bearbeiter`` des Dialogs (ARCH-013); ``bearbeite`` blockiert und läuft im Thread-Pool."""
+    """Erfüllt den Port ``Bearbeiter`` des Dialogs; ``bearbeite`` blockiert und läuft im Thread-Pool."""
 
     def __init__(self, modell: Modell, konf: Modelle, befehle: Befehlssatz, bauer: PromptBauer,
                  antwortmodus: Antwortmodus, *, fliesstext: bool = False) -> None:
@@ -109,7 +109,7 @@ class Orchestrator:
         return erg
 
     def _protokolliere_meta(self, meta: dict, ebene: str) -> None:
-        """Nur zur Kalibrierung der Schwelle (ARCH-003): keine Eskalation, keine Inhalte."""
+        """Nur zur Kalibrierung der Schwelle: keine Eskalation, keine Inhalte."""
         wunsch = (meta["eskalation"] or {}).get("ebene", "-")
         unter = meta["sicherheit"] < self._konf.eskalation.sicherheit_unter
         log.info("Antwort %s (%s): Sicherheit unter Schwelle: %s, Wunsch im meta: %s", ebene,

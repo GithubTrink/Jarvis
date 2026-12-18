@@ -1,6 +1,6 @@
-# befehle.yaml – Befehle ohne Sprachmodell (BEF-01..07, ARCH-014). Je Befehl die Wörter bzw. Varianten.
-# „Stopp“ allein ist kein Befehl (SWR-CORE-009, P-16); „weiter“, „zurück“, „nochmal“, „Schritt n“, „fertig“ und
-# „beenden“ wirken nur im Schrittmodus, „Jarvis weiter“ nur im Mute. Es gibt keinen Befehl zum Beenden (SWR-CORE-010).
+# befehle.yaml – Befehle ohne Sprachmodell. Je Befehl die Wörter bzw. Varianten.
+# „Stopp“ allein ist kein Befehl; „weiter“, „zurück“, „nochmal“, „Schritt n“, „fertig“ und
+# „beenden“ wirken nur im Schrittmodus, „Jarvis weiter“ nur im Mute. Es gibt keinen Befehl zum Beenden.
 befehle:
   stopp: { woerter: ["jarvis stopp"] }
   mute: { woerter: ["mute", "jarvis mute"] }

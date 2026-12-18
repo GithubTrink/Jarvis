@@ -1,4 +1,4 @@
-"""Audioausgabe als Port (ARCH-009, ARCH-012): Lautsprecher über sounddevice, Fake-Senke für Tests.
+"""Audioausgabe als Port: Lautsprecher über sounddevice, Fake-Senke für Tests.
 
 Die Senke bekommt Mono-Blöcke (float32, ≤ 100 ms). ``leere`` verwirft sofort alles Gepufferte (Unterbrechen),
 ``ende`` spielt den Rest aus und schließt.

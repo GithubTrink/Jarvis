@@ -1,4 +1,4 @@
-"""Audioeingang (ARCH-010, ARCH-009): echo-bereinigte Quelle lesen, VAD, Äußerungen ausschneiden.
+"""Audioeingang: echo-bereinigte Quelle lesen, VAD, Äußerungen ausschneiden.
 
 - Port ``Audioquelle``: ``pruefen()`` (Startprüfung Echo-Unterdrückung), ``bloecke()`` (32-ms-Blöcke, 16 kHz
   mono, float32), ``schliessen()``. Adapter: ``SounddeviceQuelle`` (Betrieb, PipeWire über den Pulse-Weg) und
@@ -7,8 +7,8 @@
   ``echo_fehlt``), Einschwingzeit der Echo-Unterdrückung (2 s) ohne VAD, Ereignisse ``sprachbeginn``,
   ``pausenbeginn``, ``sprachende``, Pegel mit 10 Hz, Äußerungen an den Orchestrator (Rückruf), Debug-Mitschnitt
   nur bei Debug an und nie im Mute. Der Rückruf läuft im Aufnahme-Thread; der Orchestrator reicht ihn mit
-  ``loop.call_soon_threadsafe`` in die Ereignisschleife weiter (ARCH-009).
-- Ohne Debugmodus bleibt Audio nur im Speicher (SWR-VOICE-008).
+  ``loop.call_soon_threadsafe`` in die Ereignisschleife weiter.
+- Ohne Debugmodus bleibt Audio nur im Speicher.
 """
 
 from __future__ import annotations
@@ -103,7 +103,7 @@ def pruefe_echo_cancel(quelle: str | None, ausfuehren: Callable | None = None) -
 
 
 def lade_echo_cancel(ausfuehren: Callable | None = None, quelle: str = STANDARD_AEC_QUELLE) -> EchoPruefung:
-    """Lädt ``module-echo-cancel`` selbst, wenn es fehlt (TASK-088); liefert die Prüfung danach (fail-closed)."""
+    """Lädt ``module-echo-cancel`` selbst, wenn es fehlt; liefert die Prüfung danach (fail-closed)."""
     vorher = pruefe_echo_cancel(None, ausfuehren)
     if vorher.ok:
         return vorher
@@ -167,7 +167,7 @@ class DateiQuelle:
 
 class SounddeviceQuelle:
     """PipeWire-Quelle über PortAudio (``sounddevice``). Die benannte Quelle wird über ``PULSE_SOURCE`` am
-    Pulse-Gerät gewählt (ARCH-009 Variante a). Der Rückruf kopiert nur Blöcke in eine Warteschlange."""
+    Pulse-Gerät gewählt (Variante a). Der Rückruf kopiert nur Blöcke in eine Warteschlange."""
 
     def __init__(self, quelle_name: str | None, *, block: int = 512, geraet: str | int = "pulse", sd=None,
                  ausfuehren: Callable | None = None, schlafen: Callable[[float], None] = time.sleep) -> None:
@@ -187,7 +187,7 @@ class SounddeviceQuelle:
 
     def bindung_pruefen(self) -> EchoPruefung:
         """Nach dem Stromstart: hängt unser Aufnahmestrom wirklich an der echo-bereinigten Quelle? Jeder Fehler
-        oder eine andere Quelle gilt als „nein“ (fail-closed, ARCH-009 Prüfpunkt 1)."""
+        oder eine andere Quelle gilt als „nein“ (fail-closed Prüfpunkt 1)."""
         ausfuehren = self._ausfuehren or starte
         name = self.quelle_name
 
@@ -290,7 +290,7 @@ class Audioeingang:
         """Startprüfung, dann Blöcke bis Quellenende oder ``stoppen()``. False = nicht zugehört (fail-closed)."""
         try:
             if self._mitschnitt is not None:
-                self._mitschnitt.aufraeumen()  # unabhängig von Echo-Prüfung und Debug (24-h-Grenze, SWR-VOICE-008)
+                self._mitschnitt.aufraeumen()  # unabhängig von Echo-Prüfung und Debug (24-h-Grenze)
             pruefung = self._quelle.pruefen()
             if not pruefung.ok:
                 self._bei_ereignis(Ereignis("echo_fehlt", 0.0, pruefung.meldung))
@@ -300,7 +300,7 @@ class Audioeingang:
             for block in self._quelle.bloecke():
                 if self._gestoppt.is_set():
                     break
-                if not gebunden:  # erster Block: der Strom läuft, jetzt prüfen, woran er hängt (ARCH-009)
+                if not gebunden:  # erster Block: der Strom läuft, jetzt prüfen, woran er hängt
                     gebunden = True
                     pruefung = bindung()
                     if not pruefung.ok:
@@ -334,7 +334,7 @@ class Audioeingang:
         self._zeit_s += len(block) / RATE
         self._pegel(block)
         if beginn < self._einschwingzeit_s:
-            return  # Echo-Unterdrückung schwingt ein: keine VAD (SWR-VOICE-003)
+            return  # Echo-Unterdrückung schwingt ein: keine VAD
         self._segmentierer.block(block, self._vad(block), beginn)
 
     def _pegel(self, block: np.ndarray) -> None:

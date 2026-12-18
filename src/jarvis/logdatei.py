@@ -4,7 +4,7 @@ Es gibt einen Weg für Protokolle: ``logging``. Der Logger ``jarvis.protokoll`` 
 Lautsprecher; alle ``jarvis.*``-Logger gehen über einen Handler in die Datei (siehe ``Logdatei.handler``).
 ``logs/jarvis.log`` wird je Lauf neu angelegt (der vorige Lauf liegt als ``jarvis.alt.log`` daneben), ``logs/audio/``
 enthält die Aufnahmen der erkannten Äußerungen als WAV (16 kHz, mono). Alles nur für den Eigentümer (0600/0700).
-Aufnahmen älter als 24 Stunden werden beim Start gelöscht (wie die Debug-Mitschnitte, SWR-VOICE-008). Ohne Ordner
+Aufnahmen älter als 24 Stunden werden beim Start gelöscht (wie die Debug-Mitschnitte). Ohne Ordner
 (``None``, z. B. in Tests) passiert nichts.
 """
 

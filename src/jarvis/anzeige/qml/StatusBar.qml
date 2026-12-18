@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Statusleiste (SWR-UI-002): Zustand mit Thema, Modus, [Modell], [Verbindung], Heute, Monat, Rest.
+// Statusleiste: Zustand mit Thema, Modus, [Modell], [Verbindung], Heute, Monat, Rest.
 Rectangle {
     id: leiste
     property real skala: 1

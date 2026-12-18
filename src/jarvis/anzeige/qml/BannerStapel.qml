@@ -1,6 +1,6 @@
 import QtQuick
 
-// Banner-Stapel (SWR-UI-009): Meldungen in Worten, nicht wegklickbar; Reihenfolge und Ablauf kommen aus dem Zustandsobjekt.
+// Banner-Stapel: Meldungen in Worten, nicht wegklickbar; Reihenfolge und Ablauf kommen aus dem Zustandsobjekt.
 Column {
     id: stapel
     property real skala: 1

@@ -1,1 +1,1 @@
-"""Sicherheit: Geheimnisquelle und Schwärzung (ARCH-024)."""
+"""Sicherheit: Geheimnisquelle und Schwärzung."""

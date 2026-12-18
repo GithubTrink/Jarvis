@@ -1,11 +1,11 @@
-"""Durchstich ``python -m jarvis`` (TASK-087): vorhandene Teile zu einem lauffähigen Prototyp verdrahten.
+"""Durchstich ``python -m jarvis``: vorhandene Teile zu einem lauffähigen Prototyp verdrahten.
 
 Kette: Eingabe (Tastatur ``--text`` oder Mikrofon ``--sprache`` → VAD → Erkenner) → Dialog → Orchestrator →
 schwärzender ``Modell``-Port → Adapter (Claude, oder ``--fake``) → Antwortmodus → Sprachausgabe (Piper) und Text im
 Terminal; die Anzeige läuft als eigener Prozess und hängt am IPC-Server.
 
 Regeln: Der Schlüssel kommt aus der Prozessumgebung (``ANTHROPIC_API_KEY``) oder, wenn dort keiner steht, aus der
-Schlüsseldatei im Projektstamm (TASK-088); er wird nie ausgegeben. Ohne Schlüssel läuft das Fake-Modell mit Hinweis.
+Schlüsseldatei im Projektstamm; er wird nie ausgegeben. Ohne Schlüssel läuft das Fake-Modell mit Hinweis.
 Je Lauf gilt eine harte Kostengrenze (Standard 1,00 USD, höchstens 1,00 USD). Fehlende Modelle, Stimme oder Anzeige
 werden gemeldet und führen zu einem Rückfall (Text statt Sprache, Terminal statt Anzeige), nicht zum Absturz. Kein
 Gedächtnis, keine Kostenbuchung über Läufe hinweg, kein Anfrageprotokoll (kommen später).
@@ -124,7 +124,7 @@ def _kosten_max(wert: str) -> float:
 
 
 def lese_optionen(argv: list[str] | None = None) -> Optionen:
-    ap = argparse.ArgumentParser(prog="python -m jarvis", description="Jarvis – Prototyp (Durchstich, TASK-087)")
+    ap = argparse.ArgumentParser(prog="python -m jarvis", description="Jarvis – Prototyp (Durchstich)")
     art = ap.add_mutually_exclusive_group()
     art.add_argument("--text", action="store_true", help="Eingabe über die Tastatur (keine Spracherkennung)")
     art.add_argument("--sprache", action="store_true",
@@ -351,7 +351,7 @@ class Laufzeit:
     def _lade_sprecher(self) -> Any:
         senke = None
         if self.opt.sprache and self.opt.audiodatei is None:
-            # Ausgabe über die Echo-Senke, sonst kennt die Echo-Unterdrückung Jarvis' Stimme nicht (TASK-088)
+            # Ausgabe über die Echo-Senke, sonst kennt die Echo-Unterdrückung Jarvis' Stimme nicht
             pruefung = (self.b.echo_laden or lade_echo_cancel)()
             if pruefung.ok:
                 if self.b.umgebung is None:
@@ -557,7 +557,7 @@ class Laufzeit:
         self._eingabe_zu_ende.set()
 
     async def _ueberwache_audio(self, einschwing_s: float) -> None:
-        """Diagnose im Terminal: ab wann gehört wird, und ob das Mikrofon noch Ton liefert (TASK-088)."""
+        """Diagnose im Terminal: ab wann gehört wird, und ob das Mikrofon noch Ton liefert."""
         assert self.eingang is not None
         bereit, stand, steht, takt = False, -1.0, False, 0
         while True:
@@ -611,7 +611,7 @@ class Laufzeit:
             handler.addFilter(ProtokollFilter(self.schwaerzer))
         with contextlib.suppress(NotImplementedError, ValueError, RuntimeError):
             self.loop.add_signal_handler(signal.SIGINT, self.ende.set)
-            self.loop.add_signal_handler(signal.SIGTERM, self.ende.set)  # ältere Instanz sauber beenden (TASK-088)
+            self.loop.add_signal_handler(signal.SIGTERM, self.ende.set)  # ältere Instanz sauber beenden
         self.server = AnzeigeServer(self._abbild, self.schwaerzer, self._bei_nachricht)
         try:
             await self.server.start()
@@ -689,7 +689,7 @@ async def lauf(opt: Optionen, b: Bausteine | None = None) -> int:
 def main(argv: list[str] | None = None, *, bausteine: Bausteine | None = None) -> int:
     opt = lese_optionen(argv)
     logging.basicConfig(level=logging.WARNING)
-    if bausteine is None:  # nur echte Läufe: eine ältere Instanz beenden (TASK-088)
+    if bausteine is None:  # nur echte Läufe: eine ältere Instanz beenden
         uebernehme(pid_datei(), melde=print)
     try:
         echt = Bausteine(schluesseldatei=standard_pfad(), logordner=standard_ordner())

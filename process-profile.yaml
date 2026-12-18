@@ -135,7 +135,7 @@ thresholds:                            # Vorschlag M; Senkung nur per Profil-MR 
 
 # docs/04 §2 G9 – Testabdeckung am Ende des Boards, alle Stufen
 coverage:
-  min: 95                              # Zeilenabdeckung in Prozent, bevor das letzte Ticket abgeschlossen ist
+  min: null                            # ausgesetzt für den Prototyp (REVIEW-2026-12-18 B-7, PO-Freigabe 2026-12-18); vor G9 neu festlegen
   report: null                         # leer = reports.coverage bzw. Standardorte (docs/10 §6)
   exception: null                      # nur der PO: "<Datum>, <Name>: <Begründung>, akzeptiert <x> %"
 

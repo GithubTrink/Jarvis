@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Aufbereitete Markdown-Blöcke (SWR-UI-003) in einer scrollbaren Fläche; wird für die Langfassung und für Zusatzfenster
+// Aufbereitete Markdown-Blöcke in einer scrollbaren Fläche; wird für die Langfassung und für Zusatzfenster
 // benutzt. Die Blöcke kommen fertig aus dem Python-Teil (anzeige/markdown.py): jedes Feld ist Klartext und wird mit
-// Text.PlainText gezeigt – kein HTML, keine Links, keine Bilder (ARCH-004, SEC-F-02).
-// Scrollen um eine Bildschirmseite (SWR-UI-008): seite("runter" | "hoch"); am Ende bleibt die Position stehen.
+// Text.PlainText gezeigt – kein HTML, keine Links, keine Bilder.
+// Scrollen um eine Bildschirmseite: seite("runter" | "hoch"); am Ende bleibt die Position stehen.
 Flickable {
     id: ansicht
     property var bloecke: []

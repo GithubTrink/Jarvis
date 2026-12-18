@@ -1,7 +1,7 @@
-"""IPC-Client der Anzeige (ARCH-005, docs/ipc-api.md v1): ``QLocalSocket``, NDJSON, Wiederverbindung.
+"""IPC-Client der Anzeige (docs ipc-api.md v1): ``QLocalSocket``, NDJSON, Wiederverbindung.
 
-Die Anzeige ist nur Client; sie sendet ``hallo`` und ``fenster_geschlossen`` (Zusatzfenster per Maus/Esc geschlossen,
-SWR-UI-006) – keine Befehle, die Daten oder den Dialog ändern.
+Die Anzeige ist nur Client; sie sendet ``hallo`` und ``fenster_geschlossen`` (Zusatzfenster per Maus/Esc geschlossen) –
+keine Befehle, die Daten oder den Dialog ändern.
 Fehlerhafte Zeilen werden verworfen; eine unbekannte Version trennt.
 """
 

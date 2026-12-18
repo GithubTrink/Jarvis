@@ -1,7 +1,7 @@
-"""Port des Modell-Gateways (ARCH-017, ARCH-002): Anfrage nach logischer Ebene, Antwort als Ereignisfolge.
+"""Port des Modell-Gateways: Anfrage nach logischer Ebene, Antwort als Ereignisfolge.
 
 Alle Teile außer den Adaptern sprechen nur mit ``Modell``. Vor dem Senden wird jeder Prompt-Text
-geschwärzt (SWR-CORE-020, Auflage A-9), damit kein Geheimnis an ein Modell geht.
+geschwärzt (Auflage), damit kein Geheimnis an ein Modell geht.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ class ModellAnfrage:
     modell_id: str
     max_tokens: int
     prompt: Prompt
-    denken: str = "adaptiv"     # aus | adaptiv (TASK-064)
+    denken: str = "adaptiv"     # aus | adaptiv
     effort: str | None = None
 
 
@@ -79,7 +79,7 @@ Ereignis = TextTeil | Fertig | Fehler | Abgebrochen
 
 
 class Abbruchsignal:
-    """Abbruch einer laufenden Anfrage (SWR-CORE-009); Rückrufe schließen z. B. den Strom sofort."""
+    """Abbruch einer laufenden Anfrage; Rückrufe schließen z. B. den Strom sofort."""
 
     def __init__(self) -> None:
         self._ereignis = threading.Event()

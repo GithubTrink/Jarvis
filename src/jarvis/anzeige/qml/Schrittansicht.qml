@@ -1,6 +1,6 @@
 import QtQuick
 
-// Schrittansicht (SWR-UI-005): senkrechte Zeitleiste; erledigt = Haken + grün, aktuell = gefüllter Kreis + Rahmen + Wort
+// Schrittansicht: senkrechte Zeitleiste; erledigt = Haken + grün, aktuell = gefüllter Kreis + Rahmen + Wort
 // „AKTUELL“, offen = Rand. Zustand nie nur über Farbe. Der aktuelle Schritt wird in den sichtbaren Bereich gescrollt.
 // Ein Klick hebt einen Schritt nur lokal kurz hervor (kein Steuerbefehl an den Kern).
 Flickable {

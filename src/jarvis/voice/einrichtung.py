@@ -1,4 +1,4 @@
-"""Einrichtung der Erkennungsmodelle (ARCH-001, model-setup §1.2): U8U8-Quantisierung und SHA-256-Prüfsummen.
+"""Einrichtung der Erkennungsmodelle (model-setup §1.2): U8U8-Quantisierung und SHA-256-Prüfsummen.
 
 Parakeet TDT 0.6B v3 kommt als fp32-ONNX (``istupakov/parakeet-tdt-0.6b-v3-onnx``) und wird hier selbst nach int8
 mit U8U8 quantisiert – die veröffentlichten int8-Dateien (U8S8) liefern auf AVX2-CPUs ohne VNNI leeren Text.

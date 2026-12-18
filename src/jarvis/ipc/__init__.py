@@ -1,1 +1,1 @@
-"""IPC-Server zwischen Kern und Anzeige über Unix-Socket (ARCH-025)."""
+"""IPC-Server zwischen Kern und Anzeige über Unix-Socket."""

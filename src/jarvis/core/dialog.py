@@ -1,17 +1,17 @@
-"""Dialogsteuerung (ARCH-013): Zustandsautomat nach architecture.md §5.1, Unterbrechen (§4.3), Zwischenmeldung.
+"""Dialogsteuerung: Zustandsautomat nach architecture.md §5.1, Unterbrechen (§4.3), Zwischenmeldung.
 
-- Der Automat läuft nur in der asyncio-Ereignisschleife (ARCH-009). Threads (Audioeingang, Uhr-Zeitgeber) melden
+- Der Automat läuft nur in der asyncio-Ereignisschleife. Threads (Audioeingang, Uhr-Zeitgeber) melden
   über ``melde_ereignis``/``melde_aeusserung`` bzw. ``loop.call_soon_threadsafe``; Erkennung, Bearbeitung
   (Orchestrator) und Sprachausgabe blockieren und laufen im Thread-Pool.
 - Zustände ``startet → zuhoeren → erkennen → arbeiten → sprechen → zuhoeren`` und ``mute``; jeder Wechsel geht als
-  ``zustand`` an die Anzeige. Befehle (ARCH-014, TASK-024) wirken lokal ohne Modell.
-- Unterbrechen (SWR-VOICE-004): Sprachbeginn während ``sprechen`` stoppt die Ausgabe sofort, der Rest der Antwort
+  ``zustand`` an die Anzeige. Befehle wirken lokal ohne Modell.
+- Unterbrechen: Sprachbeginn während ``sprechen`` stoppt die Ausgabe sofort, der Rest der Antwort
   wird verworfen. Eine laufende Anfrage wird erst abgebrochen, wenn die neue Äußerung nicht leeren Text ergibt
   (kein Abbruch durch Husten); während der User spricht, wartet die Ausgabe. Ein ``stopp``, das vor dem Start von
-  ``sprich`` ankommt (TASK-056), wird nachgefasst, solange der Sprechaufruf läuft.
-- Zwischenmeldung (SWR-VOICE-007): 3 s nach Satzende ohne ersten Satz ``zwischenmeldung{an:true}`` – nur Anzeige,
+  ``sprich`` ankommt, wird nachgefasst, solange der Sprechaufruf läuft.
+- Zwischenmeldung: 3 s nach Satzende ohne ersten Satz ``zwischenmeldung{an:true}`` – nur Anzeige,
   nie gesprochen; mit dem ersten Satz, dem Ende der Antwort oder Mute ``an:false``.
-- Messpunkte der Kette (SWR-VOICE-006) mit Uhrzeit im Protokoll, ohne Inhalte.
+- Messpunkte der Kette mit Uhrzeit im Protokoll, ohne Inhalte.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ STOPP_NACHFASSEN_S = 0.05  # ein Ausgabeblock (tts.BLOCK_S)
 MAX_MESSPUNKTE = 200
 _WEITER = ["jarvis", "weiter"]
 
-#: Regel für den Systemprompt (SWR-CORE-001); die Prompt-Assembly (ARCH-016, TASK-025) nimmt sie in den festen Teil.
+#: Regel für den Systemprompt; die Prompt-Assembly nimmt sie in den festen Teil.
 REGEL_NACHFRAGEN = (
     "Ist eine Anfrage mehrdeutig oder fehlt eine Angabe, die du brauchst, stelle eine kurze Rückfrage, "
     "statt eine Annahme zu treffen."
@@ -200,11 +200,11 @@ class Dialog:
         self._starte_anfrage(anfrage)
 
     def _befehl(self, text: str) -> bool:
-        """Befehle (ARCH-014) wirken lokal und ohne Modell; ``True``, wenn der Text damit erledigt ist."""
+        """Befehle wirken lokal und ohne Modell; ``True``, wenn der Text damit erledigt ist."""
         assert self._befehle is not None
         treffer = self._befehle.erkenne(text)
         if treffer is None:
-            if self._verworfen and self._befehle.verwirft(text):  # „Stopp“/„Halt“/„Moment“ nach Unterbrechung (P-16)
+            if self._verworfen and self._befehle.verwirft(text):  # „Stopp“/„Halt“/„Moment“ nach Unterbrechung
                 self._messpunkt("verworfen")
                 self._nach_leerem_text()
                 return True
@@ -219,7 +219,7 @@ class Dialog:
         return True
 
     def _stopp(self) -> None:
-        """„Jarvis stopp“: Ausgabe beenden, Anfrage abbrechen, Antwort nicht mehr ausgeben (SWR-CORE-009)."""
+        """„Jarvis stopp“: Ausgabe beenden, Anfrage abbrechen, Antwort nicht mehr ausgeben."""
         self._anfrage_abbrechen()
         self._ausgabe_verwerfen()
         self._zwischenmeldung_aus()
@@ -334,7 +334,7 @@ class Dialog:
         self._pruefe_ruhe()
 
     def _sprich_wenn_gueltig(self, satz: str, generation: int):
-        """Läuft im Thread-Pool: ein Stopp zwischen Einreihen und Start verhindert die Ausgabe (TASK-056)."""
+        """Läuft im Thread-Pool: ein Stopp zwischen Einreihen und Start verhindert die Ausgabe."""
         if generation != self._generation:
             return None
         return self._sprecher.sprich(satz)
@@ -351,7 +351,7 @@ class Dialog:
         self._stoppe(self._ausgabe)
 
     def _stoppe(self, ausgabe: asyncio.Future | None) -> None:
-        """Stoppt die Ausgabe; solange derselbe Sprechaufruf noch läuft, wird nachgefasst (TASK-056)."""
+        """Stoppt die Ausgabe; solange derselbe Sprechaufruf noch läuft, wird nachgefasst."""
         self._sprecher.stopp()
         self._nachfassen(ausgabe)
 

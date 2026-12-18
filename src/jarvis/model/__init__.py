@@ -1,1 +1,1 @@
-"""Modell-Gateway: Port, Fake- und Anthropic-Adapter (ARCH-017)."""
+"""Modell-Gateway: Port, Fake- und Anthropic-Adapter."""

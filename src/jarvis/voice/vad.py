@@ -1,11 +1,11 @@
-"""Sprachaktivitätserkennung (ARCH-010, ARCH-009): Port ``Sprachwahrscheinlichkeit`` und Segmentierer.
+"""Sprachaktivitätserkennung: Port ``Sprachwahrscheinlichkeit`` und Segmentierer.
 
-- ``SileroVad``: Silero-VAD als ONNX-Modell über onnxruntime, ohne PyTorch (ARCH-009). Blockweise mit
-  mitgeführtem Zustand und 64 Samples Kontext aus dem Vorblock – wie ``faster_whisper.vad`` in SPIKE-014,
+- ``SileroVad``: Silero-VAD als ONNX-Modell über onnxruntime, ohne PyTorch. Blockweise mit
+  mitgeführtem Zustand und 64 Samples Kontext aus dem Vorblock – wie ``faster_whisper.vad`` in,
   nur als Strom.
 - ``EnergieVad``: Pegelschwelle; Ersatz für Tests mit synthetischem Audio und für Geräte ohne Modell.
-- ``Segmentierer``: schneidet Äußerungen mit Vorlauf und Nachlauf aus (Werte aus SPIKE-014/041) und meldet
-  Sprachbeginn, Pausenbeginn (Start des Schlussdurchlaufs, SPIKE-041) und Sprachende.
+- ``Segmentierer``: schneidet Äußerungen mit Vorlauf und Nachlauf aus (Werte aus 041) und meldet
+  Sprachbeginn, Pausenbeginn (Start des Schlussdurchlaufs) und Sprachende.
 """
 
 from __future__ import annotations

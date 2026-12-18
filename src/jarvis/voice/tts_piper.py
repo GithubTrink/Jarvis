@@ -1,6 +1,6 @@
-"""Piper-Adapter der Sprachausgabe (ARCH-012, ARCH-001): Stimme aus der Konfiguration, lokal, ohne Download.
+"""Piper-Adapter der Sprachausgabe: Stimme aus der Konfiguration, lokal, ohne Download.
 
-Piper läuft im Prozess (ARCH-009: Synthese im Thread-Pool, onnxruntime gibt die GIL frei, 1–2 Threads).
+Piper läuft im Prozess (Synthese im Thread-Pool onnxruntime gibt die GIL frei 1–2 Threads).
 Die Stimme wird nur aus dem Modellverzeichnis geladen; fehlt sie, gibt es eine klare Meldung statt eines
 Downloads (SD-01). piper-tts ist GPL-3.0 und nur für den privaten Einsatz freigegeben.
 """

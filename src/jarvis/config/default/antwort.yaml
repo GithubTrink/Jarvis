@@ -1,11 +1,11 @@
-# antwort.yaml – Antwortlängen und Moduswechsel (ARCH-008, ARCH-013 §5.2).
+# antwort.yaml – Antwortlängen und Moduswechsel.
 kurz:
   saetze_max: 3          # Satzgrenze „kurz“
 gespraech:
   sprechdauer_max_s: 30  # 30-s-Grenze „Gespräch“
   woerter_je_minute: 150 # Sprechrate zur Schätzung der Sprechdauer (Wörter ÷ Rate)
-ansagen:                 # lokal formulierte Ansage je Moduswechsel (SWR-CORE-006)
+ansagen:                 # lokal formulierte Ansage je Moduswechsel
   kurz: "Ich fasse mich wieder kurz."
   schritte: "Ich erkläre es Schritt für Schritt."
   gespraech: "Ich erkläre es ausführlicher."
-  langfassung: "Mehr dazu steht in der Anzeige."   # angehängt, wenn es eine Langfassung gibt (SWR-CORE-003)
+  langfassung: "Mehr dazu steht in der Anzeige."   # angehängt, wenn es eine Langfassung gibt

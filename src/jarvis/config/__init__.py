@@ -1,4 +1,4 @@
-"""Konfiguration: YAML laden und gegen Schemas prüfen (ARCH-008, ARCH-023)."""
+"""Konfiguration: YAML laden und gegen Schemas prüfen."""
 
 from jarvis.config.laden import KonfigFehler, lade, nutzer_verzeichnis, standard_verzeichnis
 from jarvis.config.schema import Konfiguration

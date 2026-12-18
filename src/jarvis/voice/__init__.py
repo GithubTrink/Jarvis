@@ -1,1 +1,1 @@
-"""Sprache: Audioeingang, Spracherkennung, Sprachausgabe (ARCH-010–012)."""
+"""Sprache: Audioeingang, Spracherkennung, Sprachausgabe (012)."""

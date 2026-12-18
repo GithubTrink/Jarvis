@@ -1,4 +1,4 @@
-"""Schemas der Konfiguration als Code-Typen (ARCH-008, PO 2026-12-17: dataclasses statt JSON-Schema).
+"""Schemas der Konfiguration als Code-Typen (PO 2026-12-17: dataclasses statt JSON-Schema).
 
 Jede YAML-Datei hat eine unveränderliche dataclass. Felder ohne Standardwert sind Pflicht in der
 mitgelieferten Standarddatei; Nutzerdateien überschreiben sie schlüsselweise.
@@ -18,7 +18,7 @@ class Befehl:
 @dataclass(frozen=True)
 class Befehle:
     befehle: Mapping[str, Befehl]
-    #: Kurze Äußerungen, die direkt nach einer Unterbrechung ohne Modellaufruf verworfen werden (SWR-CORE-009).
+    #: Kurze Äußerungen, die direkt nach einer Unterbrechung ohne Modellaufruf verworfen werden.
     verwerfen: tuple[str, ...] = ()
 
 
@@ -38,7 +38,7 @@ class Ansagen:
     kurz: str
     schritte: str
     gespraech: str
-    langfassung: str   # Hinweis auf die Langfassung, vom Kern angehängt (SWR-CORE-003, TASK-064)
+    langfassung: str   # Hinweis auf die Langfassung, vom Kern angehängt
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,7 @@ class Ebene:
     anbieter: str
     id: str
     max_tokens: int
-    denken: str = "adaptiv"     # aus | adaptiv – Thinking des Modells (TASK-064, SPIKE-063)
+    denken: str = "adaptiv"     # aus | adaptiv – Thinking des Modells
     effort: str | None = None   # low | medium | high | xhigh | max; None = Standard des Modells
 
 

@@ -1,4 +1,4 @@
-"""Monitorwahl (SWR-UI-001): ``anzeige.monitor`` = Anschlussname (``QScreen.name()``), sonst primärer Monitor."""
+"""Monitorwahl: ``anzeige.monitor`` = Anschlussname (``QScreen.name()``), sonst primärer Monitor."""
 
 from __future__ import annotations
 

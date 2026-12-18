@@ -1,4 +1,4 @@
-"""Adapter Parakeet TDT 0.6B v3 (ARCH-001 Nachtrag 2026-12-17): ONNX über ``onnx-asr``, int8 U8U8, 4 Threads.
+"""Adapter Parakeet TDT 0.6B v3 (Nachtrag 2026-12-17): ONNX über ``onnx-asr``, int8 U8U8, 4 Threads.
 
 Jedes Stück bekommt 0,3 s Stille an beiden Rändern. Das Modell wird nur aus dem lokalen Ordner geladen
 (``HF_HUB_OFFLINE=1``), vorher werden die Prüfsummen der Einrichtung geprüft.
@@ -17,7 +17,7 @@ from jarvis.voice.stt import RATE
 
 MODELL = "nemo-parakeet-tdt-0.6b-v3"
 RAND_S = 0.3
-THREADS = 4                  # SPIKE-041: 8 Threads sind auf 4 Kernen langsamer
+THREADS = 4                  #: 8 Threads sind auf 4 Kernen langsamer
 
 
 class ParakeetErkenner:

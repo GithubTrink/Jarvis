@@ -1,4 +1,4 @@
-# audio.yaml – Geräte, VAD, Erkennung, Stimme (ARCH-008, ARCH-001, ARCH-009).
+# audio.yaml – Geräte, VAD, Erkennung, Stimme.
 quelle: null              # null = Standardgerät (PipeWire echo-cancel)
 senke: null
 vad:

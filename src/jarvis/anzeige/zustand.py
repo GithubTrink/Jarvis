@@ -1,7 +1,6 @@
-"""Zustandsobjekt der Anzeige (ARCH-026): Werte für QML aus IPC-Nachrichten, ohne Geschäftslogik.
+"""Zustandsobjekt der Anzeige: Werte für QML aus IPC-Nachrichten, ohne Geschäftslogik.
 
-@implements SWR-UI-002 (Statusleiste), SWR-UI-009 (Banner), SWR-UI-003/-005/-006/-007/-008 (Inhalte: Langfassung,
-Schrittansicht, Zusatzfenster, Debugzeile, Scrollen)
+Zeigt Statusleiste, Banner, Langfassung, Schrittansicht, Zusatzfenster, Debugzeile und Scrollen.
 """
 
 from __future__ import annotations
@@ -61,7 +60,7 @@ class AnzeigeZustand(QObject):
     inhaltGeaendert = Signal()
     fensterGeaendert = Signal()
     debugGeaendert = Signal()
-    scrollen = Signal(str)  # "runter" | "hoch" (SWR-UI-008)
+    scrollen = Signal(str)  # "runter" | "hoch"
     fensterGeschlossen = Signal(str, str)  # Fenster-ID, Ursache "maus" | "tastatur"
 
     def __init__(self, jetzt: Callable[[], float] = time.monotonic, parent: QObject | None = None) -> None:

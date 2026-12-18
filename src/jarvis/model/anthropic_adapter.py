@@ -1,4 +1,4 @@
-"""Anthropic-Adapter (ARCH-002): einzige Stelle, an der das Anbieter-SDK importiert wird (SWR-CORE-014).
+"""Anthropic-Adapter: einzige Stelle, an der das Anbieter-SDK importiert wird.
 
 Messages-API mit Streaming; der feste Prompt-Anfang wird für Prompt-Caching markiert. Keine automatischen
 Wiederholungen im SDK (``max_retries=0``) – Wiederholungen entscheidet der Orchestrator. Fehlermeldungen
@@ -78,8 +78,8 @@ class AnthropicAdapter:
             "messages": [{"role": n.rolle, "content": n.text} for n in prompt.nachrichten],
             "stream": True,
         }
-        # Thinking und Effort je Ebene (TASK-064): Dialog-Ebene ohne Thinking, Effort low – sonst denkt Haiku 5.5
-        # standardmäßig, das erste Token kommt spät und Ausgabe-Tokens fehlen für die Antwort (SPIKE-063).
+        # Thinking und Effort je Ebene: Dialog-Ebene ohne Thinking, Effort low – sonst denkt Haiku 5.5
+        # standardmäßig, das erste Token kommt spät und Ausgabe-Tokens fehlen für die Antwort.
         parameter["thinking"] = {"type": "disabled" if anfrage.denken == "aus" else "adaptive"}
         if anfrage.effort is not None:
             parameter["output_config"] = {"effort": anfrage.effort}

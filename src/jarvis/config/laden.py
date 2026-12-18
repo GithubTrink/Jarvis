@@ -1,4 +1,4 @@
-"""Konfiguration laden: Standardwerte aus dem Paket, Nutzerwerte aus ~/.config/jarvis (ARCH-008).
+"""Konfiguration laden: Standardwerte aus dem Paket, Nutzerwerte aus ~/.config/jarvis.
 
 - Nur ``yaml.safe_load`` bzw. dessen Loader ohne Aliase (``_OhneAlias``).
 - Nutzerwerte überschreiben Standardwerte schlüsselweise (tief zusammengeführt; Listen werden ersetzt).
@@ -28,7 +28,7 @@ GEHEIM_ENDUNGEN = ("_api_key", "_secret", "_passwort", "_password", "_key")
 
 
 class _OhneAlias(yaml.SafeLoader):
-    """Wie ``safe_load``, lehnt aber Aliase ab (rekursive Strukturen, Alias-Bomben; TASK-047 F-03)."""
+    """Wie ``safe_load``, lehnt aber Aliase ab (rekursive Strukturen Alias-Bomben)."""
 
     def compose_node(self, parent, index):
         if self.check_event(yaml.AliasEvent):
@@ -204,12 +204,12 @@ def _baue(typ: object, wert: object, pfad: str, unbekannt: list[str]) -> object:
 
 DENKEN = frozenset({"aus", "adaptiv"})
 EFFORT = frozenset({"low", "medium", "high", "xhigh", "max"})
-ESKALATIONSEBENEN = ("ebene_1", "ebene_2", "ebene_3")  # Stufen des Orchestrators (ARCH-015)
+ESKALATIONSEBENEN = ("ebene_1", "ebene_2", "ebene_3")  # Stufen des Orchestrators
 OHNE_DENKEN_VERBOTEN = frozenset({"xhigh", "max"})  # API lehnt thinking disabled oberhalb von high ab
 
 
 def _pruefe_inhalt(datei: str, wert) -> None:
-    """Wertprüfungen über den Typ hinaus; ``_Ungueltig`` → Standarddatei: Abbruch, Nutzerdatei: Warnung (ARCH-008)."""
+    """Wertprüfungen über den Typ hinaus; ``_Ungueltig`` → Standarddatei: Abbruch, Nutzerdatei: Warnung."""
     if datei == "modelle.yaml":
         _pruefe_ebenen(wert)
         _pruefe_verweise(wert)

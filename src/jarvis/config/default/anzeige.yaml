@@ -1,4 +1,4 @@
-# anzeige.yaml – Monitor und Fenster (ARCH-004).
+# anzeige.yaml – Monitor und Fenster.
 monitor: null             # null = primärer Monitor
 fenster:
   breite: 1280

@@ -1,7 +1,7 @@
-"""Anzeigeprozess: QML-Hauptfenster, IPC-Client, Zustandsobjekt (ARCH-004, ARCH-026).
+"""Anzeigeprozess: QML-Hauptfenster, IPC-Client, Zustandsobjekt.
 
-@implements SWR-UI-001 (rahmenloses Vollbildfenster auf dem gewählten Monitor; Absturz beendet den Kern nicht,
-weil die Anzeige ein eigener Prozess und nur Client des Kern-Sockets ist)
+Rahmenloses Vollbildfenster auf dem gewählten Monitor; ein Absturz beendet den Kern nicht, weil die Anzeige ein
+eigener Prozess und nur Client des Kern-Sockets ist.
 """
 
 from __future__ import annotations

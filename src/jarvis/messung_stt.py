@@ -1,4 +1,4 @@
-"""Messung der Spracherkennung mit Referenzsätzen (TASK-088): ``python -m jarvis.messung_stt``.
+"""Messung der Spracherkennung mit Referenzsätzen: ``python -m jarvis.messung_stt``.
 
 Zehn feste Sätze werden vorgelesen und gleichzeitig vom rohen Mikrofon und von der echo-bereinigten Quelle
 aufgenommen. Beide Aufnahmen laufen durch Parakeet; je Quelle wird die Wortfehlerrate (WER) gegen den Referenzsatz

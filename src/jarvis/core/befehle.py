@@ -1,10 +1,10 @@
-"""Befehlserkennung und Befehle ohne Modell (ARCH-014; SWR-CORE-007 … -011, SWR-UI-008 Kernseite).
+"""Befehlserkennung und Befehle ohne Modell (… -011 Kernseite).
 
 Der erkannte Text einer Äußerung wird normalisiert und gegen die Wendungen aus ``befehle.yaml`` abgeglichen –
-ganz, nicht als Teilstück: „Stopp“ allein oder „Wann muss ich stoppen?“ sind kein Befehl (P-16). „weiter“, „zurück“
+ganz, nicht als Teilstück: „Stopp“ allein oder „Wann muss ich stoppen?“ sind kein Befehl. „weiter“, „zurück“
 (Schritt), „nochmal“, „Schritt n“, „fertig“ und „beenden“ gelten nur im Schrittmodus. ``stopp`` und ``mute`` wirken
 auf den Dialogzustand und führt ``Dialog`` selbst aus; alle anderen Befehle führt ``Befehlssatz.fuehre_aus`` aus und
-gibt zurück, was gesprochen werden soll. Es gibt keinen Befehl zum Beenden des Prozesses (SWR-CORE-010).
+gibt zurück, was gesprochen werden soll. Es gibt keinen Befehl zum Beenden des Prozesses.
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ class Befehlssatz:
         return None
 
     def verwirft(self, text: str) -> bool:
-        """Kurze Äußerung aus der konfigurierbaren Liste („Stopp“, „Halt“, „Moment“, SWR-CORE-009)."""
+        """Kurze Äußerung aus der konfigurierbaren Liste („Stopp“ „Halt“ „Moment“)."""
         return tuple(normalisiere(text)) in self._verwerfen
 
     # ── Zustand der Anzeige, den der Kern kennen muss ───────────

@@ -1,4 +1,4 @@
-"""Zweiteiliges Antwortformat (ARCH-003): Streaming-Parser für ``<sprechtext>``, ``<anzeige>``, ``<meta>``.
+"""Zweiteiliges Antwortformat: Streaming-Parser für ``<sprechtext>``, ``<anzeige>``, ``<meta>``.
 
 Sprechtext wird stückweise sofort weitergegeben; nach Stromende wird das Objekt zusammengesetzt und gegen
 ``modell-antwort.schema.json`` geprüft (FormatChecker aktiv, Auflage A-3). Eine ungültige

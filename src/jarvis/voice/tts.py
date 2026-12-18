@@ -1,11 +1,11 @@
-"""Sprachausgabe (ARCH-012): Port ``Sprecher`` – satzweise Synthese, Wiedergabe in kleinen Blöcken, Abbruch.
+"""Sprachausgabe: Port ``Sprecher`` – satzweise Synthese, Wiedergabe in kleinen Blöcken, Abbruch.
 
-``sprich`` blockiert bis zum Ende der Ausgabe und läuft im Thread-Pool (ARCH-009); ``stopp`` darf aus jedem
+``sprich`` blockiert bis zum Ende der Ausgabe und läuft im Thread-Pool; ``stopp`` darf aus jedem
 Thread kommen und wirkt nach höchstens einem Block (50 ms): der Ausgabepuffer wird sofort geleert.
 Die Synthese (Piper oder Fake) liefert je Satz ein Mono-Array (float32); die Anfangsstille des ersten Satzes
-wird abgeschnitten (SPIKE-041). Mit ``vorsynthese`` (im Betrieb) läuft die Synthese in einem Hilfsthread einen
-Satz voraus: der erste Block geht gleich nach dem ersten fertigen Satz an die Senke, der nächste entsteht währenddessen
-(TASK-065). Je Block wird ein Pegel (RMS, 0–1) für den Puls der Anzeige gemeldet.
+wird abgeschnitten. Mit ``vorsynthese`` (im Betrieb) läuft die Synthese in einem Hilfsthread einen
+Satz voraus: der erste Block geht gleich nach dem ersten fertigen Satz an die Senke, der nächste entsteht
+währenddessen. Je Block wird ein Pegel (RMS, 0–1) für den Puls der Anzeige gemeldet.
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ import numpy as np
 from jarvis.core.ports import Ausgabe
 from jarvis.voice.audio_aus import AudioSenke, LautsprecherSenke
 
-BLOCK_S = 0.05  # Ausgabeblock; ARCH-009: Puffer ≤ 100 ms
-STILLE_SCHWELLE = 0.02  # ab diesem Betrag gilt Audio als hörbar (SPIKE-014/041)
+BLOCK_S = 0.05  # Ausgabeblock: Puffer ≤ 100 ms
+STILLE_SCHWELLE = 0.02  # ab diesem Betrag gilt Audio als hörbar (041)
 SCHRITT = 0.1  # lauter/leiser
 _ENDE = object()  # Ende der Synthese in der Warteschlange
 
@@ -73,7 +73,7 @@ class Sprachausgabe:
                         self._melde_pegel(stueck)
             abgebrochen = self._stopp.is_set()
         except BaseException:
-            abgebrochen = True   # Fehler: Puffer verwerfen, Ausnahme geht an den Aufrufer (TASK-056 F-02)
+            abgebrochen = True   # Fehler: Puffer verwerfen, Ausnahme geht an den Aufrufer
             raise
         finally:
             self._melde_pegel(None)   # Puls der Anzeige endet immer bei 0 (F-03)
@@ -87,7 +87,7 @@ class Sprachausgabe:
         """Die Sätze der Synthese; mit ``vorsynthese`` rechnet der Hilfsthread voraus.
 
         Ein fertiger Satz wartet, ein weiterer wird gerechnet.
-        Nach ``stopp`` rechnet er den laufenden Satz zu Ende, ohne ihn auszugeben (Rest: TASK-056).
+        Nach ``stopp`` rechnet er den laufenden Satz zu Ende, ohne ihn auszugeben (Rest).
         """
         if not self.vorsynthese:
             yield from self.synthese.saetze(text)

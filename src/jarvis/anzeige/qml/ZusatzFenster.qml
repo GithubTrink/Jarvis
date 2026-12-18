@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
 
-// Zusatzfenster (SWR-UI-006): Verlauf und Hilfe als eigenes rahmenloses Fenster über der rechten Spalte; links bleibt der
+// Zusatzfenster: Verlauf und Hilfe als eigenes rahmenloses Fenster über der rechten Spalte; links bleibt der
 // Kern-Streifen frei, der Ring ist sichtbar. Mehrere Fenster stapeln sich mit 24 px Versatz (index = Stapelplatz).
 // Esc oder × schließen das Fenster und melden das dem Kern über das Zustandsobjekt (fenster_geschlossen).
 Window {

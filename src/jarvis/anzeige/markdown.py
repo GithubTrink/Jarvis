@@ -1,6 +1,4 @@
-"""Markdown-Aufbereitung der Anzeige (ARCH-004, ARCH-026): Text aus dem Kern → Blockmodell für QML.
-
-@implements SWR-UI-003 (Überschriften, Listen, Tabellen, Code-Blöcke)
+"""Markdown-Aufbereitung der Anzeige: Text aus dem Kern → Blockmodell für QML.
 
 Das Ergebnis enthält nur Klartext in festen Blockarten – kein HTML, keine Links, keine Bilder, keine Ressourcen.
 Rohes HTML im Markdown bleibt wörtlicher Text; Link- und Bildziele werden verworfen, nur der sichtbare Text bleibt.
@@ -17,14 +15,14 @@ import unicodedata
 from functools import lru_cache
 
 # Eine gemeinsame Grenze je Dokument für alles, woraus QML Elemente („Delegates“) baut: Blöcke + Listeneinträge +
-# Tabellenzellen (SEC-F-12/-13). Sie greift beim Zerlegen, bevor Elemente entstehen; der Überschuss wird mit EINEM
+# Tabellenzellen. Sie greift beim Zerlegen, bevor Elemente entstehen; der Überschuss wird mit EINEM
 # Hinweis „… gekürzt“ ersetzt (der Hinweisblock zählt mit).
 MAX_DELEGATES = 400
 MAX_BLOECKE = MAX_DELEGATES
 MAX_LISTE = 200  # Einträge je Liste
-MAX_SPALTEN = 12  # Tabellen (SEC-F-09)
+MAX_SPALTEN = 12  # Tabellen
 MAX_ZELLEN = 500  # je Tabelle (Kopf und Zeilen), zusätzlich unter der gemeinsamen Grenze
-MAX_ZEICHEN = 5000  # je Textfeld (SEC-F-14), Rest wird mit „…“ ersetzt
+MAX_ZEICHEN = 5000  # je Textfeld, Rest wird mit „…“ ersetzt
 HINWEIS = "… gekürzt"
 
 # Unsichtbare Zeichen, die Text umdeuten oder verbergen: Kategorien Cc (Steuer), Cf (Format: Bidi, Zero-Width, Tags,

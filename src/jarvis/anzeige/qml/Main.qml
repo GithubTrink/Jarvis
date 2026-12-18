@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Window
 import QtQml
 
-// Hauptfenster (SWR-UI-001): rahmenlos, Vollbild, ohne Menü/Werkzeugleiste, Schließen wird ignoriert.
+// Hauptfenster: rahmenlos, Vollbild, ohne Menü/Werkzeugleiste, Schließen wird ignoriert.
 Window {
     id: fenster
     objectName: "hauptfenster"
@@ -24,7 +24,7 @@ Window {
         skala: fenster.s
     }
 
-    // Debugzeile (SWR-UI-007): zweite Zeile der Statusleiste, nur bei Debug an
+    // Debugzeile: zweite Zeile der Statusleiste, nur bei Debug an
     Rectangle {
         id: debugzeile
         objectName: "debugZeile"
@@ -99,7 +99,7 @@ Window {
         skala: fenster.s
     }
 
-    // Panel für Langfassung (SWR-UI-003) bzw. Schrittansicht (SWR-UI-005); im Leerzustand entfällt es
+    // Panel für Langfassung bzw. Schrittansicht ; im Leerzustand entfällt es
     Rectangle {
         id: panel
         objectName: "panel"
@@ -149,7 +149,7 @@ Window {
         }
     }
 
-    // Zusatzfenster (SWR-UI-006): ein eigenes Fenster je Eintrag des Stapels
+    // Zusatzfenster: ein eigenes Fenster je Eintrag des Stapels
     Instantiator {
         id: zusatz
         model: zustand.fenster
@@ -158,7 +158,7 @@ Window {
         }
     }
 
-    // „Weiter runter/hoch“ (SWR-UI-008): oberstes Zusatzfenster, sonst die Langfassung
+    // „Weiter runter/hoch“: oberstes Zusatzfenster, sonst die Langfassung
     Connections {
         target: zustand
         function onScrollen(richtung) {

@@ -1,4 +1,4 @@
-"""Debug-Mitschnitt des Audioeingangs (SWR-VOICE-008, P-08): nur bei Debug an, höchstens 24 h.
+"""Debug-Mitschnitt des Audioeingangs: nur bei Debug an, höchstens 24 h.
 
 Dateien liegen unter ``<Datenverzeichnis>/debug/audio/`` (Verzeichnis 0700, Dateien 0600). Der Zeitpunkt steht
 im Dateinamen (Zeit der ``Uhr``), damit die Löschung auch mit simulierter Uhr und nach einem Neustart greift:
