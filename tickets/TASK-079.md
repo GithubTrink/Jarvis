@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -87,6 +87,7 @@ history:
 - **Inhalt:** abort() oder Frist beim Schließen; Test mit nicht lesendem Client.
 
 ## Akzeptanzkriterien
-- [ ] stop() kehrt mit nicht lesendem Client innerhalb einer Frist zurück (Test).
-- [ ] Kein Verlust bei normalem Herunterfahren (bestehende Tests grün).
+- [x] stop() kehrt mit nicht lesendem Client innerhalb einer Frist zurück (Test).
+- [x] Kein Verlust bei normalem Herunterfahren (bestehende Tests grün).
 - 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: jetzt sinnvoll, Ebene B
+- 2026-12-19 erledigt: `stop()` bricht die Verbindung mit `transport.abort()` ab und wartet höchstens 2 s auf `wait_closed()`. Der Hänger aus dem Ticket ließ sich mit Python-Streams ohne Qt nicht nachstellen (stop() kehrt auch vorher sofort zurück); der Test sichert das Verhalten ab, die Härtung ist vorsorglich.

@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -108,3 +108,4 @@ history:
 ## Notizen & Entscheidungen
 - 2026-12-18: angelegt aus Prüfbefunden, wartet auf Freigabe PO.
 - 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: nur Debug-Zeitgrenze (Audit M-1) jetzt; übrige Punkte entfallen
+- 2026-12-19 erledigt im Umfang der PO-Bewertung (nur Debug-Zeitgrenze): `Befehlssatz` mit Uhr, „Debug an“ schaltet sich nach 24 h selbst ab und meldet es der Anzeige; Test mit simulierter Uhr. Nicht umgesetzt (PO: entfallen): „Debug an“ wird auch während der Sprachausgabe angenommen, übrige Punkte des Tickets.

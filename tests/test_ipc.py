@@ -350,3 +350,19 @@ def test_schluessel_in_keiner_nachricht_an_die_anzeige(kurz_run):
     assert fremd not in roh
     assert PRAEFIX not in roh.replace(MARKE, "")
     assert roh.count(MARKE) >= 8
+
+
+def test_stop_kehrt_auch_mit_nicht_lesendem_client_zurueck(kurz_run):
+    """TASK-079: eine eingefrorene Anzeige (liest nicht) darf das Herunterfahren nicht blockieren."""
+    async def ablauf():
+        server = await mit_server(puffer=500)
+        client = await Client.verbinde(server.pfad)
+        await client.sende(hallo())
+        await client.lies()
+        for i in range(60):  # weit mehr, als in den Socketpuffer passt: der Schreiber hängt in drain()
+            server.sende({"typ": "langfassung", "antwort_id": f"a{i}", "markdown": "x" * 100_000})
+        await asyncio.sleep(0.2)
+        await asyncio.wait_for(server.stop(), timeout=4)
+        assert not server.verbunden
+
+    lauf(ablauf())

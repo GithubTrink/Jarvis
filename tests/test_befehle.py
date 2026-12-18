@@ -519,3 +519,25 @@ def test_hoerfehler_beim_rufnamen_werden_geglaettet(text, name):
 @pytest.mark.parametrize("text", ["Salut Stock?", "Wann stopp", "Haus stopp", "Stop"])
 def test_andere_aeusserungen_bleiben_kein_befehl(text):
     assert _name(_satz()[0], text) is None
+
+
+def test_debug_schaltet_sich_nach_24_stunden_selbst_ab():
+    """TASK-075 / Audit M-1: Debug an gilt höchstens 24 h; „Debug aus“ räumt den Zeitgeber ab."""
+    from datetime import timedelta
+
+    from tests.hilfen import SimulierteUhr
+    from tests.test_dialog import START
+
+    uhr = SimulierteUhr(START)
+    nachrichten: list[dict] = []
+    satz = Befehlssatz(KONF.befehle, Antwortmodus(KONF.antwort), FakeSprecher(), nachrichten.append, uhr)
+    satz.fuehre_aus(satz.erkenne("Debug an"), ())
+    uhr.vorspulen(timedelta(hours=23, minutes=59))
+    assert satz.debug is True
+    uhr.vorspulen(timedelta(minutes=2))
+    assert satz.debug is False and nachrichten[-1] == {"typ": "debug", "an": False}
+    satz.fuehre_aus(satz.erkenne("Debug an"), ())
+    satz.fuehre_aus(satz.erkenne("Debug aus"), ())
+    anzahl = len(nachrichten)
+    uhr.vorspulen(timedelta(days=2))
+    assert len(nachrichten) == anzahl  # kein zweites „aus“ nach manuellem Ausschalten

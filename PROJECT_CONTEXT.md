@@ -48,8 +48,9 @@ Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks):
 - **Stufe:** S · **Version:** 0.1.0 · **letztes Release:** –
 - **In Arbeit / Prüfung:** –
 - **Nächstes Ticket:** EPIC-002 – Ausbaustufe 1 – Unterhaltung
-- **Wartet auf dich:** 2 Ticket(s) im Backlog warten auf deine Freigabe (backlog → ready): SPIKE-104, STORY-108
-- **Board:** Backlog 19 · Geplant 15 · In Arbeit 0 · Prüfung & Abnahme 0 · Erledigt 62 · Blockiert 0 · Verworfen 12
+- **Blockiert:** TASK-076 (blocked (Sinnprüfung: Code zurückgebaut, PO entscheidet))
+- **Wartet auf dich:** TASK-076 blockiert: Sinnprüfung: Code zurückgebaut, PO entscheidet; 2 Ticket(s) im Backlog warten auf deine Freigabe (backlog → ready): SPIKE-104, STORY-108
+- **Board:** Backlog 19 · Geplant 10 · In Arbeit 0 · Prüfung & Abnahme 0 · Erledigt 66 · Blockiert 1 · Verworfen 12
 <!-- msdp:stand:end -->
 
 ## Verweise

@@ -17,11 +17,13 @@ from jarvis.config.schema import Befehle
 from jarvis.core.antwortmodus import ZURUFE, Antwortmodus
 from jarvis.core.ports import Sprecher
 from jarvis.core.text import kanonisch, normalisiere
+from jarvis.core.uhr import EchtzeitUhr, Uhr, Zeitgeber
 
 NUR_SCHRITTE = frozenset({"schritt_weiter", "schritt_nr", "schritt_fertig"})
 ZAHLWOERTER = {"eins": 1, "ein": 1, "zwei": 2, "drei": 3, "vier": 4, "fuenf": 5, "fünf": 5, "sechs": 6,
                "sieben": 7, "acht": 8, "neun": 9, "zehn": 10}
 HILFE_ID = "hilfe"
+DEBUG_MAX_S = 24 * 3600  # Debug schaltet sich nach höchstens 24 h selbst ab
 MAX_LANGFASSUNGEN = 10
 BESCHREIBUNG = {
     "stopp": "Ausgabe und laufende Anfrage abbrechen",
@@ -63,7 +65,9 @@ class Befehlssatz:
     """Erkennung (``erkenne``, ``verwirft``) und Ausführung (``fuehre_aus``) der Befehle ohne Modell."""
 
     def __init__(self, konf: Befehle, antwortmodus: Antwortmodus, sprecher: Sprecher,
-                 anzeige: Callable[[dict], object]) -> None:
+                 anzeige: Callable[[dict], object], uhr: Uhr | None = None) -> None:
+        self._uhr = uhr or EchtzeitUhr()
+        self._debug_zeitgeber: Zeitgeber | None = None
         self._konf = konf
         self._modus = antwortmodus
         self._sprecher = sprecher
@@ -131,8 +135,7 @@ class Befehlssatz:
                 return self._schritt(self._modus.nochmal())
             return Wirkung(tuple(letzte_antwort))
         elif name in ("debug_an", "debug_aus"):
-            self.debug = name == "debug_an"
-            self._anzeige({"typ": "debug", "an": self.debug})
+            self._setze_debug(name == "debug_an")
         elif name == "hilfe":
             self._hilfe()
         elif name == "anzeige_schliessen":
@@ -178,6 +181,16 @@ class Befehlssatz:
             self._langfassungen.pop()
             antwort_id, markdown = self._langfassungen[-1]
             self._anzeige({"typ": "langfassung", "antwort_id": antwort_id, "markdown": markdown})
+
+    def _setze_debug(self, an: bool) -> None:
+        """Debug an/aus; „an“ schaltet sich nach ``DEBUG_MAX_S`` selbst ab (Audit M-1, höchstens 24 h)."""
+        if self._debug_zeitgeber is not None:
+            self._debug_zeitgeber.abbrechen()
+            self._debug_zeitgeber = None
+        self.debug = an
+        if an:
+            self._debug_zeitgeber = self._uhr.zeitgeber(DEBUG_MAX_S, lambda: self._setze_debug(False))
+        self._anzeige({"typ": "debug", "an": an})
 
     def zeige_verlauf(self, markdown: str) -> None:
         """Verlaufsfenster mit dem vom Kern gelieferten Inhalt (Verlauf zeigen, Suchtreffer)."""

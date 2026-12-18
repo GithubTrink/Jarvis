@@ -94,11 +94,14 @@ class AnzeigeServer:
             return
         self._server.close()
         if self._verbindung is not None:
-            self._trenne(self._verbindung)
+            verbindung = self._verbindung
+            self._trenne(verbindung)
+            verbindung.writer.transport.abort()  # ungesendete Daten verwerfen: eine eingefrorene Anzeige liest nie
         for aufgabe in list(self._aufgaben):
             aufgabe.cancel()
         await asyncio.gather(*self._aufgaben, return_exceptions=True)
-        await self._server.wait_closed()
+        with suppress(TimeoutError):
+            await asyncio.wait_for(self._server.wait_closed(), timeout=2)  # nie ewig auf eine Gegenstelle warten
         self._server = None
         if self.pfad is not None:
             with suppress(FileNotFoundError):
