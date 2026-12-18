@@ -174,6 +174,24 @@ def test_relativer_pfad_mit_echtem_dir_fd_bleibt_namenspruefung(falsche_daten, t
         os.close(fd)
 
 
+def test_rmtree_auf_elternverzeichnis_der_echten_daten_wirft(falsche_daten, tmp_path, monkeypatch):
+    import shutil
+
+    eltern, echt = falsche_daten
+    monkeypatch.chdir(tmp_path)  # relative Namen beim Löschen dürfen nicht zufällig auf die Daten zeigen
+    with pytest.raises(EchteDatenFehler):
+        shutil.rmtree(eltern)
+    assert echt.exists()
+
+
+def test_rmdir_und_remove_auf_elternverzeichnis_wirft(falsche_daten):
+    eltern, _ = falsche_daten
+    with pytest.raises(EchteDatenFehler):
+        os.rmdir(eltern)
+    with pytest.raises(EchteDatenFehler):
+        os.remove(eltern)
+
+
 def test_rmtree_unbeteiligtes_verzeichnis_erlaubt(falsche_daten, tmp_path):
     import shutil
 

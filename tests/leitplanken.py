@@ -78,7 +78,7 @@ def _ist_schluesseldatei(name: str) -> bool:
     return klein == ENV_NAME or klein.endswith(ENV_NAME) or klein.startswith(ENV_NAME + ".")
 
 
-def pruefe_pfad(datei: object, *, nur_name: bool = False) -> None:
+def pruefe_pfad(datei: object, *, nur_name: bool = False, eltern: bool = False) -> None:
     """Wirft EchteDatenFehler, wenn ``datei`` ein verbotener Pfad ist. Dateideskriptoren (int) bleiben erlaubt.
 
     ``nur_name``: Pfad ist relativ zu einem Verzeichnis-Deskriptor; dann wird nur der Dateiname geprüft.
@@ -99,7 +99,7 @@ def pruefe_pfad(datei: object, *, nur_name: bool = False) -> None:
         return
     for pfad in pfade:
         for echt in ECHTE_PFADE:
-            if pfad == echt or pfad.is_relative_to(echt):
+            if pfad == echt or pfad.is_relative_to(echt) or (eltern and echt.is_relative_to(pfad)):
                 raise EchteDatenFehler(
                     f"Test-Leitplanke: Zugriff auf echte Jarvis-Daten unter {echt} ist in Tests verboten "
                     f"({roh_pfad}). Tests nutzen die temporären XDG-Verzeichnisse.")
@@ -141,14 +141,15 @@ def _sqlite_pfad(datenbank: object) -> object:
     return datenbank
 
 
-def _pruefe_mit_fd(pfad: object, dir_fd: object) -> None:
+def _pruefe_mit_fd(pfad: object, dir_fd: object, *, eltern: bool = False) -> None:
     """Pfad relativ zu einem Verzeichnis-Deskriptor: nur den Namen prüfen (Verzeichnis prüft das Aufruf-Ereignis).
 
+    ``eltern``: auch sperren, wenn der Pfad ein Elternverzeichnis der echten Daten ist (Löschen im Ganzen).
     Als Deskriptor gilt nur ``dir_fd >= 0``; ohne ``dir_fd`` meldet Python ``-1`` und der Pfad wird voll geprüft.
     """
     relativ = (isinstance(dir_fd, int) and dir_fd >= 0 and isinstance(pfad, (str, bytes))
                and not os.path.isabs(os.fsdecode(pfad)))
-    pruefe_pfad(pfad, nur_name=relativ)
+    pruefe_pfad(pfad, nur_name=relativ, eltern=eltern and not relativ)
 
 
 def _audit(ereignis: str, args: tuple) -> None:
@@ -164,7 +165,7 @@ def _audit(ereignis: str, args: tuple) -> None:
             _pruefe_mit_fd(args[0], args[2])
             _pruefe_mit_fd(args[1], args[3])
         elif ereignis in ("os.remove", "os.rmdir", "shutil.rmtree"):  # (path, dir_fd)
-            _pruefe_mit_fd(args[0], args[1])
+            _pruefe_mit_fd(args[0], args[1], eltern=True)
         elif ereignis == "os.mkdir":  # (path, mode, dir_fd)
             _pruefe_mit_fd(args[0], args[2])
         elif ereignis in ("os.listdir", "os.scandir", "os.truncate"):  # (path,) bzw. (path_oder_fd, length)
