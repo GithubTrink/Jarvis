@@ -281,8 +281,8 @@ def test_lautsprecher_senke_laedt_sounddevice_erst_beim_start(monkeypatch):
 
 # ── Piper-Adapter ohne Modell ─────────────────────────────────────────────────────────────────────────────────
 def test_stimmen_verzeichnis_liegt_im_datenverzeichnis(tmp_path, monkeypatch):
-    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    assert stimmen_verzeichnis() == tmp_path / "jarvis" / "modelle" / "piper"
+    monkeypatch.setenv("JARVIS_HOME", str(tmp_path))
+    assert stimmen_verzeichnis() == tmp_path / "modelle" / "piper"
 
 
 def test_fehlende_stimme_wird_gemeldet_und_nicht_geladen(tmp_path):

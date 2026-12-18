@@ -20,7 +20,7 @@ _ECHT_HOME = pathlib.Path.home()  # beim Einsammeln; im Test zeigt HOME nach tmp
 
 
 def _echt_data() -> pathlib.Path:
-    return _ECHT_HOME / ".local" / "share" / "jarvis"
+    return _ECHT_HOME / ".jarvis"
 
 
 def _echt_config() -> pathlib.Path:

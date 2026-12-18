@@ -49,6 +49,7 @@ from jarvis.logdatei import Logdatei, ProtokollAdapter, StromQuelle, protokoll, 
 from jarvis.model.laufkosten import Laufkosten
 from jarvis.model.port import Modell, ModellAdapter
 from jarvis.model.probe import ProbeAdapter
+from jarvis.pfade import jarvis_home, modelle_verzeichnis
 from jarvis.sec.schluesseldatei import lade_schluessel, standard_pfad
 from jarvis.sec.schwaerzung import ProtokollFilter, Schwaerzer
 from jarvis.voice import tts
@@ -263,8 +264,7 @@ def starte_anzeige(umgebung: Mapping[str, str], ausgabe: Callable[[str], None]) 
 
 
 def _daten_verzeichnis() -> Path:
-    basis = prozessumgebung.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(basis) / "jarvis" / "modelle"
+    return modelle_verzeichnis()
 
 
 # ── Verdrahtung ─────────────────────────────────────────────────
@@ -312,7 +312,7 @@ class Laufzeit:
         stimme = b.sprecher if b.sprecher is not None else self._lade_sprecher()
         self.sprecher = AusgabeSprecher(self.ausgabe, stimme)
         self.befehle = Befehlssatz(self.konf.befehle, self.modus, self.sprecher, self.sende)
-        wurzel = b.gedaechtnis_wurzel or (_daten_verzeichnis().parent if b.logordner is not None and not opt.fake
+        wurzel = b.gedaechtnis_wurzel or (jarvis_home() if b.logordner is not None and not opt.fake
                                           else None)
         gedaechtnis = None if wurzel is None else Gedaechtnis(
             wurzel, EchtzeitUhr(), modell_zusammenfasser(self.modell), schwaerzer=self.schwaerzer)

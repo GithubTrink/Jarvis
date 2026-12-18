@@ -30,6 +30,7 @@ def _leitplanken(request, tmp_path, monkeypatch):
         verzeichnis.mkdir(parents=True)
         verzeichnis.chmod(0o700)
         monkeypatch.setenv(var, str(verzeichnis))
+    monkeypatch.setenv("JARVIS_HOME", str(tmp_path / "xdg" / "jarvis"))
     # Der pre-commit-Hook vererbt GIT_INDEX_FILE/GIT_DIR; Tests mit eigenen Git-Verzeichnissen würden sonst den
     # echten Index überschreiben (und mit GIT_DIR sogar die Konfiguration des echten Repositorys, z. B. core.bare).
     for var in [v for v in os.environ if v.startswith("GIT_")]:

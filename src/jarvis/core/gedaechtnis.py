@@ -1,6 +1,6 @@
 """Gedächtnis (TASK-029, ARCH Stufe 1): Langzeitdateien im Prompt, Verdichtung, Aufräumen nach Pause.
 
-Ablage unter ``<wurzel>`` (``~/.local/share/jarvis``): ``memory/MEMORY.md``, ``memory/users/<user>.md`` (von Hand
+Ablage unter ``<wurzel>`` (``~/.jarvis``): ``memory/MEMORY.md``, ``memory/users/<user>.md`` (von Hand
 änderbar, maßgeblich), ``memory/journal.jsonl`` (Quelle jeder Übernahme), ``verlauf/<datum>.md`` (Tageszusammenfassung).
 
 Sicherheit: Inhalte der Dateien gehen als Daten in den Prompt (nie als Anweisung), Markierungen sind maskiert (A-8);

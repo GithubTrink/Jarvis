@@ -102,3 +102,4 @@
 | TASK-098  | CI-Pipeline: Qt-Systembibliotheken installieren (libEGL fehlte, alle Läufe seit TASK-032 rot) |
 | TASK-099  | Keine Eskalation auf dasselbe Modell (Start mit --modell sonnet) |
 | TASK-100  | Zeittests getrennt ohne Abdeckungsmessung ausführen (Marker zeit) |
+| TASK-101  | Datenverzeichnis ~/.jarvis statt ~/.local/share/jarvis |

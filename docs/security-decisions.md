@@ -32,7 +32,7 @@ Regeln:
 | Klasse | Daten | Ort | Verlässt den Rechner? | Schutz |
 |---|---|---|---|---|
 | **geheim** | API-Schlüssel | `.env` | nur als HTTP-Header an Anthropic | §2 |
-| **vertraulich, personenbezogen** | Wortlaut, Tageszusammenfassungen, `MEMORY.md`, Nutzerprofil, Gedächtnisjournal | `~/.local/share/jarvis` (0700/0600) | Prompt-Inhalt an Anthropic (zur Verarbeitung, SYS-REQ-SEC-001); Sicherung aufs Netzlaufwerk | Dateirechte, Daten-Kennzeichnung im Prompt, Aufbewahrung 7 Tage für Wortlaut |
+| **vertraulich, personenbezogen** | Wortlaut, Tageszusammenfassungen, `MEMORY.md`, Nutzerprofil, Gedächtnisjournal | `~/.jarvis` (0700/0600) | Prompt-Inhalt an Anthropic (zur Verarbeitung, SYS-REQ-SEC-001); Sicherung aufs Netzlaufwerk | Dateirechte, Daten-Kennzeichnung im Prompt, Aufbewahrung 7 Tage für Wortlaut |
 | **vertraulich, Audio** | Mikrofonsignal | nur Arbeitsspeicher; Debug: `debug/audio/` | nie | SWR-VOICE-008; Mute: nur Vosk |
 | **intern** | Anfrageprotokoll (ohne Inhalte), Kosten, Konfiguration | lokal | Kosten nein; Konfiguration nein | Schwärzung, keine Inhalte |
 | **öffentlich** | Code, Doku, Standardkonfiguration | Repo | ja (GitHub) | Secret-Scan |

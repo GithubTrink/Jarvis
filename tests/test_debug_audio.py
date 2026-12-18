@@ -25,7 +25,7 @@ KONFIG = Vad(nachlauf_s=0.3, block_s=0.032)
 
 
 def _daten() -> Path:
-    return Path(os.environ["XDG_DATA_HOME"])
+    return Path(os.environ["JARVIS_HOME"])
 
 
 def _alle_dateien() -> list[Path]:
@@ -149,9 +149,9 @@ def test_datei_ist_16_khz_mono_wav():
 
 
 def test_datenverzeichnis_ohne_xdg(monkeypatch, tmp_path):
-    monkeypatch.delenv("XDG_DATA_HOME")
+    monkeypatch.delenv("JARVIS_HOME")
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert datenverzeichnis() == tmp_path / ".local" / "share" / "jarvis"
+    assert datenverzeichnis() == tmp_path / ".jarvis"
 
 
 def test_aufbewahrung_hoechstens_24_h():

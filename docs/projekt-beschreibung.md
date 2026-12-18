@@ -44,7 +44,7 @@ Das System wird modular aufgebaut, damit Fähigkeiten und Werkzeuge schrittweise
 
 ## Rahmenbedingungen
 - Plattform/Technik: Python-Kern und PySide6-Anzeige als getrennte Prozesse; Claude über das Agent SDK; Werkzeuge als MCP-Server; Piper als Stimme.
-- Daten und Datenschutz: Gedächtnis, Verlauf und Protokoll werden lokal unter `~/.local/share/jarvis/` gespeichert und nächtlich auf das Netzlaufwerk gesichert. Zur Verarbeitung gehen Gesprächsinhalte an die Claude-API; bei einer Cloud-Spracherkennung verlässt auch Audio das Haus. Aufbewahrung: Wortlaut und Protokoll 7 Tage, Tageszusammenfassungen dauerhaft (konzept §8.3). Geheimnisse nur in `.env` (Entwicklung) bzw. KeePassXC.
+- Daten und Datenschutz: Gedächtnis, Verlauf und Protokoll werden lokal unter `~/.jarvis/` gespeichert und nächtlich auf das Netzlaufwerk gesichert. Zur Verarbeitung gehen Gesprächsinhalte an die Claude-API; bei einer Cloud-Spracherkennung verlässt auch Audio das Haus. Aufbewahrung: Wortlaut und Protokoll 7 Tage, Tageszusammenfassungen dauerhaft (konzept §8.3). Geheimnisse nur in `.env` (Entwicklung) bzw. KeePassXC.
 - Zeit/Budget:
   - Stufe 1 bis 2027-01-31.
   - Betrieb von Jarvis: nur aus dem API-Guthaben von 100 USD im Monat, das der Max-Plan über eine verknüpfte API-Organisation enthält; kein Nachkauf; zu Beginn kein Tageslimit; Warnung ab 80 %, Stopp der Modellaufrufe bei leerem Guthaben bis Monatswechsel.

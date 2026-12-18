@@ -10,7 +10,7 @@
 ## 1 Ablage
 
 ```
-~/.local/share/jarvis/                 0700 – lokale SSD
+~/.jarvis/                 0700 – lokale SSD
 ├── memory/                            maßgeblich, Markdown, vom User änderbar          → Sicherung
 │   ├── MEMORY.md                      Langzeitwissen (immer im Kontext, Budget)
 │   └── users/stefan.md                Nutzerprofil (immer im Kontext, Budget)

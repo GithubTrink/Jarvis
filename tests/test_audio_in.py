@@ -466,8 +466,8 @@ def test_silero_fuehrt_zustand_und_kontext_mit():
 
 
 def test_silero_modellpfad_im_datenverzeichnis(tmp_path, monkeypatch):
-    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    assert silero_modellpfad() == tmp_path / "jarvis" / "modelle" / "silero_vad_v6.onnx"
+    monkeypatch.setenv("JARVIS_HOME", str(tmp_path))
+    assert silero_modellpfad() == tmp_path / "modelle" / "silero_vad_v6.onnx"
 
 
 def test_silero_ohne_modell_scheitert_laut(tmp_path):

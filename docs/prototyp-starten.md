@@ -58,9 +58,9 @@ Echo-Unterdrückung von PipeWire geladen ist (sonst Meldung und Rückfall auf Te
 
 Alle Python-Pakete sind in `.venv` vorhanden (PySide6, onnxruntime, onnx-asr, vosk, piper-tts, sounddevice,
 anthropic); ffmpeg und pactl sind installiert. **Es fehlen die Modelldateien**, das Verzeichnis
-`~/.local/share/jarvis/` gibt es noch nicht:
+`~/.jarvis/` gibt es noch nicht:
 
-| Teil | Erwarteter Ort unter `~/.local/share/jarvis/modelle/` | Folge, wenn es fehlt |
+| Teil | Erwarteter Ort unter `~/.jarvis/modelle/` | Folge, wenn es fehlt |
 |---|---|---|
 | Parakeet TDT 0.6B v3 (int8 U8U8, mit `sha256.json`) | `parakeet-v3-u8/` | `--sprache` fällt auf Text zurück |
 | Silero VAD | `silero_vad_v6.onnx` | einfache Pegelerkennung statt VAD (ungenauer) |

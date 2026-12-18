@@ -8,12 +8,13 @@ Downloads (SD-01). piper-tts ist GPL-3.0 und nur für den privaten Einsatz freig
 from __future__ import annotations
 
 import json
-import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
+
+from jarvis.pfade import modelle_verzeichnis
 
 THREADS = 2
 _NAME = re.compile(r"[A-Za-z0-9_-]+")
@@ -24,8 +25,7 @@ class StimmeFehlt(FileNotFoundError):
 
 
 def stimmen_verzeichnis() -> Path:
-    basis = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(basis) / "jarvis" / "modelle" / "piper"
+    return modelle_verzeichnis() / "piper"
 
 
 class PiperSynthese:

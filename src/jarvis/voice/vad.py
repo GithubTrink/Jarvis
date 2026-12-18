@@ -10,7 +10,6 @@
 
 from __future__ import annotations
 
-import os
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -18,6 +17,8 @@ from pathlib import Path
 from typing import Protocol
 
 import numpy as np
+
+from jarvis.pfade import modelle_verzeichnis
 
 RATE = 16000
 SILERO_BLOCK = 512  # 32 ms bei 16 kHz
@@ -32,9 +33,8 @@ class Sprachwahrscheinlichkeit(Protocol):
 
 
 def silero_modellpfad() -> Path:
-    """Ablage des Silero-Modells im Datenverzeichnis (``$XDG_DATA_HOME/jarvis/modelle``)."""
-    basis = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(basis) / "jarvis" / "modelle" / SILERO_DATEI
+    """Ablage des Silero-Modells im Datenverzeichnis (``~/.jarvis/modelle``)."""
+    return modelle_verzeichnis() / SILERO_DATEI
 
 
 class SileroVad:

@@ -62,9 +62,10 @@ def pfade_festhalten(verzeichnisse: Iterable[os.PathLike | str]) -> tuple[Path, 
 
 
 _HEIM = Path.home()  # beim Import, vor jeder Umlenkung von HOME
-_ECHT_DATA = _HEIM / ".local" / "share" / "jarvis"
+_ECHT_DATA = _HEIM / ".jarvis"
+_ALT_DATA = _HEIM / ".local" / "share" / "jarvis"  # früherer Ort, bleibt geschützt
 _ECHT_CONFIG = _HEIM / ".config" / "jarvis"
-ECHTE_PFADE: tuple[Path, ...] = pfade_festhalten([_ECHT_DATA, _ECHT_CONFIG])
+ECHTE_PFADE: tuple[Path, ...] = pfade_festhalten([_ECHT_DATA, _ALT_DATA, _ECHT_CONFIG])
 
 
 def echte_verzeichnisse() -> tuple[Path, Path]:

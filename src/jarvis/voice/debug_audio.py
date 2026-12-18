@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from jarvis.core.uhr import Uhr, Zeitgeber
+from jarvis.pfade import jarvis_home
 
 AUFBEWAHRUNG_MAX = timedelta(hours=24)
 _FORMAT = "%Y%m%dT%H%M%S%f%z"
@@ -24,8 +25,7 @@ _PRAEFIX = "aeusserung-"
 
 
 def datenverzeichnis() -> Path:
-    basis = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(basis) / "jarvis"
+    return jarvis_home()
 
 
 class DebugMitschnitt:

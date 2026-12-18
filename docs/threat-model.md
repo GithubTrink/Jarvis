@@ -22,7 +22,7 @@ Komponenten und Flüsse: `docs/architecture.md` §3–§4. Vertrauensgrenzen:
 | API-Schlüssel (Guthaben 100 USD/Monat) | kritisch | Creator | `.env` (später KeePassXC) |
 | Admin-Schlüssel für Kostenabfrage – **erst Stufe 2, in Stufe 1 nicht vorhanden** (K-05) | kritisch (verwaltet die Organisation) | Creator | `.env` (später KeePassXC) |
 | Schlüssel/Guthaben des Ausweichzugangs (falls eingerichtet) | hoch | Creator | `.env` |
-| Gedächtnis, Profil, Tageszusammenfassungen | hoch | Creator | `~/.local/share/jarvis/memory`, `verlauf` |
+| Gedächtnis, Profil, Tageszusammenfassungen | hoch | Creator | `~/.jarvis/memory`, `verlauf` |
 | Wortlaut des Dialogs (7 Tage) | hoch | Creator (+ Dritte, über die gesprochen wird) | `verlauf/wortlaut` |
 | Raumaudio | hoch | alle Anwesenden | Arbeitsspeicher; Debug: Datei |
 | Kostenstand/Budget | mittel | Creator | `zustand.sqlite` |
