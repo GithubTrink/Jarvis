@@ -60,164 +60,178 @@ Flickable {
                 spacing: Tok.space.xs * ansicht.skala
 
                 // Überschrift: h2 weiß, h3 Cyan
-                Text {
-                    objectName: "ueberschrift"
-                    visible: block.art === "h"
-                    width: Math.min(parent.width, ansicht.textBreite * ansicht.skala)
-                    text: block.art === "h" ? block.modelData.text : ""
-                    textFormat: Text.PlainText
-                    wrapMode: Text.Wrap
-                    font.family: Tok.schrift.familie
-                    font.bold: true
-                    font.pixelSize: (block.art === "h" && block.modelData.stufe === 3
-                                     ? Tok.schrift.groesse.h3 : Tok.schrift.groesse.h2) * ansicht.skala
-                    color: block.art === "h" && block.modelData.stufe === 3 ? Tok.farbe.accent : Tok.farbe.text_strong
-                    Accessible.role: Accessible.Heading
-                    Accessible.name: text
+                Repeater {
+                    model: block.art === "h" ? 1 : 0
+                    delegate: Text {
+                        objectName: "ueberschrift"
+                        width: Math.min(parent.width, ansicht.textBreite * ansicht.skala)
+                        text: block.art === "h" ? block.modelData.text : ""
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        font.family: Tok.schrift.familie
+                        font.bold: true
+                        font.pixelSize: (block.art === "h" && block.modelData.stufe === 3
+                                         ? Tok.schrift.groesse.h3 : Tok.schrift.groesse.h2) * ansicht.skala
+                        color: block.art === "h" && block.modelData.stufe === 3 ? Tok.farbe.accent : Tok.farbe.text_strong
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text
+                    }
                 }
 
                 // Absatz; der erste Absatz ist der Vorspann mit Linie links
-                Row {
-                    visible: block.art === "absatz"
-                    spacing: Tok.space.m * ansicht.skala
-                    Rectangle {
-                        visible: absatz.vorspann
-                        width: Tok.groesse.lead_border
-                        height: absatz.height
-                        color: Tok.farbe.accent
-                    }
-                    Text {
-                        id: absatz
-                        objectName: "absatz"
-                        property bool vorspann: block.art === "absatz" && block.modelData.vorspann === true
-                        width: Math.min(ansicht.width, ansicht.textBreite * ansicht.skala)
-                               - (vorspann ? Tok.groesse.lead_border + Tok.space.m * ansicht.skala : 0)
-                        text: block.art === "absatz" ? block.modelData.text : ""
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        lineHeight: Tok.schrift.zeilenhoehe.body
-                        font.family: Tok.schrift.familie
-                        font.pixelSize: ansicht.bodyGroesse * ansicht.skala
-                        color: vorspann ? Tok.farbe.text_lead : Tok.farbe.text
+                Repeater {
+                    model: block.art === "absatz" ? 1 : 0
+                    delegate: Row {
+                        spacing: Tok.space.m * ansicht.skala
+                        Rectangle {
+                            visible: absatz.vorspann
+                            width: Tok.groesse.lead_border
+                            height: absatz.height
+                            color: Tok.farbe.accent
+                        }
+                        Text {
+                            id: absatz
+                            objectName: "absatz"
+                            property bool vorspann: block.art === "absatz" && block.modelData.vorspann === true
+                            width: Math.min(ansicht.width, ansicht.textBreite * ansicht.skala)
+                                   - (vorspann ? Tok.groesse.lead_border + Tok.space.m * ansicht.skala : 0)
+                            text: block.art === "absatz" ? block.modelData.text : ""
+                            textFormat: Text.PlainText
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            lineHeight: Tok.schrift.zeilenhoehe.body
+                            font.family: Tok.schrift.familie
+                            font.pixelSize: ansicht.bodyGroesse * ansicht.skala
+                            color: vorspann ? Tok.farbe.text_lead : Tok.farbe.text
+                        }
                     }
                 }
 
                 // Liste (geordnet oder nicht), Einzug 40 px
-                Column {
-                    visible: block.art === "liste"
-                    spacing: Tok.space.xxs * ansicht.skala * 1.5
-                    Repeater {
-                        model: block.art === "liste" ? block.modelData.eintraege : []
-                        delegate: Row {
-                            id: zeile
-                            required property int index
-                            required property string modelData
-                            leftPadding: Tok.space.xxl * ansicht.skala
-                            spacing: Tok.space.xs * ansicht.skala
-                            Text {
-                                objectName: "listenmarke"
-                                width: ansicht.bodyGroesse * 1.5 * ansicht.skala
-                                horizontalAlignment: Text.AlignRight
-                                text: block.modelData.geordnet ? (zeile.index + 1) + "." : "•"
-                                textFormat: Text.PlainText
-                                font.family: Tok.schrift.familie
-                                font.pixelSize: ansicht.bodyGroesse * ansicht.skala
-                                color: Tok.farbe.accent
-                            }
-                            Text {
-                                objectName: "listeneintrag"
-                                width: Math.min(ansicht.width, ansicht.textBreite * ansicht.skala)
-                                       - zeile.leftPadding - ansicht.bodyGroesse * 1.5 * ansicht.skala - zeile.spacing
-                                text: zeile.modelData
-                                textFormat: Text.PlainText
-                                wrapMode: Text.Wrap
-                                font.family: Tok.schrift.familie
-                                font.pixelSize: ansicht.bodyGroesse * ansicht.skala
-                                color: Tok.farbe.text
+                Repeater {
+                    model: block.art === "liste" ? 1 : 0
+                    delegate: Column {
+                        spacing: Tok.space.xxs * ansicht.skala * 1.5
+                        Repeater {
+                            model: block.art === "liste" ? block.modelData.eintraege : []
+                            delegate: Row {
+                                id: zeile
+                                required property int index
+                                required property string modelData
+                                leftPadding: Tok.space.xxl * ansicht.skala
+                                spacing: Tok.space.xs * ansicht.skala
+                                Text {
+                                    objectName: "listenmarke"
+                                    width: ansicht.bodyGroesse * 1.5 * ansicht.skala
+                                    horizontalAlignment: Text.AlignRight
+                                    text: block.modelData.geordnet ? (zeile.index + 1) + "." : "•"
+                                    textFormat: Text.PlainText
+                                    font.family: Tok.schrift.familie
+                                    font.pixelSize: ansicht.bodyGroesse * ansicht.skala
+                                    color: Tok.farbe.accent
+                                }
+                                Text {
+                                    objectName: "listeneintrag"
+                                    width: Math.min(ansicht.width, ansicht.textBreite * ansicht.skala)
+                                           - zeile.leftPadding - ansicht.bodyGroesse * 1.5 * ansicht.skala - zeile.spacing
+                                    text: zeile.modelData
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                    font.family: Tok.schrift.familie
+                                    font.pixelSize: ansicht.bodyGroesse * ansicht.skala
+                                    color: Tok.farbe.text
+                                }
                             }
                         }
                     }
                 }
 
                 // Tabelle: höchstens Panelbreite, gleich breite Spalten, Zellen umbrechen
-                GridLayout {
-                    id: tabelle
-                    visible: block.art === "tabelle"
-                    width: parent.width
-                    columns: block.art === "tabelle" ? Math.max(1, block.modelData.kopf.length) : 1
-                    columnSpacing: 0
-                    rowSpacing: 0
-                    Repeater {
-                        model: block.art === "tabelle"
-                               ? block.modelData.kopf.concat([].concat.apply([], block.modelData.zeilen)) : []
-                        delegate: Rectangle {
-                            required property int index
-                            required property string modelData
-                            readonly property bool istKopf: index < tabelle.columns
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Layout.preferredWidth: 1
-                            implicitHeight: zelle.implicitHeight + 2 * 8 * ansicht.skala
-                            color: istKopf ? Tok.farbe.code_inline_bg : "transparent"
-                            border.width: Tok.border.thin
-                            border.color: Tok.farbe.line_table
-                            Text {
-                                id: zelle
-                                objectName: "tabellenzelle"
-                                property bool kopf: parent.istKopf
-                                x: 20 * ansicht.skala
-                                y: 8 * ansicht.skala
-                                width: parent.width - 2 * x
-                                text: parent.modelData
-                                textFormat: Text.PlainText
-                                wrapMode: Text.Wrap
-                                font.family: Tok.schrift.familie
-                                font.bold: kopf
-                                font.pixelSize: ansicht.tabellenGroesse * ansicht.skala
-                                color: kopf ? Tok.farbe.accent : Tok.farbe.text
+                Repeater {
+                    model: block.art === "tabelle" ? 1 : 0
+                    delegate: GridLayout {
+                        id: tabelle
+                        width: parent.width
+                        columns: block.art === "tabelle" ? Math.max(1, block.modelData.kopf.length) : 1
+                        columnSpacing: 0
+                        rowSpacing: 0
+                        Repeater {
+                            model: block.art === "tabelle"
+                                   ? block.modelData.kopf.concat([].concat.apply([], block.modelData.zeilen)) : []
+                            delegate: Rectangle {
+                                required property int index
+                                required property string modelData
+                                readonly property bool istKopf: index < tabelle.columns
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredWidth: 1
+                                implicitHeight: zelle.implicitHeight + 2 * 8 * ansicht.skala
+                                color: istKopf ? Tok.farbe.code_inline_bg : "transparent"
+                                border.width: Tok.border.thin
+                                border.color: Tok.farbe.line_table
+                                Text {
+                                    id: zelle
+                                    objectName: "tabellenzelle"
+                                    property bool kopf: parent.istKopf
+                                    x: 20 * ansicht.skala
+                                    y: 8 * ansicht.skala
+                                    width: parent.width - 2 * x
+                                    text: parent.modelData
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                    font.family: Tok.schrift.familie
+                                    font.bold: kopf
+                                    font.pixelSize: ansicht.tabellenGroesse * ansicht.skala
+                                    color: kopf ? Tok.farbe.accent : Tok.farbe.text
+                                }
                             }
                         }
                     }
                 }
 
                 // Hinweis, wenn die Tabelle im Modell gekürzt wurde (Grenzen in anzeige/markdown.py)
-                Text {
-                    objectName: "tabellenHinweis"
-                    visible: block.art === "tabelle" && block.modelData.gekuerzt === true
-                    text: "… Tabelle gekürzt"
-                    textFormat: Text.PlainText
-                    font.family: Tok.schrift.familie
-                    font.italic: true
-                    font.pixelSize: ansicht.tabellenGroesse * ansicht.skala
-                    color: Tok.farbe.warn
+                Repeater {
+                    model: block.art === "tabelle" && block.modelData.gekuerzt === true ? 1 : 0
+                    delegate: Text {
+                        objectName: "tabellenHinweis"
+                        visible: block.art === "tabelle" && block.modelData.gekuerzt === true
+                        text: "… Tabelle gekürzt"
+                        textFormat: Text.PlainText
+                        font.family: Tok.schrift.familie
+                        font.italic: true
+                        font.pixelSize: ansicht.tabellenGroesse * ansicht.skala
+                        color: Tok.farbe.warn
+                    }
                 }
 
                 // Code-Block: Umbruch an der Breite der Fläche, kein waagerechtes Scrollen
-                Rectangle {
-                    objectName: "codeBlock"
-                    visible: block.art === "code"
-                    width: parent.width
-                    height: codeText.implicitHeight + 2 * Tok.space.m * ansicht.skala
-                    color: Tok.farbe.code_bg
-                    Rectangle {
-                        width: Tok.groesse.code_border_left
-                        height: parent.height
-                        color: Tok.farbe.accent
-                    }
-                    Text {
-                        id: codeText
-                        objectName: "codeText"
-                        x: Tok.groesse.code_border_left + Tok.space.l * ansicht.skala
-                        y: Tok.space.m * ansicht.skala
-                        width: parent.width - x - Tok.space.l * ansicht.skala
-                        text: block.art === "code" ? block.modelData.text : ""
-                        textFormat: Text.PlainText
-                        wrapMode: Text.WrapAnywhere
-                        font.family: Tok.schrift.familie_mono
-                        font.pixelSize: Tok.schrift.groesse.code * ansicht.skala
-                        color: Tok.farbe.text
+                Repeater {
+                    model: block.art === "code" ? 1 : 0
+                    delegate: Rectangle {
+                        objectName: "codeBlock"
+                        width: parent.width
+                        height: codeText.implicitHeight + 2 * Tok.space.m * ansicht.skala
+                        color: Tok.farbe.code_bg
+                        Rectangle {
+                            width: Tok.groesse.code_border_left
+                            height: parent.height
+                            color: Tok.farbe.accent
+                        }
+                        Text {
+                            id: codeText
+                            objectName: "codeText"
+                            x: Tok.groesse.code_border_left + Tok.space.l * ansicht.skala
+                            y: Tok.space.m * ansicht.skala
+                            width: parent.width - x - Tok.space.l * ansicht.skala
+                            text: block.art === "code" ? block.modelData.text : ""
+                            textFormat: Text.PlainText
+                            wrapMode: Text.WrapAnywhere
+                            font.family: Tok.schrift.familie_mono
+                            font.pixelSize: Tok.schrift.groesse.code * ansicht.skala
+                            color: Tok.farbe.text
+                        }
                     }
                 }
+
             }
         }
     }

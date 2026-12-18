@@ -101,7 +101,7 @@ Flickable {
                         width: parent.width
                         text: schritt.modelData.titel
                         textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         font.family: Tok.schrift.familie
                         font.bold: true
                         font.pixelSize: Tok.schrift.groesse.step_title * ansicht.skala
@@ -113,7 +113,7 @@ Flickable {
                         width: parent.width
                         text: schritt.modelData.detail
                         textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         font.family: Tok.schrift.familie
                         font.pixelSize: Tok.schrift.groesse.step_detail * ansicht.skala
                         color: schritt.status === "aktuell" ? Tok.farbe.text : Tok.farbe.text_muted

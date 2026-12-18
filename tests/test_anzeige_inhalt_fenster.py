@@ -32,6 +32,7 @@ from tests.test_dialog import ListenBearbeiter, _aeusserung, _lauf, _warte_bis  
 
 EVIDENZ = os.environ.get("JARVIS_EVIDENZ_DIR")
 PLAINTEXT = 0  # Text.PlainText (QQuickText::TextFormat)
+WRAP_WORT_ODER_UEBERALL = 4  # Text.WrapAtWordBoundaryOrAnywhere
 WRAP_ANYWHERE = 3  # Text.WrapAnywhere
 TOK = lade_tokens()
 
@@ -183,7 +184,7 @@ def test_code_bricht_um_und_scrollt_nicht_waagerecht(ui):
     w = fenster.contentItem()
     ansicht = element(w, "langfassungAnsicht")
     code = element(w, "codeText")
-    assert aufzaehlung(code, "wrapMode") == WRAP_ANYWHERE
+    assert aufzaehlung(code, "wrapMode") == WRAP_ANYWHERE  # Code: überall umbrechen (UX-Spez. §3.6)
     assert code.property("width") <= ansicht.property("width")
     assert code.property("contentWidth") <= ansicht.property("width") + 1
     assert code.property("contentHeight") > 2 * code.property("font").pixelSize()  # mehrere Zeilen
@@ -392,7 +393,7 @@ def test_weiter_runter_verschiebt_um_eine_seite_und_bleibt_am_ende_stehen(ui):
     pump()
     foto(fenster, "SWR-UI-008_vor_dem_scrollen.png")
     bearbeiter = ListenBearbeiter()
-    dialog, anzeige, _, _, _, _, erkenner = _dialog(*["Weiter runter"] * 12, "Weiter hoch", "Weiter hoch",
+    dialog, anzeige, _, _, _, _, erkenner = _dialog(*["Weiter runter"] * 12, *["Weiter hoch"] * 6,
                                                     bearbeiter=bearbeiter)
     gesendet = 0
 
@@ -418,12 +419,14 @@ def test_weiter_runter_verschiebt_um_eine_seite_und_bleibt_am_ende_stehen(ui):
         assert positionen[-1] == positionen[-2]  # und dort bleibt die Position stehen
         assert max(positionen) <= maximum + 1.0
         assert await sprich() == pytest.approx(maximum - 0.8 * hoehe, abs=1.5)  # „Weiter hoch“
-        assert await sprich() == pytest.approx(max(0.0, maximum - 1.6 * hoehe), abs=1.5)
+        hoch = [await sprich() for _ in range(5)]
+        assert hoch == sorted(hoch, reverse=True)
+        assert hoch[-1] == 0  # nach mehrmals „Weiter hoch“ steht die Ansicht oben
         await dialog.stoppen()
 
     _lauf(ablauf())
     scrollen = [n for n in anzeige.nachrichten if n["typ"] == "scrollen"]
-    assert [n["richtung"] for n in scrollen] == ["runter"] * 12 + ["hoch"] * 2
+    assert [n["richtung"] for n in scrollen] == ["runter"] * 12 + ["hoch"] * 6
     assert bearbeiter.anfragen == []  # kein Modellaufruf: der Befehl erreicht den Bearbeiter nie
 
 
@@ -563,3 +566,49 @@ def test_einzeilige_felder_haben_maximumlinecount_1(ui):
     (f,) = zusatzfenster()
     titel = element(f.contentItem(), "fensterTitel")
     assert titel.property("maximumLineCount") == 1 and titel.property("text") == "Titel zweite Zeile"
+
+
+# ── Gemeinsame Grenze für Delegates, Wortlänge (SEC-F-12 … -14) ──
+
+
+def _texte_mit_umbruch(wurzel):
+    return [o for o in items(wurzel) if o.metaObject().className().startswith("QQuickText")
+            and o.objectName() in ("absatz", "ueberschrift", "listeneintrag", "tabellenzelle", "tabellenHinweis")]
+
+
+def test_fliesstext_bricht_bei_wortgrenze_oder_ueberall_um(ui):
+    z, fenster = ui
+    z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="## h\n\ntext\n\n- l\n\na|b\n-|-\n1|2"))
+    pump()
+    texte = _texte_mit_umbruch(fenster.contentItem())
+    assert len(texte) >= 5
+    assert all(aufzaehlung(t, "wrapMode") == WRAP_WORT_ODER_UEBERALL for t in texte if t.property("visible"))
+
+
+LANG = "x" * 200_000
+GRENZ_FAELLE = {
+    "liste_200kb": "\n".join(f"- {i}" for i in range(50_000))[:200_000],
+    "tabellen_22000": ("a|b\n-|-\n1|2\n\n" * 22_000)[:200_000],
+    "absaetze_2000": "\n\n".join(["kurz"] * 2000),
+    "ueberschrift_ohne_leerzeichen": "# " + LANG,
+    "absatz_ohne_leerzeichen": LANG,
+    "tabellenzelle_ohne_leerzeichen": "a|b\n-|-\n" + LANG[:100_000] + "|" + LANG[:90_000],
+    "listeneintrag_ohne_leerzeichen": "- " + LANG,
+}
+
+
+@pytest.mark.parametrize("name", sorted(GRENZ_FAELLE))
+def test_engine_rendert_grenzfaelle_schnell_und_klein(ui, name):
+    z, fenster = ui
+    vorher = rss_mb()
+    t0 = time.perf_counter()
+    z.verarbeite(nachricht("langfassung", antwort_id="a", markdown=GRENZ_FAELLE[name]))
+    pump()
+    QTest.qWait(50)
+    assert time.perf_counter() - t0 < 1.0, name
+    assert rss_mb() - vorher < 150, name
+    w = fenster.contentItem()
+    namen = ("absatz", "ueberschrift", "listeneintrag", "tabellenzelle", "tabellenHinweis")
+    assert sum(len(sichtbar(w, n)) for n in namen) <= 400  # gemeinsame Grenze je Dokument
+    assert all(len(t) <= 5001 for n in ("absatz", "ueberschrift", "listeneintrag", "tabellenzelle")
+               for t in sichtbar(w, n))
