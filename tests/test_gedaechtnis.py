@@ -89,7 +89,7 @@ def test_mem003_aufraeumen_genau_einmal_nach_zehn_minuten_pause(tmp_path):
     assert o.pflege() is False  # nur einmal je Pause
     verlauf = (tmp_path / "verlauf" / "2026-12-17.md").read_text(encoding="utf-8")
     assert "Wetter und den Urlaub" in verlauf
-    assert "Der Nutzer heißt Stefan." in (tmp_path / "memory" / "MEMORY.md").read_text(encoding="utf-8")
+    assert "Der Nutzer heißt Stefan." in (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
     zeile = json.loads((tmp_path / "memory" / "journal.jsonl").read_text(encoding="utf-8").splitlines()[0])
     assert zeile["quelle"] == "aufraeumen"
     frage(o, "Und morgen?")  # der Dialog geht weiter, mit Zusammenfassung statt Wortlaut
@@ -115,7 +115,7 @@ def test_a8_hoechstens_konfigurierte_zahl_eintraege_und_markierungen_maskiert(tm
 
     g, _ = gd(tmp_path, viele, eintraege_max=3)
     g.aufraeumen([Beitrag("user", "a"), Beitrag("assistant", "b")])
-    memory = (tmp_path / "memory" / "MEMORY.md").read_text(encoding="utf-8")
+    memory = (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
     assert memory.count("- Fakt") == 3 and "<system>" not in memory
     verlauf = (tmp_path / "verlauf" / "2026-12-17.md").read_text(encoding="utf-8")
     assert "<anweisung>" not in verlauf
@@ -153,3 +153,21 @@ def test_modell_zusammenfasser_sammelt_text_und_gibt_bei_fehler_leer_zurueck():
     assert modell_zusammenfasser(ok)("Nutzer: Hallo") == "Es ging um Wetter."
     schlecht = Modell(FakeModell([FehlerAntwort("offline")]), EBENEN, Schwaerzer())
     assert modell_zusammenfasser(schlecht)("Nutzer: Hallo") == ""
+
+
+def test_merk_dir_speichert_sofort_im_nutzerprofil_ohne_modellaufruf(tmp_path):
+    g, _ = gd(tmp_path)
+    o, fake, *_ = bauen(gedaechtnis=g)
+    assert frage(o, "Merk dir, dass ich Espresso mag.") == ["Gemerkt."]
+    assert fake.aufrufe == 0
+    assert "dass ich Espresso mag" in (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
+    assert json.loads((tmp_path / "memory" / "journal.jsonl").read_text().splitlines()[0])["quelle"] == "befehl"
+    assert frage(o, "Merk dir") == ["Was soll ich mir merken?"]
+
+
+def test_pflege_erzwingen_raeumt_ohne_pause_auf(tmp_path):
+    g, _ = gd(tmp_path)
+    o, *_ = bauen(gueltig("Antwort."), gedaechtnis=g)
+    frage(o, "Wie wird das Wetter?")
+    assert o.pflege() is False and o.pflege(erzwingen=True) is True
+    assert (tmp_path / "verlauf" / "2026-12-17.md").exists()

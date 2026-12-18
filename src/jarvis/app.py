@@ -693,6 +693,9 @@ class Laufzeit:
         if self.eingang is not None:
             self.eingang.stoppen()
         await self.dialog.stoppen()
+        if self.orchestrator.hat_gedaechtnis:  # offenen Dialog vor dem Ende ins Gedächtnis übernehmen
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(asyncio.to_thread(self.orchestrator.pflege, True), timeout=20)
         if self.server is not None:
             await self.server.stop()
         if self._anzeige_prozess is not None:

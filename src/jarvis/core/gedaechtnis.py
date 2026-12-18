@@ -117,6 +117,15 @@ class Gedaechtnis:
         self._uebernehme(tag, jetzt, merken[: self.e.eintraege_max])
         return _zusammenfassungsbeitraege(zusammen)
 
+    def merke(self, text: str, quelle: str = "befehl") -> bool:
+        """Sofort ins Nutzerprofil („Merk dir …“); ``False`` bei leerem Text."""
+        text = " ".join(text.split())[:500]
+        if not text:
+            return False
+        jetzt = self.jetzt()
+        self._uebernehme(jetzt.date().isoformat(), jetzt, [text], quelle)
+        return True
+
     # ── Innen ───────────────────────────────────────────────────
 
     def _fasse(self, text: str) -> tuple[str, list[str]] | None:
@@ -143,14 +152,15 @@ class Gedaechtnis:
         kopf = "" if pfad.exists() else f"# {tag}\n"
         self._schreibe(pfad, f"{kopf}\n## {jetzt:%H:%M}\n{maskiere(zusammen)}\n")
 
-    def _uebernehme(self, tag: str, jetzt: datetime, eintraege: list[str]) -> None:
+    def _uebernehme(self, tag: str, jetzt: datetime, eintraege: list[str], quelle: str = "aufraeumen") -> None:
         if not eintraege:
             return
         memory = self._wurzel / "memory"
+        profil = memory / "users" / f"{self.e.nutzer}.md"
         zeilen = "".join(f"- {maskiere(e)}\n" for e in eintraege)
-        self._schreibe(memory / "MEMORY.md", f"\n## Gelernt am {tag}\n{zeilen}")
+        self._schreibe(profil, f"\n## Gelernt am {tag}\n{zeilen}")
         for e in eintraege:
-            satz = {"ts": jetzt.isoformat(), "quelle": "aufraeumen", "text": maskiere(e)}
+            satz = {"ts": jetzt.isoformat(), "quelle": quelle, "text": maskiere(e)}
             self._schreibe(memory / "journal.jsonl", json.dumps(satz, ensure_ascii=False) + "\n")
 
 

@@ -72,6 +72,9 @@ class Orchestrator:
         if treffer is not None:
             yield from self._befehle.fuehre_aus(treffer, tuple(self._letzte)).sprechen
             return
+        if self._gedaechtnis is not None and (merk := _merk_text(anfrage.text)) is not None:
+            yield "Gemerkt." if self._gedaechtnis.merke(merk) else "Was soll ich mir merken?"
+            return
         # Der erste vollständige Satz des Sprechtexts wird schon gesprochen, während die Antwort noch eintrifft;
         # Modus, Kürzung und Schritte folgen aus ``meta`` am Ende und gelten für den Rest.
         eingang: queue.Queue = queue.Queue()
@@ -107,13 +110,14 @@ class Orchestrator:
     def hat_gedaechtnis(self) -> bool:
         return self._gedaechtnis is not None
 
-    def pflege(self) -> bool:
+    def pflege(self, erzwingen: bool = False) -> bool:
         """Räumt einmal je Pause auf (Dialog → Zusammenfassung, Gedächtnis); ``True``, wenn aufgeräumt wurde."""
         g = self._gedaechtnis
         if g is None:
             return False
         with self._sperre:
-            if self._aufgeraeumt or self._zuletzt is None or (g.jetzt() - self._zuletzt).total_seconds() < g.e.pause_s:
+            if self._aufgeraeumt or self._zuletzt is None or (
+                    not erzwingen and (g.jetzt() - self._zuletzt).total_seconds() < g.e.pause_s):
                 return False
             self._aufgeraeumt = True  # auch bei Fehlschlag nur ein Versuch je Pause
             neu = g.aufraeumen(self._dialog)
@@ -219,3 +223,17 @@ def _ohne_bereits_gesprochenen(sprech: list[str], erster: str) -> list[str]:
             rest = text[len(ziel):].strip()
             return [*sprech[:i], *([rest] if rest else []), *sprech[i + 1:]]
     return sprech
+
+
+_MERKE = ("merk dir", "merke dir", "merk dir bitte", "bitte merk dir", "remember that", "souviens-toi que")
+
+
+def _merk_text(text: str) -> str | None:
+    """Text nach „Merk dir …“ (auch ohne Inhalt: leer); ``None``, wenn die Äußerung kein Merkbefehl ist."""
+    klein = " ".join(text.split())
+    unten = klein.lower()
+    for muster in sorted(_MERKE, key=len, reverse=True):
+        if unten.startswith(muster):
+            rest = klein[len(muster):].lstrip(" ,:.-")
+            return rest[:-1] if rest.endswith((".", "!")) else rest
+    return None
