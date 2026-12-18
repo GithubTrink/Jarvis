@@ -46,11 +46,11 @@
 Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks): Stufe, Version, Board, nächstes Ticket, „Wartet auf dich“. Nicht von Hand ändern; Notizen außerhalb der Marker.
 <!-- msdp:stand:begin -->
 - **Stufe:** S · **Version:** 0.1.0 · **letztes Release:** –
-- **In Arbeit / Prüfung:** TASK-089 – Aufräumen nach REVIEW-2026-12-18-aufblaehung (B-1 bis B-8) (implementation)
-- **Nächstes Ticket:** TASK-089 – Aufräumen nach REVIEW-2026-12-18-aufblaehung (B-1 bis B-8)
+- **In Arbeit / Prüfung:** –
+- **Nächstes Ticket:** EPIC-002 – Ausbaustufe 1 – Unterhaltung
 - **Blockiert:** TASK-033 (blocked)
 - **Wartet auf dich:** TASK-033 blockiert: ohne Grund
-- **Board:** Backlog 22 · Geplant 26 · In Arbeit 1 · Prüfung & Abnahme 0 · Erledigt 38 · Blockiert 1 · Verworfen 1
+- **Board:** Backlog 22 · Geplant 26 · In Arbeit 0 · Prüfung & Abnahme 0 · Erledigt 40 · Blockiert 1 · Verworfen 1
 <!-- msdp:stand:end -->
 
 ## Verweise

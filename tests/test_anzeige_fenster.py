@@ -73,12 +73,13 @@ def foto(fenster, name):
 # ── SWR-UI-001 ──────────────────────────────────────────────────
 
 
-def test_fenster_ist_rahmenlos_vollbild_auf_gewaehltem_screen(ui, qapp):
+def test_fenster_ist_klein_rahmenlos_und_oben_rechts_auf_gewaehltem_screen(ui, qapp):
     _, _, fenster = ui
     assert fenster.flags() & Qt.WindowType.FramelessWindowHint
     assert fenster.screen() is qapp.primaryScreen()
     geo = qapp.primaryScreen().geometry()
-    assert (fenster.width(), fenster.height()) == (geo.width(), geo.height())
+    assert fenster.width() < geo.width() and fenster.height() < geo.height()  # deckt den Desktop nicht ab
+    assert fenster.x() + fenster.width() <= geo.x() + geo.width() and fenster.y() >= geo.y()
     foto(fenster, "SWR-UI-001_hauptfenster.png")
 
 

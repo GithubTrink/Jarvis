@@ -1,7 +1,7 @@
-"""Anzeigeprozess: QML-Hauptfenster, IPC-Client, Zustandsobjekt.
+"""Anzeigeprozess: QML-Kernfenster, IPC-Client, Zustandsobjekt.
 
-Rahmenloses Vollbildfenster auf dem gewählten Monitor; ein Absturz beendet den Kern nicht, weil die Anzeige ein
-eigener Prozess und nur Client des Kern-Sockets ist.
+Kleines rahmenloses Kernfenster oben rechts auf dem gewählten Monitor; ein Absturz beendet den Kern nicht, weil die
+Anzeige ein eigener Prozess und nur Client des Kern-Sockets ist.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from jarvis.config.laden import KonfigFehler
 from jarvis.config.laden import lade as lade_konfiguration
 
 log = logging.getLogger(__name__)
+RAND_PX = 24
 QML_HAUPT = Path(__file__).resolve().parent / "qml" / "Main.qml"
 
 
@@ -36,7 +37,8 @@ def baue_fenster(zustand: AnzeigeZustand, tokens: dict, screen) -> tuple[QQmlApp
         raise RuntimeError("QML-Hauptfenster konnte nicht geladen werden")
     fenster = engine.rootObjects()[0]
     fenster.setScreen(screen)
-    fenster.setGeometry(screen.geometry())
+    geo = screen.geometry()
+    fenster.setPosition(geo.x() + geo.width() - fenster.width() - RAND_PX, geo.y() + RAND_PX)  # oben rechts
     return engine, fenster
 
 
@@ -64,7 +66,7 @@ def main(argv: list[str] | None = None, monitor: str | None = None) -> int:
     takt.setInterval(100)
     takt.timeout.connect(zustand.tick)
     engine, fenster = baue_fenster(zustand, lade_tokens(), screen)
-    fenster.showFullScreen()
+    fenster.show()
     takt.start()
     client.start()
     code = app.exec()

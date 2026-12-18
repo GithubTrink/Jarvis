@@ -35,7 +35,7 @@ class FakeApp:
 
 
 class FakeFenster:
-    def showFullScreen(self):
+    def show(self):
         pass
 
 

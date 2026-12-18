@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
 
-// Zusatzfenster: Verlauf und Hilfe als eigenes rahmenloses Fenster über der rechten Spalte; links bleibt der
-// Kern-Streifen frei, der Ring ist sichtbar. Mehrere Fenster stapeln sich mit 24 px Versatz (index = Stapelplatz).
+// Zusatzfenster: Verlauf und Hilfe als eigenes rahmenloses Fenster links vom Kernfenster, das Ring-Symbol bleibt
+// sichtbar. Mehrere Fenster stapeln sich mit 24 px Versatz (index = Stapelplatz).
 // Esc oder × schließen das Fenster und melden das dem Kern über das Zustandsobjekt (fenster_geschlossen).
 Window {
     id: fenster
@@ -11,17 +11,16 @@ Window {
     property var haupt
     readonly property real s: haupt.s
     readonly property real versatz: index * 24 * s
-    readonly property var rand: Tok.groesse.window_inset
 
     objectName: "zusatzfenster_" + modelData.id
     title: "Jarvis – " + modelData.kopf
     flags: Qt.Window | Qt.FramelessWindowHint
     transientParent: haupt
     color: Tok.farbe.surface_solid
-    x: haupt.x + rand.left * s + versatz
-    y: haupt.y + haupt.kopfHoehe + rand.top * s + versatz
-    width: haupt.width - (rand.left + rand.right) * s - versatz
-    height: haupt.height - haupt.kopfHoehe - (rand.top + rand.bottom) * s - versatz
+    x: haupt.inhaltX + versatz
+    y: haupt.inhaltY + versatz
+    width: haupt.inhaltBreite - versatz
+    height: haupt.inhaltHoehe - versatz
     visible: true
 
     function scrolle(richtung) {

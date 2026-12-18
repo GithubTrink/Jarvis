@@ -21,6 +21,7 @@ pytest.importorskip("PySide6")
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 from PySide6.QtQml import QQmlEngine, QQmlExpression  # noqa: E402
+from PySide6.QtQuick import QQuickWindow  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 
 from jarvis.anzeige import app as anzeige_app  # noqa: E402
@@ -89,10 +90,21 @@ def pump(n=5):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
-def items(item):
+def _kinder(item):
     yield item
     for kind in item.childItems():
-        yield from items(kind)
+        yield from _kinder(kind)
+
+
+def items(wurzel):
+    """Alle Elemente; für das Hauptfenster auch die seines Inhaltsfensters (Langfassung/Schritte)."""
+    if isinstance(wurzel, QQuickWindow):
+        yield from _kinder(wurzel.contentItem())
+        for w in QGuiApplication.topLevelWindows():
+            if w.objectName() == "inhaltfenster":
+                yield from _kinder(w.contentItem())
+    else:
+        yield from _kinder(wurzel)
 
 
 def sichtbar(wurzel, name, eigenschaft="text"):
@@ -111,7 +123,13 @@ def zusatzfenster():
     return [w for w in fenster if w.objectName().startswith("zusatzfenster_") and w.isVisible()]
 
 
+def inhaltsfenster():
+    return next(w for w in QGuiApplication.topLevelWindows() if w.objectName() == "inhaltfenster")
+
+
 def foto(fenster, name):
+    if fenster.objectName() == "hauptfenster" and inhaltsfenster().isVisible():
+        fenster = inhaltsfenster()  # der Inhalt liegt im eigenen Fenster
     bild = fenster.grabWindow()
     assert not bild.isNull() and bild.width() > 0
     if EVIDENZ:
@@ -152,7 +170,7 @@ def test_langfassung_zeigt_ueberschriften_listen_tabelle_und_code(ui):
     z, fenster = ui
     z.verarbeite(nachricht("langfassung", antwort_id="a-1", markdown=MARKDOWN))
     pump()
-    w = fenster.contentItem()
+    w = fenster
     assert sichtbar(w, "ueberschrift") == ["Überschrift zwei", "Überschrift drei"]
     assert sichtbar(w, "absatz") == ["Der Vorspann erklärt kurz, worum es geht.", "Fließtext mit fett und inline."]
     assert sichtbar(w, "listenmarke") == ["•", "•", "1.", "2."]
@@ -164,16 +182,17 @@ def test_langfassung_zeigt_ueberschriften_listen_tabelle_und_code(ui):
     assert sichtbar(w, "absatz", "vorspann") == [True, False]
     foto(fenster, "SWR-UI-003_langfassung_vier_elemente.png")
     # Bildvergleich: Code-Block und Tabellenkopf tragen die Farben aus den Tokens (Element zuvor in den Blick scrollen)
-    fenster.resize(fenster.width(), 540)  # niedrigeres Fenster: der Inhalt scrollt, die Bilder unterscheiden sich
+    # niedrigeres Fenster: der Inhalt scrollt, die Bilder unterscheiden sich
+    inhaltsfenster().resize(inhaltsfenster().width(), 540)
     QTest.qWait(50)
     ansicht = element(w, "langfassungAnsicht")
     code = element(w, "codeBlock")
     zeige(ansicht, code)
-    assert pixel(fenster.grabWindow(), code, code.width() - 6, 6) == TOK["farbe"]["code_bg"]
+    assert pixel(inhaltsfenster().grabWindow(), code, code.width() - 6, 6) == TOK["farbe"]["code_bg"]
     foto(fenster, "SWR-UI-003_langfassung_code_block.png")
     kopfzelle = [o for o in items(w) if o.objectName() == "tabellenzelle" and o.property("visible")][0].parentItem()
     zeige(ansicht, kopfzelle, davor=250.0)
-    assert pixel(fenster.grabWindow(), kopfzelle, 4, 4) == TOK["farbe"]["code_inline_bg"]
+    assert pixel(inhaltsfenster().grabWindow(), kopfzelle, 4, 4) == TOK["farbe"]["code_inline_bg"]
     foto(fenster, "SWR-UI-003_langfassung_tabelle.png")
 
 
@@ -181,7 +200,7 @@ def test_code_bricht_um_und_scrollt_nicht_waagerecht(ui):
     z, fenster = ui
     z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="```\n" + "x" * 600 + "\n```"))
     pump()
-    w = fenster.contentItem()
+    w = fenster
     ansicht = element(w, "langfassungAnsicht")
     code = element(w, "codeText")
     assert aufzaehlung(code, "wrapMode") == WRAP_ANYWHERE  # Code: überall umbrechen (UX-Spez. §3.6)
@@ -195,22 +214,22 @@ def test_neue_langfassung_springt_nach_oben_und_ersetzt(ui):
     z, fenster = ui
     z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="\n\n".join(f"Absatz {i}" * 20 for i in range(80))))
     pump()
-    ansicht = element(fenster.contentItem(), "langfassungAnsicht")
+    ansicht = element(fenster, "langfassungAnsicht")
     ansicht.setProperty("contentY", 300.0)
     z.verarbeite(nachricht("langfassung", antwort_id="b", markdown="Neu"))
     pump()
-    assert ansicht.property("contentY") == 0 and sichtbar(fenster.contentItem(), "absatz") == ["Neu"]
+    assert ansicht.property("contentY") == 0 and sichtbar(fenster, "absatz") == ["Neu"]
 
 
 def test_leerzustand_ohne_panel(ui):
     z, fenster = ui
-    assert element(fenster.contentItem(), "panel").property("visible") is False
+    assert element(fenster, "panel").property("visible") is False
     z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="x"))
     pump()
-    assert element(fenster.contentItem(), "panel").property("visible") is True
+    assert element(fenster, "panel").property("visible") is True
     z.verarbeite(nachricht("anzeige_leeren"))
     pump()
-    assert element(fenster.contentItem(), "panel").property("visible") is False
+    assert element(fenster, "panel").property("visible") is False
 
 
 # ── SWR-UI-005: Schrittansicht ──────────────────────────────────
@@ -222,7 +241,7 @@ def test_schrittansicht_5_schritte_aktuell_3(ui):
     z.verarbeite(nachricht("modus", modus="schritte", schritt=3, schritte_gesamt=5))
     z.verarbeite(nachricht("schritte", schritte={"eintraege": eintraege, "aktuell": 3}))
     pump()
-    w = fenster.contentItem()
+    w = fenster
     assert sichtbar(w, "schritt", "status") == ["erledigt", "erledigt", "aktuell", "offen", "offen"]
     assert sichtbar(w, "schrittTitel") == [f"Schritt {i} tun" for i in range(1, 6)]
     assert sichtbar(w, "schrittMarke") == ["✓", "✓", "3", "4", "5"]
@@ -241,7 +260,7 @@ def test_aktueller_schritt_wird_in_den_sichtbaren_bereich_gescrollt(ui):
     eintraege = [{"nr": i, "anzeige": f"Schritt {i}\n" + "Detail " * 30, "erledigt": i < 18} for i in range(1, 21)]
     z.verarbeite(nachricht("schritte", schritte={"eintraege": eintraege, "aktuell": 18}))
     QTest.qWait(100)  # Layout und erstes Bild abwarten
-    w = fenster.contentItem()
+    w = fenster
     ansicht = element(w, "schrittAnsicht")
     aktuell = [o for o in items(w) if o.objectName() == "schritt" and o.property("status") == "aktuell"][0]
     unten = aktuell.mapToItem(ansicht.property("contentItem"), QPointF(0, aktuell.height())).y()
@@ -255,7 +274,7 @@ def test_aktueller_schritt_wird_in_den_sichtbaren_bereich_gescrollt(ui):
 
 def test_debug_aus_keine_zeile_und_kein_text(ui):
     z, fenster = ui
-    w = fenster.contentItem()
+    w = fenster
     z.verarbeite(nachricht("debug_text", text="erkannt", erkenner="vosk"))
     pump()
     assert element(w, "debugZeile").property("visible") is False
@@ -265,14 +284,14 @@ def test_debug_aus_keine_zeile_und_kein_text(ui):
 
 def test_debug_an_zeigt_erkannten_text_unter_200_ms(ui):
     z, fenster = ui
-    w = fenster.contentItem()
+    w = fenster
     z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="x"))
     pump()
-    panel_y = element(w, "panel").property("y")
+    hoehe = fenster.height()
     z.verarbeite(nachricht("debug", an=True))
-    pump()
+    QTest.qWait(50)
     assert sichtbar(w, "debugText") == ["„–“"]
-    assert element(w, "panel").property("y") > panel_y  # Layout rückt herunter, solange die Zeile da ist
+    assert fenster.height() > hoehe  # das Kernfenster wächst um die Debugzeile
     t0 = time.perf_counter()
     z.verarbeite(nachricht("debug_text", text="Wie spät ist es", erkenner="whisper"))
     pump(2)
@@ -282,8 +301,8 @@ def test_debug_an_zeigt_erkannten_text_unter_200_ms(ui):
     assert sichtbar(w, "debugEtikett") == ["ERKANNT"]
     foto(fenster, "SWR-UI-007_debugzeile_an.png")
     z.verarbeite(nachricht("debug", an=False))
-    pump()
-    assert sichtbar(w, "debugText") == [] and element(w, "panel").property("y") == panel_y
+    QTest.qWait(50)
+    assert sichtbar(w, "debugText") == [] and fenster.height() == hoehe
     foto(fenster, "SWR-UI-007_debugzeile_aus.png")
 
 
@@ -296,7 +315,7 @@ def verlauf(z, fid="verlauf-1", art="verlauf", titel="heute", md=None):
     pump()
 
 
-def test_verlauf_oeffnet_zusatzfenster_ueber_der_rechten_spalte(ui):
+def test_verlauf_oeffnet_zusatzfenster_links_vom_kernfenster(ui):
     z, fenster = ui
     assert zusatzfenster() == []  # ohne fenster_oeffnen gibt es kein Zusatzfenster (Anzeigeseite; Kernseite: TASK-030)
     verlauf(z)
@@ -305,12 +324,7 @@ def test_verlauf_oeffnet_zusatzfenster_ueber_der_rechten_spalte(ui):
     w = f.contentItem()
     assert sichtbar(w, "fensterKopf") == ["VERLAUF"] and sichtbar(w, "fensterTitel") == ["heute"]
     assert sichtbar(w, "listeneintrag") == ["10:00 Du: Hallo", "10:01 Jarvis: Guten Morgen"]
-    s = fenster.height() / 1080
-    s = max(0.75, min(2.0, s))
-    assert f.x() >= fenster.x() + TOK["groesse"]["kern_width"] * s - 1  # Ring-Spalte bleibt frei
-    assert f.y() >= fenster.y() + TOK["groesse"]["statusbar_height"] * s
-    assert f.x() + f.width() <= fenster.x() + fenster.width()
-    assert f.y() + f.height() <= fenster.y() + fenster.height()
+    assert f.x() + f.width() <= fenster.x()  # liegt links vom Kernfenster, der Ring bleibt sichtbar
     assert f.flags() & Qt.WindowType.FramelessWindowHint
     foto(f, "SWR-UI-006_verlaufsfenster.png")
 
@@ -385,7 +399,7 @@ def drei_seiten(z, ansicht):
 def test_weiter_runter_verschiebt_um_eine_seite_und_bleibt_am_ende_stehen(ui):
     """Der Befehl geht durch den echten Dialog; der Bearbeiter (Modellzugang) zählt jede Anfrage mit."""
     z, fenster = ui
-    ansicht = element(fenster.contentItem(), "langfassungAnsicht")
+    ansicht = element(fenster, "langfassungAnsicht")
     drei_seiten(z, ansicht)
     hoehe = ansicht.property("height")
     maximum = ansicht.property("contentHeight") - hoehe
@@ -438,7 +452,7 @@ def test_scrollen_geht_an_das_oberste_zusatzfenster(ui):
     pump()
     (f,) = zusatzfenster()
     ansicht = element(f.contentItem(), "fensterAnsicht")
-    haupt = element(fenster.contentItem(), "langfassungAnsicht")
+    haupt = element(fenster, "langfassungAnsicht")
     z.verarbeite(nachricht("scrollen", richtung="runter"))
     pump()
     assert ansicht.property("contentY") == pytest.approx(0.8 * ansicht.property("height"), abs=1.5)
@@ -455,7 +469,7 @@ def test_scrollen_ohne_inhalt_ist_wirkungslos(ui):
     z.verarbeite(nachricht("scrollen", richtung="runter"))
     z.verarbeite(nachricht("scrollen", richtung="hoch"))
     pump()
-    assert element(fenster.contentItem(), "langfassungAnsicht").property("contentY") == 0
+    assert element(fenster, "langfassungAnsicht").property("contentY") == 0
 
 
 # ── Sicherheit (ARCH-004, SEC-F-01/-02): nur Klartext, keine Netzzugriffe ──
@@ -468,8 +482,9 @@ def test_alle_text_elemente_sind_plaintext_auch_zur_laufzeit(ui):
     z.verarbeite(nachricht("debug", an=True))
     z.verarbeite(nachricht("debug_text", text="<i>x</i>", erkenner="vosk"))
     pump()
-    texte = [o for w in [fenster, *zusatzfenster()] for o in items(w.contentItem())
-             if o.metaObject().className().startswith("QQuickText")]
+    texte = [o for o in items(fenster) if o.metaObject().className().startswith("QQuickText")]
+    texte += [o for w in zusatzfenster() for o in items(w.contentItem())
+              if o.metaObject().className().startswith("QQuickText")]
     assert len(texte) > 20
     assert all(aufzaehlung(t, "textFormat") == PLAINTEXT for t in texte)
     assert any(t.property("text") == "<b>fett</b> <img src=x>" for t in texte)  # wörtlich, nicht interpretiert
@@ -498,7 +513,7 @@ def test_riesige_tabelle_rendert_schnell_und_mit_hinweis(ui, breit):
     QTest.qWait(50)
     assert time.perf_counter() - t0 < 1.0
     assert rss_mb() - vorher < 150
-    w = fenster.contentItem()
+    w = fenster
     zellen = sichtbar(w, "tabellenzelle")
     assert 0 < len(zellen) <= 500
     assert sichtbar(w, "tabellenHinweis") == ["… Tabelle gekürzt"]
@@ -509,7 +524,7 @@ def test_ungekuerzte_tabelle_zeigt_keinen_hinweis(ui):
     z, fenster = ui
     z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="a|b\n-|-\n1|2"))
     pump()
-    assert sichtbar(fenster.contentItem(), "tabellenHinweis") == []
+    assert sichtbar(fenster, "tabellenHinweis") == []
 
 
 # ── Einzeilige Felder (SEC-F-10) ────────────────────────────────
@@ -521,8 +536,8 @@ def test_einzeilige_felder_haben_maximumlinecount_1(ui):
     z.verarbeite(nachricht("debug_text", text="eins\nzwei\ndrei", erkenner="vosk"))
     verlauf(z, titel="Titel\nzweite Zeile")
     pump()
-    assert element(fenster.contentItem(), "debugText").property("maximumLineCount") == 1
-    assert sichtbar(fenster.contentItem(), "debugText") == ["„eins zwei drei“"]
+    assert element(fenster, "debugText").property("maximumLineCount") == 1
+    assert sichtbar(fenster, "debugText") == ["„eins zwei drei“"]
     (f,) = zusatzfenster()
     titel = element(f.contentItem(), "fensterTitel")
     assert titel.property("maximumLineCount") == 1 and titel.property("text") == "Titel zweite Zeile"
@@ -540,7 +555,7 @@ def test_fliesstext_bricht_bei_wortgrenze_oder_ueberall_um(ui):
     z, fenster = ui
     z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="## h\n\ntext\n\n- l\n\na|b\n-|-\n1|2"))
     pump()
-    texte = _texte_mit_umbruch(fenster.contentItem())
+    texte = _texte_mit_umbruch(fenster)
     assert len(texte) >= 5
     assert all(aufzaehlung(t, "wrapMode") == WRAP_WORT_ODER_UEBERALL for t in texte if t.property("visible"))
 
@@ -567,7 +582,7 @@ def test_engine_rendert_grenzfaelle_schnell_und_klein(ui, name):
     QTest.qWait(50)
     assert time.perf_counter() - t0 < 1.0, name
     assert rss_mb() - vorher < 150, name
-    w = fenster.contentItem()
+    w = fenster
     namen = ("absatz", "ueberschrift", "listeneintrag", "tabellenzelle", "tabellenHinweis")
     assert sum(len(sichtbar(w, n)) for n in namen) <= 400  # gemeinsame Grenze je Dokument
     assert all(len(t) <= 5001 for n in ("absatz", "ueberschrift", "listeneintrag", "tabellenzelle")
