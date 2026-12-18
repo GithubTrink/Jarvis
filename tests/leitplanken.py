@@ -10,7 +10,10 @@
   Der Hook wird in ``pytest_configure`` eingesetzt (Schutz schon beim Einsammeln) und ist nur scharf, solange
   der Testlauf läuft. Grenzen: kein Audit-Ereignis für ``os.stat`` (Metadaten lesen); der Hook wirkt nur im
   Testprozess, nicht in Unterprozessen und nicht in C-Erweiterungen (z. B. SQLite ``ATTACH DATABASE``);
-  ``realpath`` kostet Laufzeit.
+  ``realpath`` kostet Laufzeit; ein offener Verzeichnis-Deskriptor plus relativer Name (``dir_fd``) wird nur
+  über den Namen geprüft; ``os.mkfifo``/``os.mknod`` lösen kein Audit-Ereignis aus, ``os.setxattr``/
+  ``os.removexattr`` werden nicht ausgewertet; ``_socket.*``, früh gebundene Importe (``from socket import
+  getaddrinfo``) und Unterprozesse umgehen die Netzsperre.
 - Pfade werden roh und aufgelöst (Symlinks) verglichen; die echten Pfade werden beim Import festgehalten.
 - Netzsperre: Verbindungen über AF_INET/AF_INET6 werfen ``NetzGesperrtFehler``; AF_UNIX bleibt erlaubt.
   Seit TASK-037 auch DNS (``getaddrinfo``, ``gethostbyname``, ``gethostbyname_ex`` für andere Namen als
@@ -139,8 +142,12 @@ def _sqlite_pfad(datenbank: object) -> object:
 
 
 def _pruefe_mit_fd(pfad: object, dir_fd: object) -> None:
-    """Pfad relativ zu einem Verzeichnis-Deskriptor: nur den Namen prüfen (Verzeichnis prüft das Aufruf-Ereignis)."""
-    relativ = isinstance(dir_fd, int) and isinstance(pfad, (str, bytes)) and not os.path.isabs(os.fsdecode(pfad))
+    """Pfad relativ zu einem Verzeichnis-Deskriptor: nur den Namen prüfen (Verzeichnis prüft das Aufruf-Ereignis).
+
+    Als Deskriptor gilt nur ``dir_fd >= 0``; ohne ``dir_fd`` meldet Python ``-1`` und der Pfad wird voll geprüft.
+    """
+    relativ = (isinstance(dir_fd, int) and dir_fd >= 0 and isinstance(pfad, (str, bytes))
+               and not os.path.isabs(os.fsdecode(pfad)))
     pruefe_pfad(pfad, nur_name=relativ)
 
 
@@ -268,7 +275,7 @@ def _lokaler_name(name: object) -> bool:
     if name == "" or name.lower() in _LOKALE_NAMEN:
         return True
     try:
-        ipaddress.ip_address(name.split("%", 1)[0])
+        ipaddress.ip_address(name)  # %Zone nur bei IPv6 gültig
     except ValueError:
         return False
     return True
@@ -287,6 +294,6 @@ def _loopback_oder_localhost(host: object) -> bool:
     if host.lower() in _LOKALE_NAMEN:
         return True
     try:
-        return ipaddress.ip_address(host.split("%", 1)[0]).is_loopback
+        return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False

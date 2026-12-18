@@ -125,3 +125,77 @@ def test_getaddrinfo_schluesselwort_fremder_name_wirft():
 
 def test_getaddrinfo_schluesselwort_localhost_erlaubt():
     assert socket.getaddrinfo(host="localhost", port=80, type=socket.SOCK_STREAM)
+
+
+# --- Nacharbeit (Security-Audit G8): relative Pfade, Elternverzeichnisse, %Zone ------------
+
+
+@pytest.fixture
+def falsche_daten(tmp_path, monkeypatch):
+    """Gefälschte echte Daten unter tmp_path; Arbeitsverzeichnis ist deren Elternverzeichnis."""
+    from tests import leitplanken
+
+    eltern = tmp_path / "eltern"
+    echt = eltern / "daten"
+    echt.mkdir(parents=True)
+    monkeypatch.setattr(leitplanken, "ECHTE_PFADE", leitplanken.pfade_festhalten([echt]))
+    monkeypatch.chdir(eltern)
+    return eltern, echt
+
+
+_REL = os.path.join("daten", "nie-vorhanden", "x")  # relativ zum Arbeitsverzeichnis, ohne dir_fd
+
+
+@pytest.mark.parametrize("aufruf", [
+    lambda: os.chmod(_REL, 0o600),
+    lambda: os.chown(_REL, -1, -1),
+    lambda: os.utime(_REL, None),
+    lambda: os.symlink("irgendwo", _REL),
+    lambda: os.link("irgendwo", _REL),
+    lambda: os.rename("irgendwo", _REL),
+    lambda: os.rename(_REL, "irgendwo"),
+    lambda: os.remove(_REL),
+    lambda: os.rmdir(_REL),
+    lambda: os.mkdir(_REL),
+    lambda: os.truncate(_REL, 0),
+], ids=["chmod", "chown", "utime", "symlink", "link", "rename-dst", "rename-src", "remove", "rmdir", "mkdir",
+        "truncate"])
+def test_relativer_pfad_ohne_dir_fd_wirft(falsche_daten, aufruf):
+    with pytest.raises(EchteDatenFehler):
+        aufruf()
+
+
+def test_relativer_pfad_mit_echtem_dir_fd_bleibt_namenspruefung(falsche_daten, tmp_path):
+    fd = os.open(tmp_path, os.O_RDONLY)
+    try:
+        os.mkdir("neu", dir_fd=fd)  # relativ zu einem Deskriptor: erlaubt, nur der Name wird geprüft
+        os.rmdir("neu", dir_fd=fd)
+    finally:
+        os.close(fd)
+
+
+def test_rmtree_unbeteiligtes_verzeichnis_erlaubt(falsche_daten, tmp_path):
+    import shutil
+
+    fremd = tmp_path / "fremd"
+    (fremd / "u").mkdir(parents=True)
+    shutil.rmtree(fremd)
+    assert not fremd.exists()
+
+
+@pytest.mark.parametrize("ip", ["1.2.3.4%evil.example", "127.0.0.1%evil.example", "8.8.8.8%lo"])
+def test_ip_mit_zone_ist_nicht_lokal(ip):
+    with pytest.raises(NetzGesperrtFehler):
+        socket.getaddrinfo(ip, 80)
+    with pytest.raises(NetzGesperrtFehler):
+        socket.gethostbyaddr(ip)
+    with pytest.raises(NetzGesperrtFehler):
+        socket.getnameinfo((ip, 80), 0)
+
+
+def test_ipv6_mit_zone_bleibt_als_adresse_lokal():
+    from tests import leitplanken
+
+    assert leitplanken._lokaler_name("::1%lo")
+    assert leitplanken._loopback_oder_localhost("::1%lo")
+    assert not leitplanken._lokaler_name("1.2.3.4%x")
