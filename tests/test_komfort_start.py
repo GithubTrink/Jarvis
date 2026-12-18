@@ -256,3 +256,25 @@ def test_stromquelle_schreibt_den_gesamten_strom_und_reicht_bloecke_durch(tmp_pa
     q.schliessen()
     datei = next((tmp_path / "audio").glob("strom-*.s16"))
     assert datei.stat().st_size == 2 * 512 * 2 and Innen.geschlossen
+
+
+# ── Messung der Spracherkennung ─────────────────────────────────
+
+
+def test_wortfehlerrate_zaehlt_ersetzung_einfuegung_loeschung_und_ignoriert_satzzeichen():
+    from jarvis.messung_stt import wortfehlerrate
+
+    assert wortfehlerrate("Wie spät ist es?", "wie spät ist es") == 0.0
+    assert wortfehlerrate("a b c d", "a x c d") == 0.25          # Ersetzung
+    assert wortfehlerrate("a b c d", "a b c d e") == 0.25        # Einfügung
+    assert wortfehlerrate("a b c d", "a b d") == 0.25            # Löschung
+    assert wortfehlerrate("a b", "") == 1.0 and wortfehlerrate("", "") == 0.0
+
+
+def test_messung_hat_zehn_saetze_und_waehlt_die_rohe_quelle(monkeypatch):
+    from jarvis import messung_stt
+
+    assert len(messung_stt.SAETZE) == 10 and len(set(messung_stt.SAETZE)) == 10
+    monkeypatch.setattr(messung_stt, "_pactl", lambda *_a: (
+        "1\talsa_output.x.monitor\t-\t-\tIDLE\n2\techo-cancel-source\t-\t-\tIDLE\n3\talsa_input.mic\t-\t-\tIDLE\n"))
+    assert messung_stt.rohe_quelle() == "alsa_input.mic"

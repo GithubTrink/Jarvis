@@ -83,3 +83,10 @@ funktionieren `--fake --text` und `--text` mit Schlüssel vollständig; nur Spra
 - **Schlüssel:** Steht `ANTHROPIC_API_KEY` nicht in der Umgebung, liest Jarvis ihn aus der Schlüsseldatei im Projektstamm (nur diese eine Variable; nie ausgegeben). Eine gesetzte Umgebungsvariable gewinnt.
 - **Echo-Unterdrückung:** `module-echo-cancel` wird beim Start geladen, falls es fehlt (gilt bis zum Neustart von PipeWire).
 - **Eine Instanz:** Läuft noch ein älteres `python -m jarvis`, wird es beendet (Prozessnummer in `$XDG_RUNTIME_DIR/jarvis.pid`).
+
+## 7 Messung der Spracherkennung (TASK-088)
+
+`python -m jarvis.messung_stt` (Jarvis darf dabei nicht laufen): zehn feste Sätze werden vorgelesen und gleichzeitig vom
+rohen Mikrofon und von der echo-bereinigten Quelle aufgenommen. Parakeet erkennt beide, die Wortfehlerrate gegen den
+Referenzsatz steht in `logs/messung/ergebnis.md`, die Aufnahmen daneben (`NN-roh.wav`, `NN-aec.wav`; nicht im Git).
+Nach „Enter = Aufnahme starten“ erst bei `>>> JETZT SPRECHEN <<<` sprechen (die Quelle braucht etwa eine Sekunde).
