@@ -26,11 +26,9 @@ from PySide6.QtTest import QTest  # noqa: E402
 from jarvis.anzeige import app as anzeige_app  # noqa: E402
 from jarvis.anzeige.tokens import lade_tokens  # noqa: E402
 from jarvis.anzeige.zustand import AnzeigeZustand  # noqa: E402
-from jarvis.config import lade  # noqa: E402
-from jarvis.core.antwortmodus import Antwortmodus  # noqa: E402
-from jarvis.core.befehle import Befehlssatz  # noqa: E402
-from jarvis.model.fake import FakeModell  # noqa: E402
-from jarvis.voice.tts import FakeSprecher  # noqa: E402
+from jarvis.core.dialog import Zustand  # noqa: E402
+from tests.test_befehle import _dialog  # noqa: E402
+from tests.test_dialog import ListenBearbeiter, _aeusserung, _lauf, _warte_bis  # noqa: E402
 
 EVIDENZ = os.environ.get("JARVIS_EVIDENZ_DIR")
 PLAINTEXT = 0  # Text.PlainText (QQuickText::TextFormat)
@@ -165,6 +163,8 @@ def test_langfassung_zeigt_ueberschriften_listen_tabelle_und_code(ui):
     assert sichtbar(w, "absatz", "vorspann") == [True, False]
     foto(fenster, "SWR-UI-003_langfassung_vier_elemente.png")
     # Bildvergleich: Code-Block und Tabellenkopf tragen die Farben aus den Tokens (Element zuvor in den Blick scrollen)
+    fenster.resize(fenster.width(), 540)  # niedrigeres Fenster: der Inhalt scrollt, die Bilder unterscheiden sich
+    QTest.qWait(50)
     ansicht = element(w, "langfassungAnsicht")
     code = element(w, "codeBlock")
     zeige(ansicht, code)
@@ -297,7 +297,7 @@ def verlauf(z, fid="verlauf-1", art="verlauf", titel="heute", md=None):
 
 def test_verlauf_oeffnet_zusatzfenster_ueber_der_rechten_spalte(ui):
     z, fenster = ui
-    assert zusatzfenster() == []  # Rückfrage ohne Zeitraum: der Kern öffnet kein Fenster
+    assert zusatzfenster() == []  # ohne fenster_oeffnen gibt es kein Zusatzfenster (Anzeigeseite; Kernseite: TASK-030)
     verlauf(z)
     (f,) = zusatzfenster()
     assert f.objectName() == "zusatzfenster_verlauf-1" and f.isVisible()
@@ -382,38 +382,49 @@ def drei_seiten(z, ansicht):
 
 
 def test_weiter_runter_verschiebt_um_eine_seite_und_bleibt_am_ende_stehen(ui):
+    """Der Befehl geht durch den echten Dialog; der Bearbeiter (Modellzugang) zählt jede Anfrage mit."""
     z, fenster = ui
     ansicht = element(fenster.contentItem(), "langfassungAnsicht")
     drei_seiten(z, ansicht)
     hoehe = ansicht.property("height")
     maximum = ansicht.property("contentHeight") - hoehe
     ansicht.setProperty("contentY", 0.0)
-    modell = FakeModell()
-    konf = lade()
-    satz = Befehlssatz(konf.befehle, Antwortmodus(konf.antwort), FakeSprecher(),
-                       lambda n: senden(z, dict(n)))  # Anzeigenachrichten des Kerns direkt an die Anzeige
-    treffer = satz.erkenne("Weiter runter")
-    satz.fuehre_aus(treffer, ())
     pump()
-    erste = ansicht.property("contentY")
-    assert abs(erste - 0.8 * hoehe) < 1.5  # eine Bildschirmseite (80 % der Höhe, Überlappung für den Lesefluss)
-    positionen = [erste]
-    for _ in range(10):
-        satz.fuehre_aus(satz.erkenne("Weiter runter"), ())
+    foto(fenster, "SWR-UI-008_vor_dem_scrollen.png")
+    bearbeiter = ListenBearbeiter()
+    dialog, anzeige, _, _, _, _, erkenner = _dialog(*["Weiter runter"] * 12, "Weiter hoch", "Weiter hoch",
+                                                    bearbeiter=bearbeiter)
+    gesendet = 0
+
+    async def sprich():
+        """Eine Äußerung durch den Dialog; die Anzeigenachrichten des Kerns gehen an die Anzeige."""
+        nonlocal gesendet
+        k = erkenner.aufrufe + 1
+        dialog.aeusserung(_aeusserung())
+        await _warte_bis(lambda: erkenner.aufrufe == k and dialog.zustand is Zustand.ZUHOEREN and not dialog._offen)
+        for n in anzeige.nachrichten[gesendet:]:
+            senden(z, dict(n))
+        gesendet = len(anzeige.nachrichten)
         pump()
-        positionen.append(ansicht.property("contentY"))
-    assert positionen[-1] == pytest.approx(maximum, abs=1.0)  # am Ende
-    assert positionen[-1] == positionen[-2]  # und dort bleibt die Position stehen
-    assert max(positionen) <= maximum + 1.0
-    satz.fuehre_aus(satz.erkenne("Weiter hoch"), ())
-    pump()
-    assert ansicht.property("contentY") == pytest.approx(maximum - 0.8 * hoehe, abs=1.5)
-    for _ in range(10):
-        satz.fuehre_aus(satz.erkenne("Weiter hoch"), ())
-    pump()
-    assert ansicht.property("contentY") == 0
-    assert modell.aufrufe == 0  # kein Modellaufruf
-    foto(fenster, "SWR-UI-008_langfassung_gescrollt.png")
+        return ansicht.property("contentY")
+
+    async def ablauf():
+        dialog.bereit()
+        erste = await sprich()
+        assert abs(erste - 0.8 * hoehe) < 1.5  # eine Bildschirmseite (80 % der Höhe, Überlappung für den Lesefluss)
+        foto(fenster, "SWR-UI-008_nach_weiter_runter.png")
+        positionen = [erste] + [await sprich() for _ in range(11)]
+        assert positionen[-1] == pytest.approx(maximum, abs=1.0)  # am Ende
+        assert positionen[-1] == positionen[-2]  # und dort bleibt die Position stehen
+        assert max(positionen) <= maximum + 1.0
+        assert await sprich() == pytest.approx(maximum - 0.8 * hoehe, abs=1.5)  # „Weiter hoch“
+        assert await sprich() == pytest.approx(max(0.0, maximum - 1.6 * hoehe), abs=1.5)
+        await dialog.stoppen()
+
+    _lauf(ablauf())
+    scrollen = [n for n in anzeige.nachrichten if n["typ"] == "scrollen"]
+    assert [n["richtung"] for n in scrollen] == ["runter"] * 12 + ["hoch"] * 2
+    assert bearbeiter.anfragen == []  # kein Modellaufruf: der Befehl erreicht den Bearbeiter nie
 
 
 def test_scrollen_geht_an_das_oberste_zusatzfenster(ui):
