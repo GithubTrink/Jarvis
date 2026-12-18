@@ -86,7 +86,7 @@ class Orchestrator:
             self.offline = erg.fehler == "offline"
             ausgang = "abgebrochen" if erg.abgebrochen else erg.fehler or ("Marke" if erg.eskalation else "ok")
             log.info("Modellaufruf %s (%s) Ausgang %s", ebene, self._konf.ebenen[ebene].id, ausgang)
-            if erg.abgebrochen:
+            if erg.abgebrochen or abbruch.abgebrochen:  # auch ein Abbruch während der Marke: keine weitere Ebene
                 return None
             if erg.objekt is not None:
                 self._protokolliere_meta(erg.objekt["meta"], ebene)

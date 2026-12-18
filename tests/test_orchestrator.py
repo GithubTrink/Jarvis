@@ -189,11 +189,22 @@ def test_ausfall_ohne_antwort_ergibt_feste_fehlermeldung_und_nicht_offline():
     assert frage(orchestrator) == [FEHLERMELDUNG] and not orchestrator.offline
 
 
-def test_abbruch_spricht_nichts_und_eskaliert_nicht():
-    orchestrator, fake, *_ = bauen(marke("ebene_2"), gueltig("nie"))
+def test_abbruch_nach_der_marke_spricht_nichts_und_fragt_keine_zweite_ebene_an():
+    """Der Abbruch (z. B. „Jarvis stopp“) trifft ein, während die Marke von Ebene 1 eintrifft (F-08)."""
     abbruch = Abbruchsignal()
-    abbruch.abbrechen()
-    assert list(orchestrator.bearbeite(Anfrage("Frage"), abbruch)) == [] and fake.aufrufe <= 1
+
+    class AbbruchBeimWarten:
+        def schlafen(self, sekunden: float) -> None:
+            abbruch.abbrechen()
+
+    marke_in_zwei_stuecken = Antwort(['<eskalation ebene="ebene_2" ', 'grund="x"/>'], stueck_verzoegerung_s=0.01)
+    fake = FakeModell([marke_in_zwei_stuecken, gueltig("nie")], uhr=AbbruchBeimWarten())
+    modus = Antwortmodus(KONF.antwort)
+    befehle = Befehlssatz(KONF.befehle, modus, FakeSprecher(), lambda inhalt: True)
+    bauer = PromptBauer(SimulierteUhr(START), saetze_max=KONF.antwort.kurz_saetze_max)
+    orchestrator = Orchestrator(Modell(fake, EBENEN, Schwaerzer()), KONF.modelle, befehle, bauer, modus)
+    assert list(orchestrator.bearbeite(Anfrage("Frage"), abbruch)) == []
+    assert fake.aufrufe == 1
 
 
 # --- Auflage A-2: ebene_3 nur auf Stichwort oder per Konfiguration ----------------------------------------------

@@ -64,7 +64,14 @@ class Anfrage:
 
 
 class Bearbeiter(Protocol):
-    """Port zum Orchestrator (ARCH-015): liefert die Sätze des Sprechtexts der Reihe nach; blockiert."""
+    """Port zum Orchestrator (ARCH-015): liefert die Sätze des Sprechtexts der Reihe nach; blockiert.
+
+    ``Anfrage.text`` ist ausschließlich Nutzertext (erkannte Sprache): Der Orchestrator sucht darin Befehle und
+    Stichworte für ``ebene_3`` (Auflage A-2); Fremdinhalte (Mails, Webseiten, Gedächtnis) gehören nicht hinein.
+    ``offline``: der letzte Modellaufruf scheiterte am Netz (SWR-CORE-018), die Statusleiste zeigt es an.
+    """
+
+    offline: bool
 
     def bearbeite(self, anfrage: Anfrage, abbruch: Abbruchsignal) -> Iterable[str]: ...
 
@@ -421,8 +428,7 @@ class Dialog:
         if zustand is self.zustand:
             return
         self.zustand = zustand
-        offline = bool(getattr(self._bearbeiter, "offline", False))  # Merker des Orchestrators (SWR-CORE-018)
-        self._anzeige({"typ": "zustand", "zustand": zustand.value, "thema": None, "offline": offline})
+        self._anzeige({"typ": "zustand", "zustand": zustand.value, "thema": None, "offline": self._bearbeiter.offline})
 
     def _messpunkt(self, punkt: str, zeit: datetime | None = None) -> None:
         zeit = zeit or self._uhr.jetzt()
