@@ -24,6 +24,10 @@ CLIENT_NAME = "jarvis-anzeige"
 CLIENT_VERSION = "0.1.0"
 
 
+def _lehne_konstante_ab(konstante: str):
+    raise ValueError(f"{konstante} ist kein JSON")
+
+
 class IpcClient(QObject):
     nachricht = Signal(dict)
     verbunden_geaendert = Signal(bool)
@@ -119,7 +123,7 @@ class IpcClient(QObject):
     def _verarbeite(self, zeile: bytes) -> bool:
         """``False`` heißt Rahmenfehler oder unbekannte Version – Verbindung trennen."""
         try:
-            n = json.loads(zeile.decode("utf-8"))
+            n = json.loads(zeile.decode("utf-8"), parse_constant=_lehne_konstante_ab)
         except (ValueError, RecursionError):
             log.warning("IPC: Rahmenfehler (kein JSON in UTF-8)")
             return True  # eine fehlerhafte Zeile wird verworfen, die Verbindung bleibt

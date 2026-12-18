@@ -238,3 +238,16 @@ def test_absturz_der_anzeige_beendet_den_kern_nicht(kurz_run, app):
         if prozess.poll() is None:
             prozess.kill()
         k.stop()
+
+
+@pytest.mark.parametrize("konstante", ["NaN", "Infinity", "-Infinity"])
+def test_nan_und_infinity_werden_verworfen(app, konstante, monkeypatch):
+    """SEC-F-03: Python-json akzeptiert NaN/Infinity, JSON nicht – solche Zeilen sind ein Rahmenfehler."""
+    # Schemaprüfung ausschalten: das Parsen allein muss die Konstanten ablehnen.
+    monkeypatch.setattr("jarvis.anzeige.ipc_client.pruefe", lambda *_: None)
+    client = IpcClient()
+    empfangen = []
+    client.nachricht.connect(empfangen.append)
+    zeile = f'{{"v":1,"id":0,"zeit":"2026-12-18T10:00:00+01:00","typ":"kosten","heute_usd":{konstante}}}'.encode()
+    assert client._verarbeite(zeile) is True  # Zeile verworfen, Verbindung bleibt
+    assert empfangen == []
