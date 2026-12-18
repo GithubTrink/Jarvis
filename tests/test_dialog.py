@@ -29,11 +29,12 @@ from jarvis.core.dialog import (
     Dialog,
     Zustand,
 )
+from jarvis.core.ports import Aeusserung, Ausgabe
 from jarvis.core.uhr import EchtzeitUhr
 from jarvis.model.antwort import AntwortParser, Sprechtext
 from jarvis.model.port import Abbruchsignal, ModellAnfrage, Prompt, TextTeil
-from jarvis.voice.audio_in import Aeusserung, Audioeingang, DateiQuelle, Ereignis, lies_wav
-from jarvis.voice.tts import Ausgabe, Sprachausgabe
+from jarvis.voice.audio_in import Audioeingang, DateiQuelle, Ereignis, lies_wav
+from jarvis.voice.tts import Sprachausgabe
 from jarvis.voice.vad import EnergieVad, SileroVad
 from tests.audio_synthetisch import RATE, rauschen, sprachersatz, stille
 from tests.fakes import Antwort, FakeModell, FakeSenke, FakeSprecher, FakeSynthese
@@ -56,7 +57,12 @@ async def _warte_bis(bedingung, frist: float = FRIST) -> None:
 
 
 def _aeusserung(dauer_s: float = 0.5, *, im_mute: bool = False) -> Aeusserung:
-    return Aeusserung(np.zeros(int(dauer_s * RATE), np.float32), 0.0, dauer_s, im_mute)
+    return Aeusserung(np.zeros(int(dauer_s * RATE), np.float32), im_mute)
+
+
+def _an_dialog(dialog):
+    """Wie ``app``: eine erkannte Audio-Äußerung geht als Kern-Äußerung an den Dialog."""
+    return lambda u: dialog.melde_aeusserung(Aeusserung(u.audio, u.im_mute))
 
 
 class FakeErkenner:
@@ -403,7 +409,7 @@ def test_swr_voice_004_sprechen_stoppt_ausgabe_hoechstens_0_5_s_nach_sprachbegin
             dialog.melde_ereignis(e)
 
         eingang = Audioeingang(DateiQuelle(aufnahme), EnergieVad(), Vad(nachlauf_s=0.3, block_s=0.032),
-                               dialog.melde_aeusserung, bei_ereignis=bei_ereignis, einschwingzeit_s=0.0)
+                               _an_dialog(dialog), bei_ereignis=bei_ereignis, einschwingzeit_s=0.0)
         thread = eingang.starten()
         await _warte_bis(lambda: senke.geleert_um is not None)
         await asyncio.to_thread(thread.join, FRIST)

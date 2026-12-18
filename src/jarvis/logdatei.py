@@ -1,14 +1,17 @@
-"""Protokoll des Prototyps (TASK-088): Terminalzeilen und Aufnahmen im Projektordner ``logs/`` (nicht versioniert).
+"""Protokoll des Prototyps: Terminalzeilen und Aufnahmen im Projektordner ``logs/`` (nicht versioniert).
 
+Es gibt einen Weg für Protokolle: ``logging``. Der Logger ``jarvis.protokoll`` trägt Mikrofon, Erkennung, Modell und
+Lautsprecher; alle ``jarvis.*``-Logger gehen über einen Handler in die Datei (siehe ``Logdatei.handler``).
 ``logs/jarvis.log`` wird je Lauf neu angelegt (der vorige Lauf liegt als ``jarvis.alt.log`` daneben), ``logs/audio/``
 enthält die Aufnahmen der erkannten Äußerungen als WAV (16 kHz, mono). Alles nur für den Eigentümer (0600/0700).
 Aufnahmen älter als 24 Stunden werden beim Start gelöscht (wie die Debug-Mitschnitte, SWR-VOICE-008). Ohne Ordner
-(``None``, z. B. in Tests) passiert nichts. Die Zeilen sind schon geschwärzt, wenn sie hier ankommen.
+(``None``, z. B. in Tests) passiert nichts.
 """
 
 from __future__ import annotations
 
 import contextlib
+import logging
 import time
 import wave
 from pathlib import Path
@@ -17,6 +20,7 @@ from typing import Any
 import numpy as np
 
 AUFNAHME_MAX_ALTER_S = 24 * 3600
+protokoll = logging.getLogger("jarvis.protokoll")
 
 
 def standard_ordner() -> Path:
@@ -59,6 +63,20 @@ class Logdatei:
             except OSError:
                 pass
 
+    def handler(self, schwaerzer: Any) -> logging.Handler:
+        """Handler für den Logger ``jarvis``: schwärzt und schreibt alle Einträge ab INFO in die Datei."""
+        from jarvis.sec.schwaerzung import ProtokollFilter
+
+        datei = self
+
+        class _Datei(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                datei.schreibe(record.getMessage())
+
+        h = _Datei(level=logging.INFO)
+        h.addFilter(ProtokollFilter(schwaerzer))
+        return h
+
     def schreibe(self, text: str) -> None:
         if not self._bereit():
             return
@@ -88,11 +106,11 @@ class Logdatei:
 
 
 class ProtokollAdapter:
-    """Umhüllt einen ``ModellAdapter`` und protokolliert Anfrage und Antwort (schon geschwärzt, nur in die Logdatei)."""
+    """Umhüllt einen ``ModellAdapter`` und protokolliert Anfrage und Antwort (geschwärzt, nur in die Logdatei)."""
 
-    def __init__(self, adapter: Any, protokoll: Any) -> None:
+    def __init__(self, adapter: Any) -> None:
         self._adapter = adapter
-        self._protokoll = protokoll
+        self._protokoll = protokoll.info
 
     def sende(self, anfrage: Any, abbruch: Any):
         p = anfrage.prompt
@@ -144,7 +162,7 @@ class StromQuelle:
                 pfad = self._log.ordner / "audio" / f"strom-{time.strftime('%H%M%S')}.s16"
                 self._datei = pfad.open("wb")
                 pfad.chmod(0o600)
-                self._log.schreibe(f"MIKROFON Gesamtstrom wird gespeichert: {pfad.name}")
+                protokoll.info("MIKROFON Gesamtstrom wird gespeichert: %s", pfad.name)
             except OSError:
                 return
         try:

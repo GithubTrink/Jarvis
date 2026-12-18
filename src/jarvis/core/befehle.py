@@ -15,8 +15,8 @@ from dataclasses import dataclass
 
 from jarvis.config.schema import Befehle
 from jarvis.core.antwortmodus import ZURUFE, Antwortmodus
-from jarvis.voice.steuerwort import normalisiere
-from jarvis.voice.tts import Sprecher
+from jarvis.core.ports import Sprecher
+from jarvis.core.text import normalisiere
 
 NUR_SCHRITTE = frozenset({"schritt_weiter", "schritt_nr", "schritt_fertig"})
 ZAHLWOERTER = {"eins": 1, "ein": 1, "zwei": 2, "drei": 3, "vier": 4, "fuenf": 5, "fünf": 5, "sechs": 6,

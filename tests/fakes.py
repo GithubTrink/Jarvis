@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from jarvis.core.ports import Ausgabe
 from jarvis.core.uhr import Uhr
 from jarvis.model.port import (
     Abbruchsignal,
@@ -21,7 +22,6 @@ from jarvis.model.port import (
     Nutzung,
     TextTeil,
 )
-from jarvis.voice.tts import Ausgabe
 
 
 @dataclass(frozen=True)

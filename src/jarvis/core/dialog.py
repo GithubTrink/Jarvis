@@ -19,19 +19,18 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import deque
-from collections.abc import Callable, Coroutine, Iterable
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Protocol
 
 from jarvis.core.befehle import Befehlssatz, Treffer
+from jarvis.core.ports import Aeusserung, Anfrage, Bearbeiter, Ereignis, Erkenner, Sprecher
+from jarvis.core.text import normalisiere
 from jarvis.core.uhr import Uhr, Zeitgeber
 from jarvis.model.port import Abbruchsignal
-from jarvis.voice.audio_in import Aeusserung, Ereignis
-from jarvis.voice.steuerwort import normalisiere
-from jarvis.voice.stt import Erkenner
-from jarvis.voice.tts import Sprecher
+
+__all__ = ["Anfrage", "Bearbeiter", "Dialog", "Messpunkt", "Zustand"]
 
 ZWISCHENMELDUNG_S = 3.0
 ZWISCHENMELDUNG_TEXT = "Ich denke …"
@@ -55,25 +54,6 @@ class Zustand(StrEnum):
     ARBEITEN = "arbeiten"
     SPRECHEN = "sprechen"
     MUTE = "mute"
-
-
-@dataclass(frozen=True)
-class Anfrage:
-    text: str
-    unterbrochen: bool = False  # die vorige Antwort wurde durch Sprechen unterbrochen (§4.3)
-
-
-class Bearbeiter(Protocol):
-    """Port zum Orchestrator (ARCH-015): liefert die Sätze des Sprechtexts der Reihe nach; blockiert.
-
-    ``Anfrage.text`` ist ausschließlich Nutzertext (erkannte Sprache): Der Orchestrator sucht darin Befehle und
-    Stichworte für ``ebene_3`` (Auflage A-2); Fremdinhalte (Mails, Webseiten, Gedächtnis) gehören nicht hinein.
-    ``offline``: der letzte Modellaufruf scheiterte am Netz (SWR-CORE-018), die Statusleiste zeigt es an.
-    """
-
-    offline: bool
-
-    def bearbeite(self, anfrage: Anfrage, abbruch: Abbruchsignal) -> Iterable[str]: ...
 
 
 @dataclass(frozen=True)
@@ -200,7 +180,7 @@ class Dialog:
 
     async def _erkenne(self, aeusserung: Aeusserung) -> None:
         try:
-            text = (await asyncio.to_thread(self._erkenner.erkenne, aeusserung.audio)).strip()
+            text = (await asyncio.to_thread(self._erkenner.erkenne, aeusserung.inhalt)).strip()
         finally:
             self._offen -= 1
         if self.zustand is Zustand.MUTE:
@@ -272,7 +252,7 @@ class Dialog:
     async def _pruefe_weiter(self, aeusserung: Aeusserung) -> None:
         if self._weiter_erkenner is None:
             return
-        text = await asyncio.to_thread(self._weiter_erkenner.erkenne, aeusserung.audio)
+        text = await asyncio.to_thread(self._weiter_erkenner.erkenne, aeusserung.inhalt)
         if normalisiere(text) == _WEITER:
             self.weiter()
 

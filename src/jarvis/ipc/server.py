@@ -17,6 +17,7 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 
+from jarvis.ipc.pfad import IpcFehler, socket_pfad
 from jarvis.sec.schwaerzung import Schwaerzer
 
 MAX_ZEILE = 1024 * 1024  # Bytes je Zeile ohne Trenner
@@ -24,17 +25,6 @@ PUFFER = 256  # Nachrichten im Sendepuffer
 _KOPF = ("v", "typ", "id", "zeit")
 
 log = logging.getLogger("jarvis.ipc")
-
-
-class IpcFehler(Exception):
-    """Der IPC-Server kann nicht gestartet werden."""
-
-
-def socket_pfad() -> Path:
-    basis = os.environ.get("XDG_RUNTIME_DIR")
-    if not basis:
-        raise IpcFehler("XDG_RUNTIME_DIR ist nicht gesetzt")
-    return Path(basis) / "jarvis" / "anzeige.sock"
 
 
 def _jetzt() -> datetime:

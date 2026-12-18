@@ -14,12 +14,12 @@ import queue
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import closing
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol, runtime_checkable
+from typing import Protocol
 
 import numpy as np
 
+from jarvis.core.ports import Ausgabe
 from jarvis.voice.audio_aus import AudioSenke, LautsprecherSenke
 
 BLOCK_S = 0.05  # Ausgabeblock; ARCH-009: Puffer ≤ 100 ms
@@ -28,31 +28,11 @@ SCHRITT = 0.1  # lauter/leiser
 _ENDE = object()  # Ende der Synthese in der Warteschlange
 
 
-@dataclass(frozen=True)
-class Ausgabe:
-    saetze: int
-    samples: int
-    abgebrochen: bool
-
-
 class Synthese(Protocol):
     stimme: str
     rate: int
 
     def saetze(self, text: str) -> Iterator[np.ndarray]: ...
-
-
-@runtime_checkable
-class Sprecher(Protocol):
-    def sprich(self, text: str) -> Ausgabe: ...
-
-    def stopp(self) -> None: ...
-
-    def lauter(self) -> float: ...
-
-    def leiser(self) -> float: ...
-
-    def wiederholen(self) -> Ausgabe | None: ...
 
 
 class Sprachausgabe:

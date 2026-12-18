@@ -221,9 +221,22 @@ def test_protokolladapter_schreibt_anfrage_und_antwort_und_reicht_ereignisse_dur
             yield TextTeil("Welt")
             yield Fertig(Nutzung(3, 2), "end_turn")
 
+    import logging
+
     zeilen: list[str] = []
+
+    class Sammler(logging.Handler):
+        def emit(self, record):
+            zeilen.append(record.getMessage())
+
+    sammler = Sammler()
+    logging.getLogger("jarvis.protokoll").addHandler(sammler)
+    logging.getLogger("jarvis.protokoll").setLevel(logging.INFO)
     anfrage = ModellAnfrage("m", 100, Prompt("SYSTEM", (Nachricht("user", "Frage?"),)))
-    ereignisse = list(ProtokollAdapter(Innen(), zeilen.append).sende(anfrage, None))
+    try:
+        ereignisse = list(ProtokollAdapter(Innen()).sende(anfrage, None))
+    finally:
+        logging.getLogger("jarvis.protokoll").removeHandler(sammler)
     assert [type(e).__name__ for e in ereignisse] == ["TextTeil", "TextTeil", "Fertig"]
     assert "Frage?" in zeilen[0] and "SYSTEM" in zeilen[0]
     assert "'Hallo Welt'" in zeilen[1] and "end_turn" in zeilen[1]

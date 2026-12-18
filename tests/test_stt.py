@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from jarvis.voice import audiodatei, einrichtung, steuerwort, stt, stt_parakeet
+from jarvis.core.text import normalisiere
+from jarvis.voice import audiodatei, einrichtung, stt, stt_parakeet
 
 RATE = stt.RATE
 
@@ -27,7 +28,7 @@ def stille(sekunden: float) -> np.ndarray:
 
 
 def test_normalisiere():
-    assert steuerwort.normalisiere("Merge-Konflikt, Straße!") == ["merge", "konflikt", "strasse"]
+    assert normalisiere("Merge-Konflikt, Straße!") == ["merge", "konflikt", "strasse"]
 
 
 # ── Adapter Parakeet (gefälschtes onnx-asr) ─────────────────────────────────

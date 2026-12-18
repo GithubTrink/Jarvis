@@ -315,6 +315,11 @@ class Audioeingang:
             self._quelle.schliessen()
         return True
 
+    @property
+    def zeit_s(self) -> float:
+        """Länge des bisher gelesenen Stroms in Sekunden."""
+        return self._zeit_s
+
     def starten(self) -> threading.Thread:
         thread = threading.Thread(target=self.laufen, name="jarvis-audioeingang", daemon=True)
         thread.start()

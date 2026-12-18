@@ -10,12 +10,12 @@ import numpy as np
 import pytest
 
 from jarvis.config import lade
+from jarvis.core.ports import Sprecher
 from jarvis.voice.audio_aus import LautsprecherSenke
 from jarvis.voice.tts import (
     BLOCK_S,
     STILLE_SCHWELLE,
     Sprachausgabe,
-    Sprecher,
     aus_konfiguration,
 )
 from jarvis.voice.tts_piper import PiperSynthese, StimmeFehlt, stimmen_verzeichnis

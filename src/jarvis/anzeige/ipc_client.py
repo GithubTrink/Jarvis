@@ -15,7 +15,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtNetwork import QLocalSocket
 
-from jarvis.ipc.server import IpcFehler, socket_pfad
+from jarvis.ipc.pfad import IpcFehler, socket_pfad
 
 log = logging.getLogger(__name__)
 

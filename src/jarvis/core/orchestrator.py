@@ -24,10 +24,10 @@ from jarvis.config.schema import Modelle
 from jarvis.core.anfrage import FEHLERMELDUNG, Ergebnis, frage_geprueft
 from jarvis.core.antwortmodus import Antwortmodus
 from jarvis.core.befehle import Befehlssatz
-from jarvis.core.dialog import Anfrage
+from jarvis.core.ports import Anfrage
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer
+from jarvis.core.text import normalisiere
 from jarvis.model.port import Abbruchsignal, Modell
-from jarvis.voice.steuerwort import normalisiere
 
 DIALOG_MAX = 20  # Beiträge (je Frage und Antwort einer), älteste fallen heraus
 OFFLINE_MELDUNG = "Ich bin gerade offline. Befehle gehen weiter, Fragen später wieder."

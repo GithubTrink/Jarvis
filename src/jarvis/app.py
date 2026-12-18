@@ -24,7 +24,6 @@ import subprocess
 import sys
 import threading
 import time
-from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from os import environ as prozessumgebung
@@ -39,11 +38,13 @@ from jarvis.core.antwortmodus import Antwortmodus
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import ZWISCHENMELDUNG_TEXT, Dialog, Zustand
 from jarvis.core.orchestrator import Orchestrator
+from jarvis.core.ports import Aeusserung, Ausgabe
 from jarvis.core.prompt import PromptBauer
 from jarvis.core.uhr import EchtzeitUhr
 from jarvis.einzelinstanz import pid_datei, uebernehme
-from jarvis.ipc.server import AnzeigeServer, IpcFehler
-from jarvis.logdatei import Logdatei, ProtokollAdapter, StromQuelle, standard_ordner
+from jarvis.ipc.pfad import IpcFehler
+from jarvis.ipc.server import AnzeigeServer
+from jarvis.logdatei import Logdatei, ProtokollAdapter, StromQuelle, protokoll, standard_ordner
 from jarvis.model.laufkosten import Laufkosten
 from jarvis.model.port import Modell, ModellAdapter
 from jarvis.model.probe import ProbeAdapter
@@ -54,14 +55,12 @@ from jarvis.voice.audio_aus import LautsprecherSenke
 from jarvis.voice.audio_in import (
     EINSCHWINGZEIT_S,
     STANDARD_AEC_SENKE,
-    Aeusserung,
     Audioeingang,
     Audioquelle,
     DateiQuelle,
     SounddeviceQuelle,
     lade_echo_cancel,
 )
-from jarvis.voice.tts import Ausgabe
 from jarvis.voice.vad import EnergieVad, SileroVad, Sprachwahrscheinlichkeit, silero_modellpfad
 
 RATE_HZ = 16000
@@ -71,7 +70,6 @@ KOSTEN_MAX_OBERGRENZE = 1.0
 EXIT_OK, EXIT_ARGUMENTE, EXIT_KOSTENGRENZE = 0, 2, 3
 ENDE_WOERTER = frozenset({"ende", "exit", "quit", ":q"})
 PARAKEET_ORDNER = "parakeet-v3-u8"
-_TASTATUR_AUDIO = np.zeros(1, dtype=np.float32)  # Marke: „Äußerung“ der Tastatur (echtes Audio ist nie 1 Sample lang)
 _ANZEIGE_UMGEBUNG = (
     "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE", "XDG_DATA_HOME",
     "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS", "XDG_CONFIG_DIRS", "HOME", "PATH", "LANG", "LC_ALL",
@@ -154,7 +152,7 @@ class Bausteine:
     eingabe: Iterable[str] | None = None                 # Zeilen statt Tastatur
     adapter: ModellAdapter | None = None                 # statt Claude/Fake
     client_klasse: Callable[..., Any] | None = None      # statt des SDK-Clients (nur Tests)
-    sprecher: Any = None                                 # statt Piper (``tts.Sprecher``)
+    sprecher: Any = None                                 # statt Piper (``core.ports.Sprecher``)
     erkenner: Any = None                                 # statt Parakeet (``stt.Erkenner``)
     vad: Sprachwahrscheinlichkeit | None = None          # statt Silero
     quelle: Audioquelle | None = None                    # statt Mikrofon
@@ -168,24 +166,21 @@ class Bausteine:
 # ── kleine Bausteine ────────────────────────────────────────────
 
 
-class TastaturErkenner:
-    """Erkenner für Tastatur und Sprache: „Audio“ aus einem Sample ist getippter Text, sonst erkennt ``innen``."""
+class TextOderAudioErkenner:
+    """Erkenner für Tastatur und Sprache: Text (Tastatur) gilt unverändert, Audio erkennt ``innen``."""
 
-    def __init__(self, innen: Any = None, texte: deque[str] | None = None,
-                 melde: Callable[[str], None] | None = None, protokoll: Callable[[str], None] | None = None) -> None:
+    def __init__(self, innen: Any = None, melde: Callable[[str], None] | None = None) -> None:
         self._innen = innen
         self._melde = melde
-        self._protokoll = protokoll
-        self.texte: deque[str] = texte if texte is not None else deque()
 
-    def erkenne(self, audio: np.ndarray) -> str:
-        if len(audio) == 1:
-            return self.texte.popleft() if self.texte else ""
+    def erkenne(self, inhalt: Any) -> str:
+        if isinstance(inhalt, str):
+            return inhalt
         beginn = time.monotonic()
-        text = str(self._innen.erkenne(audio)) if self._innen is not None else ""
-        if self._protokoll is not None and self._innen is not None:
-            self._protokoll(f"ERKENNER {len(audio) / RATE_HZ:.2f} s Audio → {text!r} "
-                            f"({time.monotonic() - beginn:.2f} s Rechenzeit)")
+        text = str(self._innen.erkenne(inhalt)) if self._innen is not None else ""
+        if self._innen is not None:
+            protokoll.info("ERKENNER %.2f s Audio → %r (%.2f s Rechenzeit)", len(inhalt) / RATE_HZ, text,
+                           time.monotonic() - beginn)
         if self._melde is not None:
             self._melde(f"· erkannt: {text!r}")
         return text
@@ -194,22 +189,24 @@ class TastaturErkenner:
 class AusgabeSprecher:
     """Sprecher des Prototyps: jeder Satz erscheint als Text im Terminal und wird, wenn möglich, gesprochen."""
 
-    def __init__(self, ausgabe: Callable[[str], None], innen: Any = None,
-                 protokoll: Callable[[str], None] | None = None) -> None:
+    def __init__(self, ausgabe: Callable[[str], None], innen: Any = None) -> None:
         self._ausgabe = ausgabe
         self._innen = innen
-        self._protokoll = protokoll or (lambda _t: None)
+
+    @property
+    def mit_stimme(self) -> bool:
+        return self._innen is not None
 
     def sprich(self, text: str) -> Ausgabe:
         self._ausgabe(f"Jarvis: {text}")
         stimme = "ja" if self._innen is not None else "nein, nur Text"
-        self._protokoll(f"LAUTSPRECHER sprich: {text!r} (Stimme: {stimme})")
+        protokoll.info("LAUTSPRECHER sprich: %r (Stimme: %s)", text, stimme)
         ergebnis = self._innen.sprich(text) if self._innen is not None else Ausgabe(0, 0, False)
-        self._protokoll(f"LAUTSPRECHER fertig: {ergebnis}")
+        protokoll.info("LAUTSPRECHER fertig: %s", ergebnis)
         return ergebnis
 
     def stopp(self) -> None:
-        self._protokoll("LAUTSPRECHER stopp")
+        protokoll.info("LAUTSPRECHER stopp")
         if self._innen is not None:
             self._innen.stopp()
 
@@ -273,6 +270,10 @@ class Laufzeit:
         self.umgebung: Mapping[str, str] = prozessumgebung if b.umgebung is None else b.umgebung
         self.schwaerzer = Schwaerzer()
         self._log = Logdatei(b.logordner)
+        self._log_handler = self._log.handler(self.schwaerzer)
+        protokoll.addHandler(self._log_handler)
+        protokoll.setLevel(logging.INFO)
+        protokoll.propagate = False  # Protokollzeilen gehören in die Datei, nicht ins Terminal
         roh = b.ausgabe or self._terminal_und_log
         self.ausgabe: Callable[[str], None] = lambda text: roh(self.schwaerzer.schwaerze(text))
         self.konf: Konfiguration = lade()
@@ -291,14 +292,14 @@ class Laufzeit:
         self._wachtel: asyncio.Future | None = None
 
         adapter, self.modell_name = self._waehle_adapter()
-        adapter = ProtokollAdapter(adapter, self.protokoll)
+        adapter = ProtokollAdapter(adapter)
         self.kosten = Laufkosten(adapter, self.konf.preise, opt.kosten_max, bei_buchung=self._bei_buchung,
                                  bei_grenze=self._bei_grenze)
         self.modell = Modell(self.kosten, self.konf.modelle.ebenen, self.schwaerzer)  # schwärzender Port (A-9)
         bauer = PromptBauer(EchtzeitUhr(), saetze_max=self.konf.antwort.kurz.saetze_max)
         self.modus = _AnzeigeModus(self.konf.antwort, self._neue_langfassung)
         stimme = b.sprecher if b.sprecher is not None else self._lade_sprecher()
-        self.sprecher = AusgabeSprecher(self.ausgabe, stimme, self.protokoll)
+        self.sprecher = AusgabeSprecher(self.ausgabe, stimme)
         self.befehle = Befehlssatz(self.konf.befehle, self.modus, self.sprecher, self.sende)
         self.orchestrator = Orchestrator(self.modell, self.konf.modelle, self.befehle, bauer, self.modus,
                                          fliesstext=True)
@@ -318,10 +319,6 @@ class Laufzeit:
     def _terminal_und_log(self, text: str) -> None:
         print(text, flush=True)
         self._log.schreibe(text)
-
-    def protokoll(self, text: str) -> None:
-        """Nur in die Logdatei (geschwärzt): Mikrofon, Erkennung, Modell, Lautsprecher."""
-        self._log.schreibe(self.schwaerzer.schwaerze(text))
 
     def hinweis(self, text: str) -> None:
         self.ausgabe(f"Hinweis: {text}")
@@ -386,8 +383,8 @@ class Laufzeit:
                     self.hinweis("Keine Audioquelle – Rückfall auf Text (Eingabe über die Tastatur).")
                 weiter = innen
         spur = self.ausgabe if opt.sprache else None  # Diagnose im Terminal: was wurde erkannt
-        self.erkenner = TastaturErkenner(innen, melde=spur, protokoll=self.protokoll)
-        self.weiter_erkenner = TastaturErkenner(weiter, self.erkenner.texte, melde=spur, protokoll=self.protokoll)
+        self.erkenner = TextOderAudioErkenner(innen, melde=spur)
+        self.weiter_erkenner = TextOderAudioErkenner(weiter, melde=spur)
         self.spracheingang = self._quelle is not None and self._vad is not None
 
     def _lade_parakeet(self) -> Any:
@@ -430,14 +427,14 @@ class Laufzeit:
         spitze = float(np.max(np.abs(audio))) if len(audio) else 0.0
         effektiv = float(np.sqrt(np.mean(np.square(audio)))) if len(audio) else 0.0
         datei = self._log.speichere_aufnahme(audio)
-        self.protokoll(f"MIKROFON Äußerung {len(audio) / RATE_HZ:.2f} s (Stream {aeusserung.beginn_s:.2f}–"
-                       f"{aeusserung.ende_s:.2f} s), Spitze {spitze:.3f}, Effektiv {effektiv:.4f}, "
-                       f"stumm={aeusserung.im_mute}, Aufnahme: {datei.name if datei else '-'}")
-        self.dialog.melde_aeusserung(aeusserung)
+        protokoll.info("MIKROFON Äußerung %.2f s (Stream %.2f–%.2f s), Spitze %.3f, Effektiv %.4f, stumm=%s, "
+                       "Aufnahme: %s", len(audio) / RATE_HZ, aeusserung.beginn_s, aeusserung.ende_s, spitze, effektiv,
+                       aeusserung.im_mute, datei.name if datei else "-")
+        self.dialog.melde_aeusserung(Aeusserung(audio, aeusserung.im_mute))
 
     def _bei_audio_ereignis(self, ereignis) -> None:
-        self.protokoll(f"MIKROFON Ereignis {ereignis.art} bei {ereignis.zeit_s:.2f} s {ereignis.text}".rstrip())
         """Aus dem Aufnahme-Thread: Zuhören nicht möglich → Rückfall auf die Tastatur, sonst weiter an den Dialog."""
+        protokoll.info(f"MIKROFON Ereignis {ereignis.art} bei {ereignis.zeit_s:.2f} s {ereignis.text}".rstrip())
         if ereignis.art in ("echo_fehlt", "fehler"):
             self._rueckfall = True
             self.hinweis(f"Zuhören nicht möglich: {ereignis.text} – Rückfall auf Text (Eingabe über die Tastatur).")
@@ -554,8 +551,7 @@ class Laufzeit:
                 continue
             if echo:
                 self.ausgabe(f"Du: {text}")
-            self.erkenner.texte.append(text)
-            self.dialog.aeusserung(Aeusserung(_TASTATUR_AUDIO, 0.0, 0.1, False))
+            self.dialog.aeusserung(Aeusserung(text))
             if seriell:
                 await self._warte_ruhe()
         self._eingabe_zu_ende.set()
@@ -566,10 +562,10 @@ class Laufzeit:
         bereit, stand, steht, takt = False, -1.0, False, 0
         while True:
             await asyncio.sleep(1.0)
-            zeit = self.eingang._zeit_s
+            zeit = self.eingang.zeit_s
             takt += 1
             if takt % 5 == 0:
-                self.protokoll(f"MIKROFON Strom läuft, Zeit {zeit:.1f} s")
+                protokoll.info("MIKROFON Strom läuft, Zeit %.1f s", zeit)
             if not bereit and zeit >= einschwing_s:
                 bereit = True
                 self.ausgabe("· bereit – du kannst sprechen")
@@ -598,7 +594,7 @@ class Laufzeit:
     def _banner(self) -> None:
         ebene = self.konf.modelle.ebenen["ebene_1"].id
         eingabe = "Sprache (Mikrofon oder Datei)" if self.spracheingang else "Tastatur"
-        ausgabe = "Text und Stimme" if self.sprecher._innen is not None else "nur Text"
+        ausgabe = "Text und Stimme" if self.sprecher.mit_stimme else "nur Text"
         fake = self.modell_name == "Fake"
         modell = "Fake (Probeantworten, keine Kosten)" if fake else f"{self.modell_name} ({ebene})"
         self.ausgabe(f"Jarvis {versions_text()} Prototyp · Modell: {modell} · Eingabe: {eingabe} · "
@@ -665,6 +661,7 @@ class Laufzeit:
             self.loop.remove_signal_handler(signal.SIGTERM)
         if self._wachtel is not None:
             self._wachtel.cancel()
+        protokoll.removeHandler(self._log_handler)
         if self.eingang is not None:
             self.eingang.stoppen()
         await self.dialog.stoppen()
