@@ -93,7 +93,7 @@ Stufe 1 kennt nur `stefan`/Creator. Werkzeug-Spalten je konkretem Werkzeug (E-Ma
 | # | Entscheidung | Grund |
 |---|---|---|
 | SD-01 | Modelldateien (Parakeet, Vosk, Piper, Silero) werden bei der Einrichtung geladen, Prüfsumme festgehalten; zur Laufzeit kein Download (`HF_HUB_OFFLINE=1`) | Lieferkette, kein ungeplanter Netzverkehr |
-| SD-02 | Anzeige (Qt Quick/QML) zeigt Markdown nur als in Python bereinigtes HTML ohne HTML-Eingaben, Bilder und Links; QML-Netzzugriff gesperrt; QML nur aus dem Paket | Modellantworten sind unvertrauenswürdig |
+| SD-02 | Anzeige (Qt Quick/QML) zeigt Markdown nur als in Python bereinigtes HTML ohne HTML-Eingaben, Bilder und Links; QML-Netzzugriff gesperrt; QML nur aus dem Paket | Modellantworten sind unvertrauenswürdig (Nachtrag 2026-12-18, Auto-Kritiker AUTO-003, TASK-033: stattdessen Python-Blockmodell mit reinem Klartext, QML nur `Text.PlainText`) |
 | SD-03 | Abhängigkeiten mit festen Versionen (Lockdatei), Abhängigkeitsprüfung im CI (S4) | – |
 | SD-04 | Keine Telemetrie, kein Absturzbericht nach außen | S6 |
 | SD-05 | Debugmodus wird in der Statusleiste dauerhaft angezeigt, solange er an ist | Audio-Mitschnitt soll nie unbemerkt laufen |

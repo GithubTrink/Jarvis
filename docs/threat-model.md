@@ -63,7 +63,7 @@ Komponenten und Flüsse: `docs/architecture.md` §3–§4. Vertrauensgrenzen:
 | **R**epudiation | – | – | Abweisungen protokolliert | – |
 | **I**nformation Disclosure | Mitlesen von Langfassung/Verlauf über den Socket | niedrig | wie Spoofing; kein TCP | SWR-CORE-022 |
 | **D**enial of Service | Übergroße/viele Nachrichten, langsame Anzeige blockiert Kern | mittel | 1-MiB-Grenze, begrenzter Sendepuffer, Kern blockiert nie | ARCH-005 |
-| **E**levation of Privilege | Modelltext mit HTML/Links lädt lokale Dateien oder öffnet URLs in der Anzeige | mittel | Markdown → bereinigtes HTML in Python (`MarkdownNoHTML`, ohne Bilder/Links), QML nur `Text.RichText`, QML-Netzzugriff gesperrt, QML-Dateien nur aus dem Paket (ARCH-004) | SD-02 |
+| **E**levation of Privilege | Modelltext mit HTML/Links lädt lokale Dateien oder öffnet URLs in der Anzeige | mittel | Markdown → bereinigtes HTML in Python (`MarkdownNoHTML`, ohne Bilder/Links), QML nur `Text.RichText`, QML-Netzzugriff gesperrt, QML-Dateien nur aus dem Paket (ARCH-004) | SD-02 (Nachtrag 2026-12-18, Auto-Kritiker AUTO-003, TASK-033: stattdessen Python-Blockmodell mit reinem Klartext, QML nur `Text.PlainText`) |
 
 ### Komponente: Persistenz und Sicherung (ARCH-019 … -022) – VG-4, VG-5
 

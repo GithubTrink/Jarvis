@@ -87,3 +87,4 @@
 | TASK-083  | Testwächter Rest: Netz-Audit-Ereignisse, dir_fd-relative Pfade, mkfifo/mknod/xattr |
 | TASK-084  | Orchestrator streamt Sprechtext: Sätze ab dem ersten Satz sprechen (SWR-VOICE-006) |
 | TASK-085  | Orchestrator Rest: Dokumentation und Verdrahtungsprüfung |
+| TASK-086  | Anzeige: Inline-Auszeichnung in der Langfassung (Fett, Inline-Code) ohne RichText |

@@ -83,5 +83,8 @@ QML enthält **kein** JavaScript mit Logik außer Darstellung (Bindungen, Animat
 - Laufende Animationen kosten Energie; im Akkubetrieb ggf. automatisch „reduziert“ (späteres Ticket).
 - Wayland ist nicht Ziel; ein Wechsel der Sitzung erfordert Prüfung der Monitorwahl.
 
+## Nachtrag 2026-12-18 (Auto-Kritiker AUTO-003, TASK-033)
+Die Langfassung wird nicht als bereinigtes HTML mit `Text.RichText` dargestellt. Python zerlegt Markdown in ein Blockmodell aus Überschrift, Absatz, Liste, Tabelle und Code mit reinem Klartext. Rohes HTML bleibt wörtlicher Text, Link- und Bildziele entfallen. QML zeigt jedes Feld nur mit `Text.PlainText`. Die Netzsperre der QML-Engine (`QQmlNetworkAccessManagerFactory`) und „QML nur aus dem Paket“ gelten unverändert. Prüfpunkt #5: erledigt durch das Blockmodell.
+
 ## Entscheidung
 Tech Lead: ______ · Datum: ______ · Entscheidung: A / B / weitere Prüfung

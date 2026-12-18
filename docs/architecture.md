@@ -348,7 +348,7 @@ Das Desktop-Profil beschreibt Electron/Tauri. Jarvis nutzt PySide6 ohne Web-Tech
 | Persistenzkonzept | ARCH-006, `docs/data-model.md` |
 | Zielplattformen | nur Linux x86_64, X11-Sitzung auf diesem Laptop (§2); Wayland nicht Ziel |
 | Native APIs nach Minimalprinzip | Audio nur über PipeWire-Quelle/Senke, Dateizugriff nur unter `~/.local/share/jarvis`, `~/.config/jarvis`, Projekt-`.env`; Netz nur Anthropic-API; kein Mikrofonzugriff der Anzeige |
-| Electron-Sicherheitskonfiguration | entfällt; Entsprechung: Markdown → bereinigtes HTML in Python (ohne HTML-Eingaben, Bilder, Links), QML zeigt nur `Text.RichText`, QML-Netzzugriff gesperrt (`QQmlNetworkAccessManagerFactory`), QML nur aus dem Paket, jede IPC-Nachricht validiert |
+| Electron-Sicherheitskonfiguration | entfällt; Entsprechung: Markdown → bereinigtes HTML in Python (ohne HTML-Eingaben, Bilder, Links), QML zeigt nur `Text.RichText`, QML-Netzzugriff gesperrt (`QQmlNetworkAccessManagerFactory`), QML nur aus dem Paket, jede IPC-Nachricht validiert (Nachtrag 2026-12-18, Auto-Kritiker AUTO-003, TASK-033: stattdessen Python-Blockmodell mit reinem Klartext, QML nur `Text.PlainText`) |
 | `.env.example` | vorhanden |
 | `docs/release-guide.md` | erst vor G9; Stufe 1 wird nicht verteilt |
 
