@@ -38,7 +38,8 @@ class Ergebnis:
     prompt: Prompt
 
 
-_SYSTEM = """Du bist Jarvis, ein privater Sprachassistent. Du antwortest immer auf Deutsch.
+_SYSTEM = """Du bist Jarvis, ein privater Sprachassistent. Du antwortest in der Sprache, in der du angesprochen wirst \
+(Deutsch, Englisch oder Französisch); im Zweifel auf Deutsch.
 
 ## Antwortformat
 Antworte immer mit genau drei Abschnitten in dieser Reihenfolge und schreibe nichts außerhalb davon:

@@ -57,6 +57,18 @@ zeitlimits_s: { verbindung: 3, erstes_token: 10, gesamt: 60 }
 | faster-whisper `base` (CTranslate2, int8) | Rückweg, nicht eingebaut | Hugging Face `Systran/faster-whisper-base` (Gewichte OpenAI Whisper) | MIT | Teil von 605 MB (base+small, SPIKE-003) | CPU mit AVX2, ~300 MB RAM |
 | Vosk `vosk-model-small-de-0.15` | „Jarvis weiter“ im Mute | alphacephei.com/vosk/models | Apache-2.0 | 92 MB | 1 Kern, ~260 MB RAM |
 | Piper-Stimme `de_DE-thorsten-medium` | Sprachausgabe | Hugging Face `rhasspy/piper-voices` | Datensatz Thorsten: CC0 (Modellkarte vor Einsatz prüfen) | 61 MB | onnxruntime |
+| Piper-Stimme `en_US-ryan-medium` (Englisch) | Sprachausgabe | Hugging Face `rhasspy/piper-voices` | Modellkarte vor Einsatz prüfen | ca. 63 MB | onnxruntime |
+| Piper-Stimme `fr_FR-siwis-medium` (Französisch) | Sprachausgabe | Hugging Face `rhasspy/piper-voices` | Modellkarte vor Einsatz prüfen | ca. 63 MB | onnxruntime |
+
+Englisch und Französisch sind optional: Jarvis erkennt die Sprache jedes Sprechtexts und nimmt die passende Stimme; fehlt sie, spricht die deutsche. Einrichtung (in `~/.local/share/jarvis/modelle/piper/`, je Stimme `.onnx` und `.onnx.json`):
+
+```
+cd ~/.local/share/jarvis/modelle/piper
+B=https://huggingface.co/rhasspy/piper-voices/resolve/main
+for f in en/en_US/ryan/medium/en_US-ryan-medium fr/fr_FR/siwis/medium/fr_FR-siwis-medium; do
+  curl -LO "$B/$f.onnx"; curl -LO "$B/$f.onnx.json"
+done
+```
 | Silero VAD (ONNX) | Sprechpausen | GitHub `snakers4/silero-vad` | MIT | ~2 MB (prüfen) | onnxruntime, ohne PyTorch |
 
 Ablage: `~/.local/share/jarvis/modelle/` (Vorschlag), SHA-256 bei der Einrichtung festgehalten, zur Laufzeit kein Download (SD-01).

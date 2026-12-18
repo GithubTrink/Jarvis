@@ -54,5 +54,6 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 ignore = ["EXE"]
 
 [tool.ruff.lint.per-file-ignores]
+"src/jarvis/voice/sprache.py" = ["SIM905"]  # Wortlisten als Text sind lesbarer
 # Die Leitplanken-Tests rufen open()/io.open() bewusst ohne with auf: der Wächter muss vorher werfen.
 "tests/test_leitplanken.py" = ["SIM115", "SIM117", "UP020"]

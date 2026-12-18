@@ -7,5 +7,8 @@ vad:
 stt:
   pause_ms: 200
   stueck_s: 2.0
-stimme: "de_DE-thorsten-medium"
+stimme: "de_DE-thorsten-medium"   # Standardstimme (Deutsch)
+stimmen:                          # weitere Sprachen; fehlt eine Stimme, spricht die Standardstimme
+  en: "en_US-ryan-medium"
+  fr: "fr_FR-siwis-medium"
 lautstaerke: 0.8

@@ -10,9 +10,10 @@ währenddessen. Je Block wird ein Pegel (RMS, 0–1) für den Puls der Anzeige g
 
 from __future__ import annotations
 
+import logging
 import queue
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import closing
 from pathlib import Path
 from typing import Protocol
@@ -21,6 +22,9 @@ import numpy as np
 
 from jarvis.core.ports import Ausgabe
 from jarvis.voice.audio_aus import AudioSenke, LautsprecherSenke
+from jarvis.voice.sprache import erkenne_sprache
+
+log = logging.getLogger(__name__)
 
 BLOCK_S = 0.05  # Ausgabeblock: Puffer ≤ 100 ms
 STILLE_SCHWELLE = 0.02  # ab diesem Betrag gilt Audio als hörbar (041)
@@ -52,12 +56,13 @@ class Sprachausgabe:
         if not text.strip():
             return Ausgabe(0, 0, False)
         self._letzter = text
-        block = max(1, int(self.synthese.rate * BLOCK_S))
+        synthese = self.synthese.fuer(text) if hasattr(self.synthese, "fuer") else self.synthese  # Stimme je Sprache
+        block = max(1, int(synthese.rate * BLOCK_S))
         saetze = samples = 0
         abgebrochen = False
-        self.senke.starte(self.synthese.rate)
+        self.senke.starte(synthese.rate)
         try:
-            with closing(self._stuecke(text)) as stuecke:
+            with closing(self._stuecke(text, synthese)) as stuecke:
                 for audio in stuecke:
                     if self._stopp.is_set():
                         break
@@ -83,14 +88,15 @@ class Sprachausgabe:
                 self.senke.ende()
         return Ausgabe(saetze, samples, abgebrochen)
 
-    def _stuecke(self, text: str) -> Iterator[np.ndarray]:
+    def _stuecke(self, text: str, synthese: Synthese | None = None) -> Iterator[np.ndarray]:
         """Die Sätze der Synthese; mit ``vorsynthese`` rechnet der Hilfsthread voraus.
 
         Ein fertiger Satz wartet, ein weiterer wird gerechnet.
         Nach ``stopp`` rechnet er den laufenden Satz zu Ende, ohne ihn auszugeben (Rest).
         """
+        synthese = synthese or self.synthese
         if not self.vorsynthese:
-            yield from self.synthese.saetze(text)
+            yield from synthese.saetze(text)
             return
         fertig: queue.Queue = queue.Queue(maxsize=1)
         ende = threading.Event()   # gesetzt, sobald niemand mehr zuhört (Ende, Abbruch, Fehler)
@@ -106,7 +112,7 @@ class Sprachausgabe:
 
         def lauf() -> None:
             try:
-                for audio in self.synthese.saetze(text):
+                for audio in synthese.saetze(text):
                     if not gib(audio):
                         return
             except BaseException as fehler:  # noqa: BLE001 – wird im Sprechthread erneut ausgelöst
@@ -154,6 +160,43 @@ def _ohne_anfangsstille(audio: np.ndarray) -> np.ndarray:
     return audio[hoerbar[0]:] if hoerbar.size else audio[:0]
 
 
+class MehrsprachigeSynthese:
+    """Wählt je Text die Piper-Stimme der erkannten Sprache; Stimmen werden erst beim ersten Gebrauch geladen.
+
+    Fehlt die Stimme einer Sprache (oder lässt sie sich nicht laden), spricht die Standardstimme.
+    """
+
+    def __init__(self, standard: Synthese, laden: Callable[[str], Synthese], sprachen: Iterable[str]) -> None:
+        self._standard = standard
+        self._laden = laden
+        self._offen = set(sprachen)
+        self._stimmen: dict[str, Synthese] = {}
+        self.stimme, self.rate = standard.stimme, standard.rate
+
+    def __getattr__(self, name: str):  # übrige Eigenschaften (Sprache, Datensatz …) kommen von der Standardstimme
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return getattr(self._standard, name)
+
+    def fuer(self, text: str) -> Synthese:
+        sprache = erkenne_sprache(text)
+        if sprache in self._stimmen:
+            return self._stimmen[sprache]
+        if sprache not in self._offen:
+            return self._standard
+        try:
+            self._stimmen[sprache] = self._laden(sprache)
+        except Exception as exc:  # Stimme fehlt oder lässt sich nicht laden: Standardstimme
+            self._offen.discard(sprache)
+            log.warning("Stimme für %s nicht verfügbar (%s) – es spricht die Standardstimme", sprache,
+                        type(exc).__name__)
+            return self._standard
+        return self._stimmen[sprache]
+
+    def saetze(self, text: str) -> Iterator[np.ndarray]:
+        return self.fuer(text).saetze(text)
+
+
 def aus_konfiguration(konf, *, verzeichnis: Path | None = None, senke: AudioSenke | None = None,
                       synthese_fabrik: Callable[[str, Path], Synthese] | None = None,
                       bei_pegel: Callable[[float], None] | None = None) -> Sprachausgabe:
@@ -161,6 +204,10 @@ def aus_konfiguration(konf, *, verzeichnis: Path | None = None, senke: AudioSenk
     from jarvis.voice.tts_piper import PiperSynthese, stimmen_verzeichnis
 
     fabrik = synthese_fabrik or PiperSynthese
-    synthese = fabrik(konf.audio.stimme, verzeichnis or stimmen_verzeichnis())
+    ordner = verzeichnis or stimmen_verzeichnis()
+    synthese: Synthese = fabrik(konf.audio.stimme, ordner)
+    if konf.audio.stimmen:
+        weitere = dict(konf.audio.stimmen)
+        synthese = MehrsprachigeSynthese(synthese, lambda sprache: fabrik(weitere[sprache], ordner), weitere)
     return Sprachausgabe(synthese, senke or LautsprecherSenke(konf.audio.senke),
                          lautstaerke=konf.audio.lautstaerke, bei_pegel=bei_pegel, vorsynthese=True)

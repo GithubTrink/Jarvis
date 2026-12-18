@@ -118,6 +118,7 @@ class Audio:
     vad: Vad
     stt: Stt
     stimme: str
+    stimmen: dict[str, str]   # weitere Sprachen (Kürzel → Piper-Stimme), z. B. en, fr
     lautstaerke: float
 
 
