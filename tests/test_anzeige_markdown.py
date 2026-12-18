@@ -9,9 +9,11 @@ import yaml
 
 from jarvis.anzeige.markdown import (
     MAX_BLOECKE,
+    MAX_DELEGATES,
+    MAX_LISTE,
     MAX_SPALTEN,
+    MAX_ZEICHEN,
     MAX_ZELLEN,
-    MAX_ZELLEN_GESAMT,
     bereite_auf,
 )
 
@@ -217,7 +219,7 @@ def zellen_von(block: dict) -> int:
 
 
 def test_grenzen_stehen_fest():
-    assert (MAX_SPALTEN, MAX_ZELLEN) == (12, 500) and MAX_ZELLEN_GESAMT >= MAX_ZELLEN
+    assert (MAX_SPALTEN, MAX_ZELLEN, MAX_DELEGATES, MAX_LISTE, MAX_ZEICHEN) == (12, 500, 400, 200, 5000)
 
 
 def test_kleine_tabelle_bleibt_ungekuerzt():
@@ -248,8 +250,9 @@ def test_gesamtgrenze_gilt_fuer_alle_tabellen_eines_dokuments():
     md = "\n\n".join([tabelle(12, 40)] * 50)
     bloecke = bereite_auf(md)
     tabellen = [b for b in bloecke if b["art"] == "tabelle"]
-    assert sum(zellen_von(b) for b in tabellen) <= MAX_ZELLEN_GESAMT
+    assert sum(zellen_von(b) for b in tabellen) <= MAX_DELEGATES
     assert len(tabellen) < 50 and bloecke[-1]["art"] == "absatz" and "gekürzt" in bloecke[-1]["text"]
+    assert delegates(bloecke) <= MAX_DELEGATES
 
 
 def test_viele_tabellen_bleiben_schnell_und_klein():
@@ -259,7 +262,7 @@ def test_viele_tabellen_bleiben_schnell_und_klein():
     t0 = time.perf_counter()
     bloecke = bereite_auf(md)
     assert time.perf_counter() - t0 < GRENZE_S
-    assert sum(zellen_von(b) for b in bloecke if b["art"] == "tabelle") <= MAX_ZELLEN_GESAMT
+    assert sum(zellen_von(b) for b in bloecke if b["art"] == "tabelle") <= MAX_DELEGATES
 
 
 # ── Unsichtbare Zeichen nach Unicode-Kategorie (SEC-F-11) ──────────────────────────────────────────────────────
@@ -292,3 +295,84 @@ def test_filter_ist_schnell_auch_bei_unicode():
     t0 = time.perf_counter()
     bereite_auf("ä\u200b" * (GROSS // 2))
     assert time.perf_counter() - t0 < GRENZE_S
+
+
+# ── Gemeinsame Grenze: Blöcke + Listeneinträge + Tabellenzellen (SEC-F-12/-13), Feldlänge (SEC-F-14) ───────────
+
+
+def delegates(bloecke: list[dict]) -> int:
+    n = 0
+    for b in bloecke:
+        n += 1 + (len(b["eintraege"]) if b["art"] == "liste" else 0)
+        if b["art"] == "tabelle":
+            n += zellen_von(b)
+    return n
+
+
+def test_liste_ist_auf_200_eintraege_begrenzt():
+    (b, hinweis) = bereite_auf("\n".join(f"- {i}" for i in range(50_000)))
+    assert len(b["eintraege"]) == MAX_LISTE and b["eintraege"][-1] == str(MAX_LISTE - 1)
+    assert hinweis["text"] == "… gekürzt"
+
+
+def test_listengrenze_greift_auch_bei_fortsetzungszeilen_und_geordneten_listen():
+    md = "\n".join(f"{i}. eintrag\n   mehr" for i in range(1, 1000))
+    (b, hinweis) = bereite_auf(md)
+    assert b["geordnet"] and len(b["eintraege"]) == MAX_LISTE and hinweis["text"] == "… gekürzt"
+
+
+@pytest.mark.parametrize(
+    "md",
+    [
+        "\n\n".join(["kurz"] * 5000),
+        "\n\n".join(["a|b\n-|-\n1|2"] * 5000),
+        "\n\n".join(["- x\n- y"] * 5000),
+        "\n\n".join(["# h"] * 5000),
+        "\n\n".join(["```\nc\n```"] * 5000),
+        ("a|b\n-|-\n1|2\n\n" * 22_000)[:GROSS],
+    ],
+    ids=["absaetze", "tabellen", "listen", "ueberschriften", "code", "tabellen_22000"],
+)
+def test_gemeinsame_grenze_je_dokument(md):
+    import time
+
+    t0 = time.perf_counter()
+    bloecke = bereite_auf(md)
+    assert time.perf_counter() - t0 < GRENZE_S
+    assert delegates(bloecke) <= MAX_DELEGATES
+    assert len(bloecke) <= MAX_DELEGATES
+    assert [b["text"] for b in bloecke if b["art"] == "absatz" and b["text"] == "… gekürzt"] == ["… gekürzt"] or any(
+        b.get("gekuerzt") for b in bloecke
+    )
+
+
+def test_hinweis_erscheint_genau_einmal():
+    bloecke = bereite_auf("\n\n".join(["kurz"] * 5000))
+    assert [b["text"] for b in bloecke].count("… gekürzt") == 1 and bloecke[-1]["text"] == "… gekürzt"
+
+
+def test_kleines_dokument_ohne_hinweis():
+    assert all(b["text"] != "… gekürzt" for b in bereite_auf("a\n\nb\n\n- c") if "text" in b)
+
+
+@pytest.mark.parametrize(
+    "md",
+    [
+        "x" * GROSS,
+        "# " + "x" * GROSS,
+        "- " + "x" * GROSS,
+        "a|b\n-|-\n" + "x" * 100_000 + "|y",
+        "```\n" + "x" * GROSS + "\n```",
+    ],
+    ids=["absatz", "ueberschrift", "listeneintrag", "tabellenzelle", "code"],
+)
+def test_feldlaenge_ist_begrenzt(md):
+    (b,) = bereite_auf(md)
+    felder = [b["text"]] if "text" in b else b["eintraege"] if b["art"] == "liste" else [*b["kopf"], *b["zeilen"][0]]
+    assert max(len(f) for f in felder) <= MAX_ZEICHEN and any(f.endswith("…") for f in felder)
+
+
+def test_cache_der_zeichenpruefung_ist_begrenzt():
+    from jarvis.anzeige.markdown import _erlaubt
+
+    assert _erlaubt.cache_parameters()["maxsize"] == 4096

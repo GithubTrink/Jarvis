@@ -14,13 +14,18 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from functools import cache
+from functools import lru_cache
 
-MAX_BLOECKE = 2000
-# Grenzen für Tabellen (SEC-F-09): sie greifen beim Zerlegen, bevor Zellen entstehen
-MAX_SPALTEN = 12
-MAX_ZELLEN = 500  # je Tabelle (Kopf und Zeilen)
-MAX_ZELLEN_GESAMT = 2000  # alle Tabellen eines Dokuments
+# Eine gemeinsame Grenze je Dokument für alles, woraus QML Elemente („Delegates“) baut: Blöcke + Listeneinträge +
+# Tabellenzellen (SEC-F-12/-13). Sie greift beim Zerlegen, bevor Elemente entstehen; der Überschuss wird mit EINEM
+# Hinweis „… gekürzt“ ersetzt (der Hinweisblock zählt mit).
+MAX_DELEGATES = 400
+MAX_BLOECKE = MAX_DELEGATES
+MAX_LISTE = 200  # Einträge je Liste
+MAX_SPALTEN = 12  # Tabellen (SEC-F-09)
+MAX_ZELLEN = 500  # je Tabelle (Kopf und Zeilen), zusätzlich unter der gemeinsamen Grenze
+MAX_ZEICHEN = 5000  # je Textfeld (SEC-F-14), Rest wird mit „…“ ersetzt
+HINWEIS = "… gekürzt"
 
 # Unsichtbare Zeichen, die Text umdeuten oder verbergen: Kategorien Cc (Steuer), Cf (Format: Bidi, Zero-Width, Tags,
 # weicher Trennstrich …), Zl/Zp (Zeilen-/Absatztrenner) – außer Zeilenumbruch und Tab – sowie einige Zeichen anderer
@@ -44,7 +49,7 @@ def einzeilig(text: str) -> str:
     return bereinige(text.translate(_ZEILENWECHSEL)).strip()
 
 
-@cache
+@lru_cache(maxsize=4096)
 def _erlaubt(zeichen: str) -> bool:
     return zeichen in "\n\t" or (unicodedata.category(zeichen) not in _VERBOTEN and zeichen not in _ZUSATZ)
 
@@ -96,6 +101,10 @@ def _inline(text: str) -> str:
     return "".join(teile).strip()
 
 
+def _kuerze(text: str) -> str:
+    return text if len(text) <= MAX_ZEICHEN else text[: MAX_ZEICHEN - 1] + "…"
+
+
 def _zellen(zeile: str, hoechstens: int) -> tuple[list[str], bool]:
     """Zellen einer Tabellenzeile, höchstens ``hoechstens``; der Rest wird nie zerlegt. Zweiter Wert: abgeschnitten."""
     zeile = zeile.strip()
@@ -104,7 +113,7 @@ def _zellen(zeile: str, hoechstens: int) -> tuple[list[str], bool]:
     if zeile.endswith("|"):
         zeile = zeile[:-1]
     teile = zeile.split("|", hoechstens)
-    return [_inline(z) for z in teile[:hoechstens]], len(teile) > hoechstens
+    return [_inline(_kuerze(z)) for z in teile[:hoechstens]], len(teile) > hoechstens
 
 
 def _ohne_schlussrauten(text: str) -> str:
@@ -142,12 +151,17 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
     zeilen = bereinige(markdown).split("\n")
     bloecke: list[dict] = []
     i, n = 0, len(zeilen)
-    zellen_rest = MAX_ZELLEN_GESAMT
-    while i < n and len(bloecke) < MAX_BLOECKE:
+    rest = MAX_DELEGATES - 1  # Platz für den Hinweisblock
+    abgeschnitten = False
+    while i < n:
         z = zeilen[i]
         if not z.strip():
             i += 1
             continue
+        if rest <= 0:
+            abgeschnitten = True
+            break
+        rest -= 1  # dieser Block
         if _FENCE.match(z):
             zaun = _FENCE.match(z).group(1)
             i += 1
@@ -156,19 +170,17 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
                 code.append(zeilen[i])
                 i += 1
             i += 1  # schließender Zaun (oder Ende)
-            bloecke.append({"art": "code", "text": "\n".join(code)})
+            bloecke.append({"art": "code", "text": _kuerze("\n".join(code))})
         elif m := _KOPF.match(z):
-            text = _inline(_ohne_schlussrauten(m.group(2)))
+            text = _inline(_kuerze(_ohne_schlussrauten(m.group(2))))
             bloecke.append({"art": "h", "stufe": 2 if len(m.group(1)) <= 2 else 3, "text": text})
             i += 1
         elif _ist_tabellenanfang(zeilen, i):
-            limit = min(MAX_ZELLEN, zellen_rest)
+            limit = min(MAX_ZELLEN, rest)
             i += 2
-            if limit <= 0:  # Gesamtgrenze erreicht: nur noch ein Hinweis
-                while i < n and zeilen[i].strip():
-                    i += 1
-                bloecke.append({"art": "absatz", "text": "[Tabelle gekürzt]", "vorspann": False})
-                continue
+            if limit <= 0:
+                abgeschnitten = True
+                break
             kopf, gekuerzt = _zellen(z, min(MAX_SPALTEN, limit))
             zeilen_max = max(0, limit // len(kopf) - 1)
             daten: list[list[str]] = []
@@ -179,19 +191,32 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
                 else:
                     gekuerzt = True  # weitere Zeilen werden übersprungen, ohne sie zu zerlegen
                 i += 1
-            zellen_rest -= len(kopf) * (1 + len(daten))
+            rest -= len(kopf) * (1 + len(daten))
             tabelle = {"art": "tabelle", "kopf": kopf, "zeilen": daten}
             bloecke.append({**tabelle, "gekuerzt": True} if gekuerzt else tabelle)
         elif m := _LISTE.match(z):
             geordnet = m.group(1)[0].isdigit()
             eintraege: list[list[str]] = []
+            hoechstens = min(MAX_LISTE, rest)
+            if hoechstens <= 0:
+                abgeschnitten = True
+                break
+            ueberspringe = False
+            laenge = 0  # Zeichen des aktuellen Eintrags
             while i < n:
                 m = _LISTE.match(zeilen[i])
                 if m and m.group(1)[0].isdigit() == geordnet:
-                    eintraege.append([m.group(2).strip()])
+                    if len(eintraege) < hoechstens:
+                        eintraege.append([_kuerze(m.group(2).strip())])
+                        laenge = len(eintraege[-1][0])
+                        ueberspringe = False
+                    else:
+                        ueberspringe = abgeschnitten = True  # weitere Einträge werden nicht zerlegt
                     i += 1
                 elif zeilen[i].strip() and not _blockanfang(zeilen, i):
-                    eintraege[-1].append(zeilen[i].strip())
+                    if not ueberspringe and laenge <= MAX_ZEICHEN:  # mehr wird ohnehin abgeschnitten
+                        eintraege[-1].append(zeilen[i].strip())
+                        laenge += len(eintraege[-1][-1]) + 1
                     i += 1
                 elif not zeilen[i].strip():
                     nxt = next((k for k in range(i, n) if zeilen[k].strip()), None)
@@ -202,18 +227,24 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
                         break
                 else:
                     break
-            texte = [_inline(" ".join(e)) for e in eintraege]
+            texte = [_inline(_kuerze(" ".join(e))) for e in eintraege]
+            rest -= len(texte)
             bloecke.append({"art": "liste", "geordnet": geordnet, "eintraege": texte})
         else:
             absatz = [z.strip()]
+            laenge = len(absatz[0])
             i += 1
             while i < n and zeilen[i].strip() and not _blockanfang(zeilen, i):
-                absatz.append(zeilen[i].strip())
+                if laenge <= MAX_ZEICHEN:  # mehr wird ohnehin abgeschnitten
+                    absatz.append(zeilen[i].strip())
+                    laenge += len(absatz[-1]) + 1
                 i += 1
-            bloecke.append({"art": "absatz", "text": _inline(" ".join(absatz)), "vorspann": False})
+            bloecke.append({"art": "absatz", "text": _inline(_kuerze(" ".join(absatz))), "vorspann": False})
     if vorspann:
         for b in bloecke:
             if b["art"] == "absatz":
                 b["vorspann"] = True
                 break
+    if abgeschnitten:
+        bloecke.append({"art": "absatz", "text": HINWEIS, "vorspann": False})
     return bloecke
