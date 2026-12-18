@@ -34,6 +34,7 @@ AUSGEHEND = frozenset(
         "fenster_oeffnen",
         "fenster_schliessen",
         "anzeige_leeren",
+        "scrollen",
         "meldung",
     }
 )
