@@ -83,6 +83,7 @@ history:
   - { ts: 2026-12-16T21:12:11Z, by: R4, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (wartet auf TASK-026: Kriterium 1 braucht den Orchestrator; PO-Entscheidung zur Verschiebung offen)" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: backlog, note: "Bewertung der offenen Tickets durch PO 2026-12-18: zurückgestellt, erst bei Bedarf (042/067 mit TASK-030)" }
 ---
 
 ## Beschreibung
@@ -102,3 +103,4 @@ Folgeticket aus docs/spikes/SPIKE-041-bericht.md.
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17 R4 Sinnprüfung: Kriterium 1 (Orchestrator-Prüfung der Bestätigung) ist offen und nicht umsetzbar, solange es keinen Orchestrator gibt (TASK-026); bleibt unabgehakt und ist dort nachzuziehen. Kriterium 2 umgesetzt: Regeln „Aktion nur nach Werkzeugergebnis bestätigen“ und „keine geratenen Zeitangaben, Vorbehalt bei Rechen-/Zeitfragen“ im Systemtext (`src/jarvis/core/prompt.py`); Datum/Uhrzeit stehen bereits im Steuerblock („Jetzt: …“), per Test abgesichert. Ob das Modell sich daran hält (s14/s09), zeigt erst ein Messlauf.
 - 2026-12-17 Kritiker (docs/reviews/REVIEW-2026-12-17-task-042.md): Kriterium 2 ok und gemergt; Kriterium 1 erst mit dem Orchestrator (TASK-026) prüfbar. Verschieben nach TASK-026 oder Folgeticket entscheidet der PO. Folgefunde: TASK-067 (Ausnahme lokale Aktionen), TASK-068 (Zeitzone im Steuerblock); F-04 (Vorbehalt vs. Einstiegssatz) beim nächsten Messlauf an s09 prüfen.
+- 2026-12-18 PO: backlog – Bewertung der offenen Tickets durch PO 2026-12-18: zurückgestellt, erst bei Bedarf (042/067 mit TASK-030)

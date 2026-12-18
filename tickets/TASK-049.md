@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: cancelled
 owner: R4-BE
 priority: null
 estimate: null
@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-17T16:40:00Z, by: R4, event: created, to: backlog, note: "Fund Kritiker TASK-016" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: ready, to: cancelled, note: "Bewertung der offenen Tickets durch PO 2026-12-18: für den privaten Prototyp nicht nötig; was später stört, kommt als neues Ticket" }
 ---
 
 ## Beschreibung
@@ -92,3 +93,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Review TASK-016 angelegt.
+- 2026-12-18 PO: cancelled – Bewertung der offenen Tickets durch PO 2026-12-18: für den privaten Prototyp nicht nötig; was später stört, kommt als neues Ticket

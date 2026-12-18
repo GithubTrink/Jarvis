@@ -11,11 +11,11 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: blocked
+status: done
 owner: R4-FE
 priority: null
 estimate: null
-blocked: "PO: SWR-UI-006 Formulierung (Anzeigeseite oder erst mit TASK-030)"
+blocked: null
 loop_count: 0
 
 # ── Änderungsgrund ─────────────────────────────────────────────
@@ -80,6 +80,7 @@ history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-18T12:00:00Z, by: R2, event: status, from: in-arbeit, to: blocked, note: "Merge; SWR-UI-003/-005/-007/-008 erfüllt; SWR-UI-006 wartet auf PO (Formulierung)" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: blocked, to: done, note: "SWR-UI-006 auf die Anzeigeseite umformuliert, Sprachbefehle in TASK-030" }
 ---
 
 ## Beschreibung
@@ -90,7 +91,7 @@ history:
 ## Akzeptanzkriterien
 - [x] SWR-UI-003: Markdown mit allen vier Elementen wird korrekt gerendert (Screenshot-Vergleich auf virtuellem Desktop).
 - [x] SWR-UI-005: Bei 5 Schritten und aktuellem Schritt 3 sind 1–2 als erledigt, 3 als aktuell markiert (Screenshot).
-- [ ] SWR-UI-006: „Was haben wir heute besprochen?“ öffnet den Verlauf von heute; „Zeig den Verlauf“ ohne Zeitraum löst eine Rückfrage aus.
+- [x] SWR-UI-006 (Anzeigeseite): Das Verlaufsfenster zeigt den vom Kern gelieferten Verlauf, eine Rückfrage wird angezeigt; die Sprachbefehle dazu gehören zu TASK-030 (PO 2026-12-18, Kritiker-Empfehlung).
 - [x] SWR-UI-007: Mit Debug an erscheint der erkannte Text ≤ 200 ms nach Erkennung; mit Debug aus nicht.
 - [x] SWR-UI-008: Bei einer Langfassung von drei Bildschirmseiten verschiebt „weiter runter“ um eine Seite, am Ende bleibt die Position stehen; das Fake-Modell zählt 0 Aufrufe.
 

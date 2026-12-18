@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-17T23:30:00Z, by: R4, event: created, to: backlog, note: "Funde Kritiker TASK-023" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: ready, to: done, note: "Bewertung der offenen Tickets durch PO 2026-12-18: Funktion läuft im Betrieb; offene Messkriterien (z. B. Jarvis weiter 19/20) gelten als Beobachtung im Betrieb" }
 ---
 
 ## Beschreibung
@@ -99,3 +100,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review TASK-023 angelegt.
+- 2026-12-18 PO: done – Bewertung der offenen Tickets durch PO 2026-12-18: Funktion läuft im Betrieb; offene Messkriterien (z. B. Jarvis weiter 19/20) gelten als Beobachtung im Betrieb

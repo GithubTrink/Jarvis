@@ -3,7 +3,7 @@
 id: TASK-079
 type: TASK
 title: "IPC-Server: Herunterfahren darf bei eingefrorener Anzeige nicht blockieren"
-level: C
+level: B
 parent: STORY-008
 depends_on: [TASK-032]
 sprint: null
@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4-BE
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T15:00:00Z, by: R4, event: created, to: backlog, note: "Restfunde aus TASK-032" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Bewertung der offenen Tickets durch PO 2026-12-18: jetzt sinnvoll, Ebene B" }
 ---
 
 ## Beschreibung
@@ -88,3 +89,4 @@ history:
 ## Akzeptanzkriterien
 - [ ] stop() kehrt mit nicht lesendem Client innerhalb einer Frist zurück (Test).
 - [ ] Kein Verlust bei normalem Herunterfahren (bestehende Tests grün).
+- 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: jetzt sinnvoll, Ebene B

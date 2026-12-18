@@ -3,7 +3,7 @@
 id: TASK-067
 type: TASK
 title: "Antwortvorgabe: lokale Aktionen von der Regel „nur nach Werkzeugergebnis bestätigen“ ausnehmen"
-level: B
+level: C
 parent: STORY-012
 depends_on: [TASK-042]
 sprint: null
@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: backlog
 owner: R4-BE
 priority: null
 estimate: null
@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-17T23:50:00Z, by: R4, event: created, to: backlog, note: "Fund Review TASK-042" }
   - { ts: 2026-12-18T09:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: Backlog-Tickets freigegeben" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: ready, to: backlog, note: "Bewertung der offenen Tickets durch PO 2026-12-18: zurückgestellt, erst bei Bedarf (042/067 mit TASK-030)" }
 ---
 
 ## Beschreibung
@@ -93,3 +94,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Review TASK-042 angelegt.
+- 2026-12-18 PO: backlog – Bewertung der offenen Tickets durch PO 2026-12-18: zurückgestellt, erst bei Bedarf (042/067 mit TASK-030)

@@ -3,7 +3,7 @@
 id: TASK-084
 type: TASK
 title: "Orchestrator streamt Sprechtext: Sätze ab dem ersten Satz sprechen (SWR-VOICE-006)"
-level: C
+level: B
 parent: STORY-012
 depends_on: [TASK-026]
 sprint: null
@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4-BE
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T15:00:00Z, by: R4, event: created, to: backlog, note: "Funde aus TASK-026" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Bewertung der offenen Tickets durch PO 2026-12-18: jetzt sinnvoll, Ebene B" }
 ---
 
 ## Beschreibung
@@ -90,3 +91,4 @@ history:
 - [ ] Der erste Satz wird gesprochen, bevor die Antwort vollständig ist (Test mit Fake-Modell und Strom).
 - [ ] Eskalation über die Marke weiterhin vor dem ersten gesprochenen Satz (Test).
 - [ ] Kürzung und Schritte funktionieren mit nachträglichem `meta` (Test).
+- 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: jetzt sinnvoll, Ebene B

@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -81,6 +81,7 @@ history:
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-18T14:00:00Z, by: R4-BE, event: status, from: ready, to: blocked, note: "SWR-CORE-007/009/010/011 erfüllt (Kritiker G4/G7, G8 bestanden); SWR-CORE-008 Teil „Jarvis weiter in 19 von 20 Aufnahmen“ nur mit Fake-Erkenner belegt, echte Messung beim PO" }
   - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (PO: Messung „Jarvis weiter“ ≥ 19/20 Aufnahmen, Teil von SWR-CORE-008)" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: done, note: "Bewertung der offenen Tickets durch PO 2026-12-18: Funktion läuft im Betrieb; offene Messkriterien (z. B. Jarvis weiter 19/20) gelten als Beobachtung im Betrieb" }
 ---
 
 ## Beschreibung
@@ -104,3 +105,4 @@ Teil von STORY-007 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-18 R4-BE: umgesetzt, nicht abgeschlossen (Kritiker/Audit/Merge offen). `src/jarvis/core/befehle.py` (Befehlssatz), Dialog-Anbindung, `befehle.yaml` (+Schrittbefehle, Scrollen, `verwerfen`); 70 Tests in `tests/test_befehle.py`. Offen: IPC-Nachricht `scrollen` fehlt im Schema (TASK-033); „Jarvis weiter“ ≥ 19/20 nur mit Fake-Erkenner belegt.
 - 2026-12-18 Prüfung: Kritiker freigegeben (`docs/reviews/REVIEW-2026-12-18-task-024.md`), Security-Audit G8 bestanden (`docs/reviews/SECURITY-2026-12-18-task-024.md`). SWR-CORE-008 bleibt offen: der Test `test_swr_core_008_weiter_in_19_von_20_aufnahmen` belegt nur die Dialoglogik mit festem Erkenntnistext, keine Erkennungsrate; Messung mit 20 echten Aufnahmen und Vosk beim PO. Restfunde als Backlog: TASK-075.
+- 2026-12-18 PO: done – Bewertung der offenen Tickets durch PO 2026-12-18: Funktion läuft im Betrieb; offene Messkriterien (z. B. Jarvis weiter 19/20) gelten als Beobachtung im Betrieb

@@ -3,7 +3,7 @@
 id: TASK-075
 type: TASK
 title: "Befehle Rest: Debug zeitbegrenzen, Steuerwortliste einschränken, Verwerfen-Zeitfenster, Scroll-Nachricht im Schema"
-level: C
+level: B
 parent: STORY-012
 depends_on: [TASK-024]
 sprint: null
@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4-BE
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T14:00:00Z, by: R4, event: created, to: backlog, note: "Restfunde aus TASK-024" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Bewertung der offenen Tickets durch PO 2026-12-18: nur Debug-Zeitgrenze (Audit M-1) jetzt; übrige Punkte entfallen" }
 ---
 
 ## Beschreibung
@@ -106,3 +107,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-18: angelegt aus Prüfbefunden, wartet auf Freigabe PO.
+- 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: nur Debug-Zeitgrenze (Audit M-1) jetzt; übrige Punkte entfallen

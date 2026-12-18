@@ -3,7 +3,7 @@
 id: TASK-076
 type: TASK
 title: "Schwärzung Rest: Standardfelder, ReDoS bei Backslash-Werten, JSON-Umbruch, Mehrfachinstallation, Einbindung"
-level: C
+level: B
 parent: STORY-012
 depends_on: [TASK-050]
 sprint: null
@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: ready
 owner: R4-BE
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T15:00:00Z, by: R4, event: created, to: backlog, note: "Restfunde aus TASK-050" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Bewertung der offenen Tickets durch PO 2026-12-18: nur installiere()/behandle_loop() am Einstiegspunkt prüfen und anbinden; übrige Punkte entfallen" }
 ---
 
 ## Beschreibung
@@ -104,3 +105,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-18: angelegt aus Prüfbefunden, wartet auf Freigabe PO.
+- 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: nur installiere()/behandle_loop() am Einstiegspunkt prüfen und anbinden; übrige Punkte entfallen

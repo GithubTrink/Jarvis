@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: cancelled
 owner: R4-BE
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T15:00:00Z, by: R4, event: created, to: backlog, note: "Funde aus TASK-026" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: cancelled, note: "Bewertung der offenen Tickets durch PO 2026-12-18: für den privaten Prototyp nicht nötig; was später stört, kommt als neues Ticket" }
 ---
 
 ## Beschreibung
@@ -87,3 +88,4 @@ history:
 ## Akzeptanzkriterien
 - [ ] model-setup.md Z. 22 stimmt mit dem Verhalten überein.
 - [ ] Wortlaut ARCH-003 und Code stimmen überein oder die Abweichung ist vermerkt.
+- 2026-12-18 PO: cancelled – Bewertung der offenen Tickets durch PO 2026-12-18: für den privaten Prototyp nicht nötig; was später stört, kommt als neues Ticket

@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-17T21:45:00Z, by: R4, event: created, to: backlog, note: "Funde Kritiker TASK-021" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: ready, to: ready, note: "Bewertung der offenen Tickets durch PO 2026-12-18: auf die Erkennung des Rufnamens (Jarvis) zuschneiden" }
 ---
 
 ## Beschreibung
@@ -99,3 +100,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review TASK-021 (Runden 1 und 2) angelegt.
+- 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: auf die Erkennung des Rufnamens (Jarvis) zuschneiden

@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: cancelled
 owner: R4-FE
 priority: null
 estimate: null
@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: ready, to: cancelled, note: "Bewertung der offenen Tickets durch PO 2026-12-18: Ring und Puls sind mit TASK-090 umgesetzt; offen nur „Bewegung reduzieren“ (bei Bedarf neues C-Ticket)" }
 ---
 
 ## Beschreibung
@@ -95,3 +96,4 @@ Teil von STORY-008 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
+- 2026-12-18 PO: cancelled – Bewertung der offenen Tickets durch PO 2026-12-18: Ring und Puls sind mit TASK-090 umgesetzt; offen nur „Bewegung reduzieren“ (bei Bedarf neues C-Ticket)

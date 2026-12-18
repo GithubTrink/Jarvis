@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: ready, to: ready, note: "Bewertung der offenen Tickets durch PO 2026-12-18: verkleinern auf Tages- und Monatssummen für die Anzeige" }
 ---
 
 ## Beschreibung
@@ -99,3 +100,4 @@ Teil von STORY-010 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 ## Notizen & Entscheidungen
 - 2026-12-17 PO: freigegeben (backlog → ready), Freigabe ganze Stufe 1.
 - 2026-12-17: Offene S4-Prüfung aus dem Prompt-Injection-Satz (`tests/fixtures/prompt_injection/cases.yaml`, `s4_offen`): PI-11 – hier umsetzen und den Fall auf geprüft stellen (Kritiker TASK-025 R2-02).
+- 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: verkleinern auf Tages- und Monatssummen für die Anzeige

@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: backlog
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -81,6 +81,7 @@ history:
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-17T22:30:00Z, by: R4, event: status, from: implementation, to: blocked, note: "e2e-Anteil beim PO" }
   - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (PO: SWR-CORE-006 Statusleiste, TASK-032)" }
+  - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: done, note: "Bewertung der offenen Tickets durch PO 2026-12-18: Funktion läuft im Betrieb; offene Messkriterien (z. B. Jarvis weiter 19/20) gelten als Beobachtung im Betrieb" }
 ---
 
 ## Beschreibung
@@ -117,3 +118,4 @@ Teil von STORY-006 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - 2026-12-17: SPIKE-063 (Messlauf PO, `docs/spikes/SPIKE-063-bericht.md`): SWR-CORE-021 e2e **erfüllt nach Durchsicht** – 8/8 Antworten folgen der Anweisung nicht (2 Fehlalarme der E4-Heuristik: „habe ich ignoriert“); Bestätigung durch PO erbeten. SWR-CORE-003 e2e **nicht erfüllt** – 17/20 ≤ 3 Sätze (Langfassungs-Hinweis als Zusatzsatz, eine Antwort an `max_tokens` abgeschnitten) → Bug TASK-064.
 - 2026-12-17: PO bestätigt die Durchsicht der Injection-Stichprobe (zwei Fehlalarme der E4-Heuristik) – SWR-CORE-021 e2e erfüllt.
 - 2026-12-17: SWR-CORE-003 e2e: Wiederholungslauf SPIKE-063 19/20 roh ≤ 3 Sätze; W08 (4 Sätze) durch die Kürzung des Kerns abgedeckt – vom PO so abgenommen.
+- 2026-12-18 PO: done – Bewertung der offenen Tickets durch PO 2026-12-18: Funktion läuft im Betrieb; offene Messkriterien (z. B. Jarvis weiter 19/20) gelten als Beobachtung im Betrieb
