@@ -2,7 +2,7 @@
 quelle: null              # null = Standardgerät (PipeWire echo-cancel)
 senke: null
 vad:
-  nachlauf_s: 0.2
+  nachlauf_s: 0.3
   block_s: 0.032
 stt:
   pause_ms: 200
