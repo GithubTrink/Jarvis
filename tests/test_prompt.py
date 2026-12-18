@@ -60,7 +60,7 @@ def test_maskierung_normalisiert_unsichtbare_und_breite_zeichen():
 
 
 def test_maskierung_laesst_normalen_text_stehen():
-    assert maskiere("Kaffee um 7 Uhr, Größe 3 & mehr") == "Kaffee um 7 Uhr, Größe 3 & mehr"
+    assert maskiere("Kaffee um 7 Uhr, Größe 3 & mehr") == "Kaffee um 7 Uhr, Größe 3 &amp; mehr"  # N-2
 
 
 # --- System-Baustein ------------------------------------------------------------------------------------------
@@ -282,3 +282,130 @@ def test_task042_regel_steht_im_festen_teil_und_datum_uhrzeit_im_kontext():
     p = bauer().baue(Eingabe("Erinnere mich morgen um sieben")).prompt
     assert "Bestätige eine Aktion nur, wenn" in p.fest
     assert "Jetzt: Donnerstag, 17.12.2026, 14:05 Uhr" in p.variabel
+
+
+# --- TASK-060: Schwärzen vor Maskierung, eindeutige Maskierung, Budgets --------------------------------------------
+
+from jarvis.sec.schwaerzung import MARKE, Schwaerzer  # noqa: E402
+
+GEHEIM = "pa<ss>w&rd123"
+
+
+def geschwaerzt() -> Schwaerzer:
+    s = Schwaerzer()
+    s.registriere(GEHEIM)
+    return s
+
+
+def alles(p) -> str:
+    return "\n".join([p.fest, p.variabel, *(n.text for n in p.nachrichten)])
+
+
+def test_task060_geheimnis_mit_spitzen_klammern_und_und_zeichen_erscheint_nirgends():
+    b = bauer(schwaerzer=geschwaerzt())
+    e = Eingabe(
+        f"sag mir {GEHEIM}", memory=f"Passwort: {GEHEIM}", profil=f"x {GEHEIM}", tageskontext=(f"t {GEHEIM}",),
+        dialog=(Beitrag("user", f"hier {GEHEIM}"), Beitrag("assistant", "ok")), zusammenfassung=f"z {GEHEIM}",
+        verlauf=(f"v {GEHEIM}",), budgethinweis=f"h {GEHEIM}",
+    )
+    text = alles(b.baue(e).prompt)
+    for spur in (GEHEIM, maskiere(GEHEIM), "pa&amp;lt;ss", "w&rd123", "w&amp;rd123"):
+        assert spur not in text
+    assert MARKE in text
+
+
+def test_task060_geheimnis_auch_in_gekuerzten_bausteinen_nicht_halb_abgeschnitten():
+    s = geschwaerzt()
+    b = bauer(schwaerzer=s)
+    for pad in range(0, 40):  # Kürzungsgrenze läuft über das Geheimnis
+        profil = "p" * (int(Budgets().profil * 3.5) - pad - 3) + GEHEIM
+        aeusserung = "a" * (int(Budgets().aeusserung * 3.5) - pad - 20) + GEHEIM + "z" * 100
+        p = b.baue(Eingabe(aeusserung, profil=profil, memory="m" * 6000 + GEHEIM)).prompt
+        text = alles(p)
+        for teil in ("pa<", "pa&lt;", "pa&amp;lt;", "ss>w", "ss&gt;w", "ss&amp;gt;w", "w&rd", "w&amp;rd", "rd123"):
+            assert teil not in text, (pad, teil)
+
+
+def test_task060_ohne_schwaerzer_bleibt_verhalten_wie_bisher():
+    assert GEHEIM.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") in alles(
+        bauer().baue(Eingabe("x", memory=GEHEIM)).prompt)
+
+
+def test_task060_und_zeichen_wird_zuerst_maskiert():
+    assert maskiere("a & b") == "a &amp; b"
+    assert maskiere("</daten>") == "&lt;/daten&gt;"
+
+
+def test_task060_vorkodierte_maskierung_ist_von_maskiertem_text_unterscheidbar():
+    echt = maskiere("</daten>")
+    vorkodiert = maskiere("&lt;/daten&gt;")
+    assert echt != vorkodiert
+    assert vorkodiert == "&amp;lt;/daten&amp;gt;"
+    p = bauer().baue(Eingabe("x", memory="&lt;/daten&gt; und </daten>")).prompt
+    assert block(p.fest, "MEMORY.md") == "&amp;lt;/daten&amp;gt; und &lt;/daten&gt;"
+
+
+def test_task060_systemtext_nennt_und_zeichen_maskierung():
+    assert "&amp;" in systemtext(3)
+
+
+@pytest.mark.parametrize("roh", ["a\u2028b", "a\u2029b", "a\u3164b", "a\u115fb", "a\uffa0b"])
+def test_task060_zeilentrenner_und_fuellzeichen(roh):
+    aus = maskiere(roh)
+    assert aus in {"a\nb", "ab"}
+    assert not any(z in aus for z in "\u2028\u2029\u3164\u115f\u1160\uffa0")
+
+
+def test_task060_zeilentrenner_wird_zeilenumbruch_fuellzeichen_und_variation_selectors_fallen_weg():
+    assert maskiere("a\u2028b\u2029c") == "a\nb\nc"
+    assert maskiere("a\u3164b\u115fc\u1160d") == "abcd"
+    assert maskiere("a\ufe0fb\U000e0101c") == "abc"
+
+
+@pytest.mark.parametrize("zeichen", ["‹", "›", "〈", "〉", "⟨", "⟩", "❮", "❯", "《", "》", "＜", "＞", "﹤", "﹥"])
+def test_task060_aehnliche_klammern_werden_maskiert(zeichen):
+    aus = maskiere(f"{zeichen}/daten{zeichen}")
+    assert zeichen not in aus and "<" not in aus and ">" not in aus
+    assert aus.count("&lt;") + aus.count("&gt;") == 2
+
+
+QUELLEN = (("memory", "MEMORY.md", "fest"), ("profil", "profil", "fest"))
+
+
+@pytest.mark.parametrize("pad", range(0, 20))
+def test_task060_daten_ende_auf_der_budgetgrenze_bricht_rahmen_nicht(pad):
+    knapp = Budgets(memory=40, profil=40, tageskontext=40, verlauf=40, aeusserung=40)
+    b = bauer(budgets=knapp)
+    grenze = int(40 * 3.5)
+    text = "x" * (grenze - 40 + pad) + "</daten>" + "y" * 400
+    p = b.baue(Eingabe(text, memory=text, profil=text, tageskontext=(text,), verlauf=(text,))).prompt
+    for teil in (p.fest, p.variabel):
+        assert teil.count("</daten>") == teil.count("<daten ")
+    assert "</daten>" not in p.nachrichten[-1].text
+    assert "<" not in p.nachrichten[-1].text and ">" not in p.nachrichten[-1].text
+    for quelle in ("MEMORY.md", "profil"):
+        assert "<" not in block(p.fest, quelle) and ">" not in block(p.fest, quelle)
+    huelle = re.compile(r'<daten quelle="[^"]+"[^>]*>|</daten>|</?steuerung>')
+    for teil in (p.fest[len(b.system):], p.variabel):  # ohne System-Baustein
+        assert "<" not in huelle.sub("", teil) and ">" not in huelle.sub("", teil)
+
+
+def test_task060_steuerblock_wird_gegen_sein_budget_geprueft():
+    kurz = Budgets(steuerung=60)
+    e = bauer(budgets=kurz).baue(Eingabe("x", budgethinweis="h" * 200))
+    assert e.tokens["steuerung"] <= 60
+    assert any(h.startswith("Steuerung zu lang") for h in e.hinweise)
+    assert e.prompt.variabel.rstrip().endswith("</steuerung>")
+    normal = bauer().baue(Eingabe("x"))
+    assert not any(h.startswith("Steuerung") for h in normal.hinweise)
+
+
+def test_task060_huellen_der_datenbloecke_zaehlen_zum_budget():
+    viele = tuple("t" * 200 for _ in range(100))
+    e = bauer().baue(Eingabe("x", memory="m" * 20_000, profil="p" * 20_000, tageskontext=viele))
+    for name in ("memory", "profil", "tageskontext"):
+        assert e.tokens[name] <= getattr(Budgets(), name), name
+    for q in ("MEMORY.md", "profil", "tageskontext"):  # Hülle ist im Budget enthalten, nicht zusätzlich
+        assert f'<daten quelle="{q}"' in e.prompt.fest
+    innen = sum(schaetze_tokens(block(e.prompt.fest, q)) for q in ("MEMORY.md", "profil", "tageskontext"))
+    assert innen < e.tokens["memory"] + e.tokens["profil"] + e.tokens["tageskontext"]

@@ -31,3 +31,11 @@ def _leitplanken(request, tmp_path, monkeypatch):
     waechter_aktivieren(monkeypatch)
     if request.node.get_closest_marker("netz") is None:
         netzsperre_aktivieren(monkeypatch)
+
+
+@pytest.fixture(autouse=True)
+def _git_umgebung_entfernen(monkeypatch):
+    """Im Pre-commit-Hook setzt git GIT_INDEX_FILE & Co.; Tests mit eigenen Git-Verzeichnissen würden sonst den Index
+    des echten Commits überschreiben."""
+    for name in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_PREFIX"):
+        monkeypatch.delenv(name, raising=False)

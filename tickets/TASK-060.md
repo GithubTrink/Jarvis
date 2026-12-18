@@ -101,3 +101,4 @@ history:
 ## Notizen & Entscheidungen
 - 2026-12-17: aus `docs/reviews/SECURITY-2026-12-17-task-025.md` und `REVIEW-2026-12-17-task-025.md` angelegt.
 - 2026-12-17: Kritiker TASK-025 Runde 2 R2-01: gekürzter Schritt im Schrittmodus soll wie im Modus „kurz“ `gekuerzt` im Protokoll vermerken.
+- 2026-12-18: Umsetzungsstand (Branch worktree-agent-a949a51a4e59f2d52): N-1..N-5, F-05..F-07 und R2-01 umgesetzt und getestet; Abnahme (Kritiker/Security) und Abhaken stehen aus.
