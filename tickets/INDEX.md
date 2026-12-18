@@ -85,3 +85,5 @@
 | TASK-081  | Steuerblock-Zone Rest: Zeit ohne Zone, doppelte Versatzangabe |
 | TASK-082  | Konfiguration Rest: Geheimnis-Muster _key enger, Alias-Verbot begründen, Warn-/Sperrschwelle |
 | TASK-083  | Testwächter Rest: Netz-Audit-Ereignisse, dir_fd-relative Pfade, mkfifo/mknod/xattr |
+| TASK-084  | Orchestrator streamt Sprechtext: Sätze ab dem ersten Satz sprechen (SWR-VOICE-006) |
+| TASK-085  | Orchestrator Rest: Dokumentation und Verdrahtungsprüfung |

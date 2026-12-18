@@ -94,6 +94,8 @@ class Anzeige:
 class ListenBearbeiter:
     """Orchestrator-Ersatz: je Anfrage eine Liste von Sätzen; ``tor`` hält die Bearbeitung vor Satz ``tor_ab`` an."""
 
+    offline = False  # Port Bearbeiter (TASK-026)
+
     def __init__(self, *antworten: list[str], tor: threading.Event | None = None, tor_ab: int = 0) -> None:
         self.antworten = deque(antworten)
         self.anfragen: list[Anfrage] = []
@@ -114,6 +116,8 @@ class ListenBearbeiter:
 
 class ModellBearbeiter:
     """Orchestrator-Ersatz über das Fake-Modell und den Antwort-Parser (ARCH-003): gibt Sprechtext-Stücke weiter."""
+
+    offline = False  # Port Bearbeiter (TASK-026)
 
     def __init__(self, fake: FakeModell) -> None:
         self.fake = fake
@@ -206,6 +210,8 @@ def test_antwort_ohne_sprechtext_endet_im_zuhoeren():
 
 
 class FehlerBearbeiter:
+    offline = False  # Port Bearbeiter (TASK-026)
+
     def bearbeite(self, anfrage, abbruch):
         raise RuntimeError("Gateway kaputt")
 
