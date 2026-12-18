@@ -906,3 +906,16 @@ def test_swr_voice_006_messpunkte_der_kette_im_protokoll(caplog):
 def test_swr_core_001_regel_nachfragen_statt_raten():
     assert "mehrdeutig" in REGEL_NACHFRAGEN and "Rückfrage" in REGEL_NACHFRAGEN
     assert "Annahme" in REGEL_NACHFRAGEN
+
+
+def test_weiter_im_mute_wird_auch_bei_hoerfehler_im_rufnamen_erkannt():
+    async def ablauf():
+        weiter = FakeErkenner("Javis weiter")
+        dialog, _, _, _, _ = await _sprechender_dialog(
+            FakeErkenner("x"), ListenBearbeiter(["A."]), weiter_erkenner=weiter)
+        dialog.mute()
+        dialog.aeusserung(_aeusserung(im_mute=True))
+        await _warte_bis(lambda: dialog.zustand is Zustand.ZUHOEREN)
+        await dialog.stoppen()
+
+    _lauf(ablauf())

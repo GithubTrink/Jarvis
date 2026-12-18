@@ -26,7 +26,7 @@ from enum import StrEnum
 
 from jarvis.core.befehle import Befehlssatz, Treffer
 from jarvis.core.ports import Aeusserung, Anfrage, Bearbeiter, Ereignis, Erkenner, Sprecher
-from jarvis.core.text import normalisiere
+from jarvis.core.text import kanonisch, normalisiere
 from jarvis.core.uhr import Uhr, Zeitgeber
 from jarvis.model.port import Abbruchsignal
 
@@ -253,7 +253,7 @@ class Dialog:
         if self._weiter_erkenner is None:
             return
         text = await asyncio.to_thread(self._weiter_erkenner.erkenne, aeusserung.inhalt)
-        if normalisiere(text) == _WEITER:
+        if kanonisch(normalisiere(text)) == _WEITER:
             self.weiter()
 
     # ── Bearbeiten ──────────────────────────────────────────────

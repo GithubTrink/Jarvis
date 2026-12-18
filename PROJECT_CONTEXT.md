@@ -50,7 +50,7 @@ Der Inhalt zwischen den Markern wird erzeugt (`msdp build`, auch von den Hooks):
 - **Nächstes Ticket:** Nichts bearbeitbar, Abhängigkeit offen: TASK-028 wartet auf TASK-027; TASK-029 wartet auf TASK-025, TASK-027; TASK-030 wartet auf TASK-029; TASK-031 wartet auf TASK-030; TASK-035 wartet auf TASK-031; TASK-061 wartet auf TASK-025; TASK-067 wartet auf TASK-042; TASK-070 wartet auf TASK-054; TASK-073 wartet auf TASK-057; TASK-075 wartet auf TASK-024; TASK-080 wartet auf TASK-056; TASK-086 wartet auf TASK-033; 36 Ticket(s) höherer Ebene zurückgehalten, solange Ebene A offen ist (msdp next --alle-ebenen hebt das auf)
 - **Blockiert:** TASK-033 (blocked)
 - **Wartet auf dich:** TASK-033 blockiert: ohne Grund; Gerätetest am echten Gerät abnehmen: TASK-092 (Kriterien „Gerätetest“, docs/17 §3)
-- **Board:** Backlog 22 · Geplant 26 · In Arbeit 0 · Prüfung & Abnahme 1 · Erledigt 41 · Blockiert 1 · Verworfen 1
+- **Board:** Backlog 22 · Geplant 26 · In Arbeit 0 · Prüfung & Abnahme 1 · Erledigt 42 · Blockiert 1 · Verworfen 1
 <!-- msdp:stand:end -->
 
 ## Verweise

@@ -95,3 +95,4 @@
 | TASK-91  | Anzeige: Formelsatz, Schließen-Kreuz, Fenster verschiebbar, Hinweis auf Anzeige nur einmal |
 | TASK-092  | Sprachausgabe auf Englisch und Französisch |
 | TASK-093  | Anzeige: Kreuz am Kernfenster beendet Jarvis |
+| TASK-094  | Befehle „Jarvis stopp“ und „Jarvis weiter“ trotz Hörfehlern am Rufnamen erkennen |

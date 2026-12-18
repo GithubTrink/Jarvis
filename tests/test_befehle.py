@@ -504,3 +504,16 @@ def test_befehl_waehrend_laufender_anfrage_laesst_diese_weiterlaufen():
         await dialog.stoppen()
 
     _lauf(ablauf())
+
+
+@pytest.mark.parametrize("text, name", [
+    ("Davis Stop", "stopp"), ("Javis Stopp.", "stopp"), ("Jarvis, stop!", "stopp"),
+    ("Charvis weiter", "weiter"), ("Davis mute", "mute"),
+])
+def test_hoerfehler_beim_rufnamen_werden_geglaettet(text, name):
+    assert _name(_satz()[0], text) == (name, None)
+
+
+@pytest.mark.parametrize("text", ["Salut Stock?", "Wann stopp", "Haus stopp", "Stop"])
+def test_andere_aeusserungen_bleiben_kein_befehl(text):
+    assert _name(_satz()[0], text) is None
