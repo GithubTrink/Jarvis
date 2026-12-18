@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_audio_in_haerten.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -100,3 +100,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review TASK-020 angelegt.
+- 2026-12-18: F-01..F-04 umgesetzt (Quellbindung über `pactl list source-outputs`, Restzeit-Zeitgeber in `aufraeumen()`, Fehlerereignis `fehler`, Mute ab Sprachbeginn, Löschen nach „Debug aus“ beim Speichern); Tests in `tests/test_audio_in_haerten.py`. Offen: Gerätetest PO (letztes Kriterium), F-05 (Echo-Test ab 2,0 s, Mindestdauer Sprachbeginn) und F-06 (architecture.md 0,3 s, `block_s`).
