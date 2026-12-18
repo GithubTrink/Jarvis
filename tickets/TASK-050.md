@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,8 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests:
+    - tests/test_schwaerzung_haerten.py
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -78,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-17T17:30:00Z, by: R4, event: created, to: backlog, note: "Funde Review/Audit TASK-017" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
+  - { ts: 2026-12-18T15:00:00Z, by: R4-BE, event: status, to: done, note: "Kritiker freigegeben (G4/G7), G8 nach Nacharbeit M-1/M-2/N-1 bestanden; Restfunde TASK-076" }
 ---
 
 ## Beschreibung
@@ -92,11 +94,14 @@ history:
 - **Abhängigkeit:** spätestens mit TASK-028 (Anfrageprotokoll).
 
 ## Akzeptanzkriterien
-- [ ] `extra=`-Felder mit Testschlüssel erscheinen geschwärzt in der Ausgabe eines Formatters (Test)
-- [ ] Unbehandelte Ausnahme im Haupt- und in einem Neben-Thread mit Testschlüssel erscheint geschwärzt auf stderr (Test)
-- [ ] `logger.warning("%s %s", "a")` wirft nicht; Ausgabe enthält einen Ersatztext (Test)
-- [ ] Umbrochener Testschlüssel und seine base64-Form werden geschwärzt (Test)
-- [ ] Eine einheitliche Marke in Code und security-decisions.md
+- [x] `extra=`-Felder mit Testschlüssel erscheinen geschwärzt in der Ausgabe eines Formatters (Test)
+- [x] Unbehandelte Ausnahme im Haupt- und in einem Neben-Thread mit Testschlüssel erscheint geschwärzt auf stderr (Test)
+- [x] `logger.warning("%s %s", "a")` wirft nicht; Ausgabe enthält einen Ersatztext (Test)
+- [x] Umbrochener Testschlüssel und seine base64-Form werden geschwärzt (Test)
+- [x] Eine einheitliche Marke in Code und security-decisions.md
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review und Security-Audit (G8) zu TASK-017 angelegt; G8 mit Auflage M-1 bis M-3 in Folgetickets.
+- 2026-12-18: umgesetzt (noch nicht abgenommen): neues Modul `sec/absicherung.py` (Hooks, Handler-Filter), `schwaerzung.py` erweitert; Marke vereinheitlicht auf `[GESCHWÄRZT]` (Dokument angepasst, Code und Test blieben). Offene Funde siehe Bericht.
+- 2026-12-18: Nacharbeit aus Prüfung: unraisablehook und Warnungen (eigener showwarning statt captureWarnings, das an einen NullHandler verlöre) geschwärzt, maskierter Umbruch (wörtliches \\n) erkannt, Leerraum im Wert vor Mustern entfernt (ReDoS), Kollisionstest korrigiert. Nicht umgesetzt (nur genannt): N-2..N-6, F-01/F-02/F-04/F-05 der Prüfung.
+- 2026-12-18 Prüfung: Kritiker freigegeben (`docs/reviews/REVIEW-2026-12-18-task-050.md`); Security-Audit G8 zuerst bestanden mit zwei mittleren Funden (M-1 `sys.unraisablehook`, M-2 maskierter Umbruch), nach Nacharbeit b8b48cc erneut bestanden (`docs/reviews/SECURITY-2026-12-18-task-050.md`). Marke `[GESCHWÄRZT]` (Dokument angepasst, bei der G2-Bestätigung R10 vorlegen). Wichtig: `installiere()` hat noch keinen Aufrufer im Produktivcode – beim Einstiegspunkt oder in TASK-028 einbinden. Restfunde als Backlog: TASK-076.

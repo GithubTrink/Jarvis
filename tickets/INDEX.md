@@ -77,3 +77,4 @@
 | TASK-073  | Audioeingang Rest: Bindung dauerhaft prüfen, Quellen-Port, Gesamtfrist, Echo-Test ab 2,0 s |
 | TASK-074  | Echtzeituhr Rest: Ruhezustand, Neustart, Uhr rückwärts, Obergrenze der Nachmeldung |
 | TASK-075  | Befehle Rest: Debug zeitbegrenzen, Steuerwortliste einschränken, Verwerfen-Zeitfenster, Scroll-Nachricht im Schema |
+| TASK-076  | Schwärzung Rest: Standardfelder, ReDoS bei Backslash-Werten, JSON-Umbruch, Mehrfachinstallation, Einbindung |
