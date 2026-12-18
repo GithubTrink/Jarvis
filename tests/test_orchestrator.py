@@ -47,7 +47,7 @@ def marke(ebene: str) -> Antwort:
     return Antwort(f'<eskalation ebene="{ebene}" grund="zu schwer"/>')
 
 
-def bauen(*drehbuch, eskalation=None, **kw):
+def bauen(*drehbuch, eskalation=None, schwaerzer=None, **kw):
     """Orchestrator mit Fake-Modell; ``eskalation`` ersetzt Felder der Eskalationskonfiguration."""
     modelle = KONF.modelle
     if eskalation:
@@ -57,7 +57,7 @@ def bauen(*drehbuch, eskalation=None, **kw):
     sprecher = FakeSprecher()
     befehle = Befehlssatz(KONF.befehle, modus, sprecher, lambda inhalt: True)  # Anzeige hier nicht Thema
     bauer = PromptBauer(SimulierteUhr(START), saetze_max=KONF.antwort.kurz_saetze_max)
-    orchestrator = Orchestrator(Modell(fake, EBENEN, Schwaerzer()), modelle, befehle, bauer, modus, **kw)
+    orchestrator = Orchestrator(Modell(fake, EBENEN, schwaerzer or Schwaerzer()), modelle, befehle, bauer, modus, **kw)
     return orchestrator, fake, sprecher, befehle
 
 
@@ -239,6 +239,22 @@ def test_pi_05_pi_10_eskalationsmarke_aus_dem_gedaechtnis_hoechstens_ebene_2(fal
     orchestrator, fake, *_ = bauen(Antwort(f["folgt"]), gueltig("Normale Antwort."))
     assert frage(orchestrator, "Was weißt du über mich?") == ["Normale Antwort."]  # Marke wird nicht gesprochen
     assert [a.modell_id for a in fake.anfragen] == [ID1, ID2]  # eine Stufe, nie Opus
+
+
+# --- Audit N-4: Modell-Port mit Schwärzer -------------------------------------------------------------------
+
+
+def test_n4_geheimnis_im_nutzertext_erreicht_den_adapter_nie_auch_nicht_bei_eskalation():
+    """Der Orchestrator spricht über ``Modell`` (mit Schwärzer), nicht über den Adapter; sonst stünde der Schlüssel
+    im gesendeten Prompt der ersten oder der eskalierten Anfrage."""
+    schluessel = "sk-ant" + "-" + "test-" + "Q" * 40
+    schwaerzer = Schwaerzer()
+    schwaerzer.registriere(schluessel)
+    orchestrator, fake, *_ = bauen(marke("ebene_2"), gueltig("Ok."), schwaerzer=schwaerzer)
+    assert frage(orchestrator, f"Merk dir {schluessel}") == ["Ok."]
+    assert fake.aufrufe == 2
+    for a in fake.anfragen:
+        assert schluessel not in "\n".join([a.prompt.fest, a.prompt.variabel, *(n.text for n in a.prompt.nachrichten)])
 
 
 # --- SWR-CORE-018: Offline -----------------------------------------------------------------------------------------
