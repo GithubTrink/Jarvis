@@ -1,0 +1,584 @@
+"""Durchstich ``python -m jarvis`` (TASK-087): vorhandene Teile zu einem lauffähigen Prototyp verdrahten.
+
+Kette: Eingabe (Tastatur ``--text`` oder Mikrofon ``--sprache`` → VAD → Erkenner) → Dialog → Orchestrator →
+schwärzender ``Modell``-Port → Adapter (Claude, oder ``--fake``) → Antwortmodus → Sprachausgabe (Piper) und Text im
+Terminal; die Anzeige läuft als eigener Prozess und hängt am IPC-Server.
+
+Regeln: Der Schlüssel kommt nur aus der Prozessumgebung des Aufrufers (``ANTHROPIC_API_KEY``), wird nie ausgegeben und
+nie aus Dateien gelesen; ohne Schlüssel läuft das Fake-Modell mit Hinweis. Je Lauf gilt eine harte Kostengrenze
+(Standard 1,00 USD, höchstens 1,00 USD). Fehlende Modelle, Stimme oder Anzeige werden gemeldet und führen zu einem
+Rückfall (Text statt Sprache, Terminal statt Anzeige), nicht zum Absturz. Kein Gedächtnis, keine Kostenbuchung über
+Läufe hinweg, kein Anfrageprotokoll (kommen später).
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import contextlib
+import importlib.util
+import logging
+import signal
+import subprocess
+import sys
+import threading
+import time
+from collections import deque
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from os import environ as prozessumgebung
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from jarvis.config import KonfigFehler, lade
+from jarvis.config.schema import Konfiguration
+from jarvis.core.antwortmodus import Antwortmodus
+from jarvis.core.befehle import Befehlssatz
+from jarvis.core.dialog import ZWISCHENMELDUNG_TEXT, Dialog, Zustand
+from jarvis.core.orchestrator import Orchestrator
+from jarvis.core.prompt import PromptBauer
+from jarvis.core.uhr import EchtzeitUhr
+from jarvis.ipc.server import AnzeigeServer, IpcFehler
+from jarvis.model.laufkosten import Laufkosten
+from jarvis.model.port import Modell, ModellAdapter
+from jarvis.model.probe import ProbeAdapter
+from jarvis.sec.absicherung import installiere
+from jarvis.sec.geheimnisse import GeheimnisFehlt, UmgebungsQuelle
+from jarvis.sec.schwaerzung import Schwaerzer
+from jarvis.voice import tts
+from jarvis.voice.audio_in import (
+    EINSCHWINGZEIT_S,
+    Aeusserung,
+    Audioeingang,
+    Audioquelle,
+    DateiQuelle,
+    SounddeviceQuelle,
+)
+from jarvis.voice.tts import Ausgabe
+from jarvis.voice.vad import EnergieVad, SileroVad, Sprachwahrscheinlichkeit, silero_modellpfad
+
+KOSTEN_MAX_STANDARD = 1.0
+KOSTEN_MAX_OBERGRENZE = 1.0
+EXIT_OK, EXIT_ARGUMENTE, EXIT_KOSTENGRENZE = 0, 2, 3
+ENDE_WOERTER = frozenset({"ende", "exit", "quit", ":q"})
+PARAKEET_ORDNER = "parakeet-v3-u8"
+VOSK_ORDNER = "vosk-model-small-de-0.15"
+_TASTATUR_AUDIO = np.zeros(1, dtype=np.float32)  # Marke: „Äußerung“ der Tastatur (echtes Audio ist nie 1 Sample lang)
+_ANZEIGE_UMGEBUNG = (
+    "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE", "XDG_DATA_HOME",
+    "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS", "XDG_CONFIG_DIRS", "HOME", "PATH", "LANG", "LC_ALL",
+    "DBUS_SESSION_BUS_ADDRESS", "QT_QPA_PLATFORM", "QT_QUICK_BACKEND", "QT_SCALE_FACTOR", "QT_QPA_PLATFORMTHEME",
+    "PYTHONPATH",
+)
+
+log = logging.getLogger("jarvis.app")
+
+
+# ── Optionen ────────────────────────────────────────────────────
+
+
+@dataclass
+class Optionen:
+    text: bool = False
+    sprache: bool = False
+    fake: bool = False
+    audiodatei: Path | None = None
+    kosten_max: float = KOSTEN_MAX_STANDARD
+    ohne_anzeige: bool = False
+
+
+def _kosten_max(wert: str) -> float:
+    try:
+        zahl = float(wert)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{wert!r} ist keine Zahl") from None
+    if not 0 < zahl <= KOSTEN_MAX_OBERGRENZE:
+        raise argparse.ArgumentTypeError(f"muss größer 0 und höchstens {KOSTEN_MAX_OBERGRENZE:.2f} USD sein")
+    return zahl
+
+
+def lese_optionen(argv: list[str] | None = None) -> Optionen:
+    ap = argparse.ArgumentParser(prog="python -m jarvis", description="Jarvis – Prototyp (Durchstich, TASK-087)")
+    art = ap.add_mutually_exclusive_group()
+    art.add_argument("--text", action="store_true", help="Eingabe über die Tastatur (keine Spracherkennung)")
+    art.add_argument("--sprache", action="store_true",
+                     help="Mikrofon → VAD → Erkenner (fehlt etwas, Rückfall auf Text); Standard, wenn --text fehlt")
+    ap.add_argument("--fake", action="store_true", help="Fake-Modell: ohne Schlüssel, ohne Netz, ohne Kosten")
+    ap.add_argument("--audiodatei", type=Path, metavar="DATEI",
+                    help="aufgezeichnete Datei statt Mikrofon (wie --sprache), z. B. zum Ausprobieren")
+    ap.add_argument("--kosten-max", type=_kosten_max, default=KOSTEN_MAX_STANDARD, metavar="USD",
+                    help=f"harte Kostengrenze dieses Laufs (Standard und Höchstwert {KOSTEN_MAX_OBERGRENZE:.2f})")
+    ap.add_argument("--ohne-anzeige", action="store_true", help="Anzeige nicht starten (nur Terminal)")
+    a = ap.parse_args(argv)
+    return Optionen(a.text, not a.text, a.fake, a.audiodatei, a.kosten_max,
+                    a.ohne_anzeige)
+
+
+@dataclass
+class Bausteine:
+    """Austauschbare Teile (Tests, Vorführung); ``None`` = das echte Teil wird gebaut."""
+
+    ausgabe: Callable[[str], None] | None = None        # Terminal
+    umgebung: Mapping[str, str] | None = None            # Prozessumgebung; ``None`` = die echte
+    eingabe: Iterable[str] | None = None                 # Zeilen statt Tastatur
+    adapter: ModellAdapter | None = None                 # statt Claude/Fake
+    client_klasse: Callable[..., Any] | None = None      # statt des SDK-Clients (nur Tests)
+    sprecher: Any = None                                 # statt Piper (``tts.Sprecher``)
+    erkenner: Any = None                                 # statt Parakeet (``stt.Erkenner``)
+    weiter_erkenner: Any = None                          # statt Vosk
+    vad: Sprachwahrscheinlichkeit | None = None          # statt Silero
+    quelle: Audioquelle | None = None                    # statt Mikrofon
+    einschwingzeit_s: float | None = None
+    ohne_anzeige_prozess: bool = False                   # Anzeige-Prozess nie starten (Tests)
+
+
+# ── kleine Bausteine ────────────────────────────────────────────
+
+
+class TastaturErkenner:
+    """Erkenner für Tastatur und Sprache: „Audio“ aus einem Sample ist getippter Text, sonst erkennt ``innen``."""
+
+    def __init__(self, innen: Any = None, texte: deque[str] | None = None) -> None:
+        self._innen = innen
+        self.texte: deque[str] = texte if texte is not None else deque()
+
+    def erkenne(self, audio: np.ndarray) -> str:
+        if len(audio) == 1:
+            return self.texte.popleft() if self.texte else ""
+        return str(self._innen.erkenne(audio)) if self._innen is not None else ""
+
+
+class AusgabeSprecher:
+    """Sprecher des Prototyps: jeder Satz erscheint als Text im Terminal und wird, wenn möglich, gesprochen."""
+
+    def __init__(self, ausgabe: Callable[[str], None], innen: Any = None) -> None:
+        self._ausgabe = ausgabe
+        self._innen = innen
+
+    def sprich(self, text: str) -> Ausgabe:
+        self._ausgabe(f"Jarvis: {text}")
+        return self._innen.sprich(text) if self._innen is not None else Ausgabe(0, 0, False)
+
+    def stopp(self) -> None:
+        if self._innen is not None:
+            self._innen.stopp()
+
+    def lauter(self) -> float:
+        return self._innen.lauter() if self._innen is not None else 0.0
+
+    def leiser(self) -> float:
+        return self._innen.leiser() if self._innen is not None else 0.0
+
+    def wiederholen(self) -> Ausgabe | None:
+        return self._innen.wiederholen() if self._innen is not None else None
+
+
+class _AnzeigeModus(Antwortmodus):
+    """Antwortmodus, der die Langfassung (``anzeige`` der Modellantwort) an die Anzeige weitergibt."""
+
+    def __init__(self, konf, bei_langfassung: Callable[[str], None]) -> None:
+        super().__init__(konf)
+        self._bei_langfassung = bei_langfassung
+
+    def verarbeite(self, objekt: dict[str, Any]):
+        ausgabe = super().verarbeite(objekt)
+        langfassung = str(objekt.get("anzeige", "")).strip()
+        if langfassung:
+            self._bei_langfassung(langfassung)
+        return ausgabe
+
+
+def starte_anzeige(umgebung: Mapping[str, str], ausgabe: Callable[[str], None]) -> subprocess.Popen | None:
+    """Startet die Anzeige als eigenen Prozess (ohne Geheimnisse in der Umgebung); sonst ``None`` mit Hinweis."""
+    if not (umgebung.get("DISPLAY") or umgebung.get("WAYLAND_DISPLAY")):
+        ausgabe("Hinweis: Anzeige übersprungen (keine grafische Sitzung: DISPLAY/WAYLAND_DISPLAY nicht gesetzt) – "
+                "es geht ohne Anzeige weiter, Antworten erscheinen hier im Terminal.")
+        return None
+    if importlib.util.find_spec("PySide6") is None:
+        ausgabe("Hinweis: Anzeige übersprungen (PySide6 nicht installiert) – es geht ohne Anzeige weiter.")
+        return None
+    env = {name: umgebung[name] for name in _ANZEIGE_UMGEBUNG if name in umgebung}
+    try:
+        prozess = subprocess.Popen([sys.executable, "-m", "jarvis.anzeige"], env=env, stdin=subprocess.DEVNULL)
+    except OSError as exc:
+        ausgabe(f"Hinweis: Anzeige konnte nicht gestartet werden ({type(exc).__name__}) – es geht ohne Anzeige weiter.")
+        return None
+    ausgabe("Anzeige wird als eigener Prozess gestartet.")
+    return prozess
+
+
+def _daten_verzeichnis() -> Path:
+    basis = prozessumgebung.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(basis) / "jarvis" / "modelle"
+
+
+# ── Verdrahtung ─────────────────────────────────────────────────
+
+
+class Laufzeit:
+    """Baut alle Teile (``baue``) und betreibt sie (``lauf``)."""
+
+    def __init__(self, opt: Optionen, b: Bausteine) -> None:
+        self.opt, self.b = opt, b
+        self.umgebung: Mapping[str, str] = prozessumgebung if b.umgebung is None else b.umgebung
+        self.schwaerzer = Schwaerzer()
+        roh = b.ausgabe or (lambda text: print(text, flush=True))
+        self.ausgabe: Callable[[str], None] = lambda text: roh(self.schwaerzer.schwaerze(text))
+        self.konf: Konfiguration = lade()
+        self.loop: asyncio.AbstractEventLoop | None = None
+        self.server: AnzeigeServer | None = None
+        self.ende: asyncio.Event | None = None
+        self.grenze_erreicht = False
+        self._haupt_thread: int | None = None
+        self._langfassung: str | None = None
+        self._zaehler = 0
+        self._anzeige_prozess: subprocess.Popen | None = None
+        self._tastatur_aktiv = False
+        self._rueckfall = False
+        self._eingabe_zu_ende: asyncio.Event | None = None
+        self._audio_thread: threading.Thread | None = None
+
+        adapter, self.modell_name = self._waehle_adapter()
+        self.kosten = Laufkosten(adapter, self.konf.preise, opt.kosten_max, bei_buchung=self._bei_buchung,
+                                 bei_grenze=self._bei_grenze)
+        self.modell = Modell(self.kosten, self.konf.modelle.ebenen, self.schwaerzer)  # schwärzender Port (A-9)
+        bauer = PromptBauer(EchtzeitUhr(), saetze_max=self.konf.antwort.kurz.saetze_max, schwaerzer=self.schwaerzer)
+        self.modus = _AnzeigeModus(self.konf.antwort, self._neue_langfassung)
+        stimme = b.sprecher if b.sprecher is not None else self._lade_sprecher()
+        self.sprecher = AusgabeSprecher(self.ausgabe, stimme)
+        self.befehle = Befehlssatz(self.konf.befehle, self.modus, self.sprecher, self.sende)
+        self.orchestrator = Orchestrator(self.modell, self.konf.modelle, self.befehle, bauer, self.modus)
+        self._richte_eingabe_ein()
+        self.dialog = Dialog(self.erkenner, self.orchestrator, self.sprecher, self.sende, EchtzeitUhr(),
+                             weiter_erkenner=self.weiter_erkenner, befehle=self.befehle)
+        self.eingang: Audioeingang | None = None
+        if self._quelle is not None and self._vad is not None:
+            ein = EINSCHWINGZEIT_S if b.einschwingzeit_s is None else b.einschwingzeit_s
+            self.eingang = Audioeingang(self._quelle, self._vad, self.konf.audio.vad, self.dialog.melde_aeusserung,
+                                        bei_ereignis=self._bei_audio_ereignis, einschwingzeit_s=ein)
+
+    def hinweis(self, text: str) -> None:
+        self.ausgabe(f"Hinweis: {text}")
+
+    # ── Modell und Schlüssel ────────────────────────────────────
+
+    def _waehle_adapter(self) -> tuple[ModellAdapter, str]:
+        if self.b.adapter is not None:
+            return self.b.adapter, "Modell"
+        if self.opt.fake:
+            return ProbeAdapter(), "Fake"
+        from jarvis.model.anthropic_adapter import SCHLUESSEL, erzeuge
+
+        # entfernt den Schlüssel aus der Umgebung und registriert ihn für die Schwärzung
+        quelle = UmgebungsQuelle(self.schwaerzer, (SCHLUESSEL,), self.umgebung)
+        try:
+            quelle.hole(SCHLUESSEL)
+        except GeheimnisFehlt:
+            self.hinweis(f"{SCHLUESSEL} ist nicht gesetzt – es läuft das Fake-Modell (Probeantworten, keine Kosten). "
+                         f"Für echte Antworten in der eigenen Shell `export {SCHLUESSEL}=…` setzen und neu starten.")
+            return ProbeAdapter(), "Fake"
+        kwargs = {} if self.b.client_klasse is None else {"client_klasse": self.b.client_klasse}
+        return erzeuge(quelle, self.konf.modelle.zeitlimits_s, **kwargs), "Claude"
+
+    # ── Eingabe: Tastatur oder Sprache ──────────────────────────
+
+    def _lade_sprecher(self) -> Any:
+        try:
+            return tts.aus_konfiguration(self.konf, bei_pegel=self._pegel)
+        except Exception as exc:  # fehlende Stimme, fehlendes Gerät, Importfehler: nur Text
+            self.hinweis(f"Piper-Stimme {self.konf.audio.stimme} nicht verfügbar ({type(exc).__name__}: {exc}) – "
+                         "Antworten nur als Text, nicht gesprochen.")
+            return None
+
+    def _richte_eingabe_ein(self) -> None:
+        """Erkenner, VAD und Quelle für ``--sprache``; fehlt etwas, bleibt nur die Tastatur (mit Meldung)."""
+        b, opt = self.b, self.opt
+        innen = weiter = None
+        self._vad: Sprachwahrscheinlichkeit | None = None
+        self._quelle: Audioquelle | None = None
+        if opt.sprache:
+            innen = b.erkenner if b.erkenner is not None else self._lade_parakeet()
+            if innen is None:
+                self.hinweis("Spracherkennung nicht verfügbar – Rückfall auf Text (Eingabe über die Tastatur).")
+            else:
+                self._vad = b.vad if b.vad is not None else self._lade_vad()
+                self._quelle = b.quelle if b.quelle is not None else self._lade_quelle()
+                if self._quelle is None:
+                    self.hinweis("Keine Audioquelle – Rückfall auf Text (Eingabe über die Tastatur).")
+                weiter = b.weiter_erkenner if b.weiter_erkenner is not None else self._lade_vosk() or innen
+        self.erkenner = TastaturErkenner(innen)
+        self.weiter_erkenner = TastaturErkenner(weiter, self.erkenner.texte)
+        self.spracheingang = self._quelle is not None and self._vad is not None
+
+    def _lade_parakeet(self) -> Any:
+        ordner = _daten_verzeichnis() / PARAKEET_ORDNER
+        if not ordner.is_dir():
+            self.hinweis(f"Spracherkennungsmodell (Parakeet) fehlt: {ordner} – Einrichtung: docs/model-setup.md §1.2.")
+            return None
+        try:
+            from jarvis.voice.stt_parakeet import ParakeetErkenner
+
+            return ParakeetErkenner(ordner)
+        except Exception as exc:
+            self.hinweis(f"Spracherkennung (Parakeet) konnte nicht geladen werden ({type(exc).__name__}: {exc}).")
+            return None
+
+    def _lade_vad(self) -> Sprachwahrscheinlichkeit:
+        try:
+            return SileroVad()
+        except Exception as exc:
+            self.hinweis(f"Silero-VAD nicht verfügbar ({type(exc).__name__}: {silero_modellpfad()}) – "
+                         "es gilt eine einfache Pegelerkennung (ungenauer).")
+            return EnergieVad()
+
+    def _lade_vosk(self) -> Any:
+        ordner = _daten_verzeichnis() / VOSK_ORDNER
+        if not ordner.is_dir():
+            return None  # „Jarvis weiter“ im Mute erkennt dann der Hauptkenner
+        try:
+            from jarvis.voice.stt_vosk import VoskWeiter
+
+            return VoskWeiter(ordner)
+        except Exception:
+            return None
+
+    def _lade_quelle(self) -> Audioquelle | None:
+        if self.opt.audiodatei is None:
+            return SounddeviceQuelle(self.konf.audio.quelle)
+        try:
+            from jarvis.voice.audiodatei import lade_audio
+
+            return DateiQuelle(lade_audio(self.opt.audiodatei), stille_nachher_s=1.5)
+        except Exception as exc:
+            self.hinweis(f"Audiodatei {self.opt.audiodatei} nicht lesbar ({type(exc).__name__}).")
+            return None
+
+    def _bei_audio_ereignis(self, ereignis) -> None:
+        """Aus dem Aufnahme-Thread: Zuhören nicht möglich → Rückfall auf die Tastatur, sonst weiter an den Dialog."""
+        if ereignis.art in ("echo_fehlt", "fehler"):
+            self._rueckfall = True
+            self.hinweis(f"Zuhören nicht möglich: {ereignis.text} – Rückfall auf Text (Eingabe über die Tastatur).")
+            self._im_loop(self._starte_tastatur)
+        else:
+            self.dialog.melde_ereignis(ereignis)
+
+    # ── Anzeige (IPC) ───────────────────────────────────────────
+
+    def _im_loop(self, funktion: Callable[..., object], *args: object) -> None:
+        if self.loop is not None:
+            with contextlib.suppress(RuntimeError):  # Schleife schon geschlossen
+                self.loop.call_soon_threadsafe(funktion, *args)
+
+    def sende(self, nachricht: dict) -> bool:
+        """An die Anzeige, aus jedem Thread (der IPC-Server gehört der Ereignisschleife)."""
+        server = self.server
+        if server is None or self.loop is None:
+            return False
+        if threading.get_ident() == self._haupt_thread:
+            return server.sende(nachricht)
+        self._im_loop(server.sende, nachricht)
+        return True
+
+    def _pegel(self, wert: float) -> None:
+        self.sende({"typ": "pegel", "wert": wert})
+
+    def _neue_langfassung(self, markdown: str) -> None:
+        self._zaehler += 1
+        antwort_id = f"a{self._zaehler}"
+        self._langfassung = markdown[:200_000]
+        self.befehle.melde_langfassung(antwort_id, self._langfassung)
+        self.sende({"typ": "langfassung", "antwort_id": antwort_id, "markdown": self._langfassung})
+        self.ausgabe(f"[Langfassung]\n{markdown}")
+
+    def _kostenstand(self) -> dict:
+        summe, grenze = self.kosten.summe_usd, self.kosten.grenze_usd
+        stufe = "gesperrt" if self.kosten.erreicht else "warnung" if summe >= 0.8 * grenze else "normal"
+        return {"heute_usd": summe, "monat_usd": summe, "budget_usd": grenze, "rest_usd": max(0.0, grenze - summe),
+                "warnstufe": stufe, "geschaetzt": True, "zugang": "gesperrt" if self.kosten.erreicht else "haupt",
+                "zugang_name": self.modell_name}
+
+    def _bei_buchung(self, _summe: float) -> None:
+        self.sende({"typ": "kosten", "kosten": self._kostenstand()})
+
+    def _bei_grenze(self) -> None:
+        self.grenze_erreicht = True
+        self._im_loop(self._grenze_melden)
+
+    def _grenze_melden(self) -> None:
+        self.sende({"typ": "kosten", "kosten": self._kostenstand()})
+        self.sende({"typ": "meldung", "stufe": "fehler", "dauer_s": None,
+                    "text": f"Kostengrenze {self.kosten.grenze_usd:.2f} USD erreicht – Lauf beendet"})
+        if self.ende is not None:
+            self.ende.set()
+
+    def _abbild(self) -> dict:
+        return {"zustand": self.dialog.zustand.value, "thema": None, "modus": self.modus.modus,
+                "kosten": self._kostenstand(), "offline": bool(self.orchestrator.offline), "debug": False,
+                "langfassung": self._langfassung, "schritte": None, "fenster": [],
+                "zwischenmeldung": ZWISCHENMELDUNG_TEXT if self.dialog.zwischenmeldung else None}
+
+    def _bei_nachricht(self, nachricht: dict) -> None:
+        if nachricht["typ"] == "fenster_geschlossen":
+            self.befehle.melde_fenster_geschlossen(nachricht["fenster_id"])
+
+    # ── Tastatur ────────────────────────────────────────────────
+
+    def _starte_tastatur(self) -> None:
+        if self._tastatur_aktiv:
+            return
+        self._tastatur_aktiv = True
+        loop = self.loop
+        assert loop is not None
+        interaktiv = self.b.eingabe is None and sys.stdin.isatty()
+        zeilen = self.b.eingabe
+        if zeilen is None:
+            def lies():
+                while True:
+                    try:
+                        yield input("Du> " if interaktiv else "")
+                    except EOFError:
+                        return
+
+            zeilen = lies()
+        puffer: asyncio.Queue[str | None] = asyncio.Queue()
+        self._eingabe_zu_ende = asyncio.Event()
+
+        def leser() -> None:
+            try:
+                for zeile in zeilen:
+                    self._im_loop(puffer.put_nowait, zeile)
+            finally:
+                self._im_loop(puffer.put_nowait, None)
+
+        threading.Thread(target=leser, name="jarvis-tastatur", daemon=True).start()
+        self._tastatur_aufgabe = asyncio.ensure_future(
+            self._tastatur(puffer, seriell=not interaktiv, echo=not interaktiv))
+
+    async def _tastatur(self, puffer: asyncio.Queue, *, seriell: bool, echo: bool) -> None:
+        assert self.ende is not None and self._eingabe_zu_ende is not None
+        while not self.ende.is_set():
+            zeile = await puffer.get()
+            text = (zeile or "").strip()
+            if zeile is None or text.casefold() in ENDE_WOERTER:
+                if zeile is not None:
+                    self.ende.set()
+                break
+            if not text:
+                continue
+            if echo:
+                self.ausgabe(f"Du: {text}")
+            self.erkenner.texte.append(text)
+            self.dialog.aeusserung(Aeusserung(_TASTATUR_AUDIO, 0.0, 0.1, False))
+            if seriell:
+                await self._warte_ruhe()
+        self._eingabe_zu_ende.set()
+
+    async def _warte_ruhe(self, frist_s: float = 180.0) -> None:
+        """Wartet, bis der Dialog nach einer Eingabe wieder zuhört (mehrere Zeilen nacheinander, Ende der Datei)."""
+        assert self.ende is not None
+        stabil, bis = 0, time.monotonic() + frist_s
+        while not self.ende.is_set() and time.monotonic() < bis:
+            stabil = stabil + 1 if self.dialog.zustand in (Zustand.ZUHOEREN, Zustand.MUTE) else 0
+            if stabil >= 4:
+                return
+            await asyncio.sleep(0.05)
+
+    # ── Betrieb ─────────────────────────────────────────────────
+
+    def _banner(self) -> None:
+        ebene = self.konf.modelle.ebenen["ebene_1"].id
+        eingabe = "Sprache (Mikrofon oder Datei)" if self.spracheingang else "Tastatur"
+        ausgabe = "Text und Stimme" if self.sprecher._innen is not None else "nur Text"
+        fake = self.modell_name == "Fake"
+        modell = "Fake (Probeantworten, keine Kosten)" if fake else f"{self.modell_name} ({ebene})"
+        self.ausgabe(f"Jarvis Prototyp · Modell: {modell} · Eingabe: {eingabe} · Ausgabe: {ausgabe} · "
+                     f"Kostengrenze: {self.kosten.grenze_usd:.2f} USD")
+        if not self.spracheingang:
+            self.ausgabe("Frage eintippen und Enter; „ende“ oder Strg+D beendet. Befehle wie „stopp“ gehen auch.")
+
+    async def lauf(self) -> int:
+        self.loop = asyncio.get_running_loop()
+        self._haupt_thread = threading.get_ident()
+        self.ende = asyncio.Event()
+        self._eingabe_zu_ende = asyncio.Event()
+        absicherung = installiere(self.schwaerzer)
+        absicherung.behandle_loop(self.loop)
+        with contextlib.suppress(NotImplementedError, ValueError, RuntimeError):
+            self.loop.add_signal_handler(signal.SIGINT, self.ende.set)
+        self.server = AnzeigeServer(self._abbild, self.schwaerzer, self._bei_nachricht)
+        try:
+            await self.server.start()
+        except (IpcFehler, OSError) as exc:
+            self.hinweis(f"Anzeige nicht verfügbar (IPC: {exc}) – es geht ohne Anzeige weiter, nur Terminal.")
+            self.server = None
+        try:
+            if self.server is not None and not self.opt.ohne_anzeige and not self.b.ohne_anzeige_prozess:
+                self._anzeige_prozess = starte_anzeige(self.umgebung, self.ausgabe)
+            self._banner()
+            self.dialog.bereit()
+            if self.eingang is not None:
+                self._audio_thread = self.eingang.starten()
+            if not self.spracheingang:
+                self._starte_tastatur()
+            await self._warte_auf_ende()
+        finally:
+            await self._beende(absicherung)
+        if self.grenze_erreicht:
+            self.ausgabe(f"Kostengrenze von {self.kosten.grenze_usd:.2f} USD erreicht (bisher "
+                         f"{self.kosten.summe_usd:.4f} USD, geschätzt) – Lauf beendet.")
+            code = EXIT_KOSTENGRENZE
+        else:
+            code = EXIT_OK
+        self.ausgabe(f"Kosten dieses Laufs: {self.kosten.summe_usd:.4f} USD in {self.kosten.aufrufe} Aufrufen "
+                     "(aus Tokens × Preistabelle geschätzt).")
+        return code
+
+    async def _warte_auf_ende(self) -> None:
+        assert self.ende is not None and self._eingabe_zu_ende is not None
+        while not self.ende.is_set():
+            audio_fertig = self._audio_thread is None or not self._audio_thread.is_alive()
+            tastatur_fertig = (not self._tastatur_aktiv and not self._rueckfall) or self._eingabe_zu_ende.is_set()
+            if audio_fertig and tastatur_fertig:
+                break
+            await asyncio.sleep(0.05)
+        if not self.ende.is_set():
+            await self._warte_ruhe()
+
+    async def _beende(self, absicherung) -> None:
+        assert self.loop is not None
+        with contextlib.suppress(Exception):
+            self.loop.remove_signal_handler(signal.SIGINT)
+        if self.eingang is not None:
+            self.eingang.stoppen()
+        await self.dialog.stoppen()
+        if self.server is not None:
+            await self.server.stop()
+        if self._anzeige_prozess is not None:
+            with contextlib.suppress(Exception):
+                self._anzeige_prozess.terminate()
+                self._anzeige_prozess.wait(3)
+        absicherung.rueckgaengig()
+
+
+def baue(opt: Optionen, b: Bausteine | None = None) -> Laufzeit:
+    return Laufzeit(opt, b or Bausteine())
+
+
+async def lauf(opt: Optionen, b: Bausteine | None = None) -> int:
+    try:
+        laufzeit = baue(opt, b)
+    except KonfigFehler as exc:
+        (b.ausgabe if b and b.ausgabe else print)(f"Konfiguration ungültig: {exc}")
+        return EXIT_ARGUMENTE
+    return await laufzeit.lauf()
+
+
+def main(argv: list[str] | None = None, *, bausteine: Bausteine | None = None) -> int:
+    opt = lese_optionen(argv)
+    logging.basicConfig(level=logging.WARNING)
+    try:
+        return asyncio.run(lauf(opt, bausteine))
+    except KeyboardInterrupt:
+        return 130
