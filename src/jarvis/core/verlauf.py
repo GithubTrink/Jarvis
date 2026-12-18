@@ -1,0 +1,185 @@
+"""Verlauf und Suche (TASK-030, ARCH-020): Wortlaut je Tag, Tageszusammenfassungen, Volltextsuche (SQLite FTS5).
+
+Ablage unter ``<wurzel>``: ``verlauf/wortlaut/<datum>.jsonl`` (7 Tage), ``verlauf/<datum>.md`` (dauerhaft, schreibt das
+Gedächtnis), ``index.sqlite`` (Suchindex, jederzeit aus den Dateien neu aufbaubar).
+
+Sicherheit (A-3): Dateinamen entstehen nur aus Daten, die der Kern selbst berechnet (``date`` → ISO-Datum), nie aus
+Eingaben des Modells; der Suchtext wird in Wörter zerlegt und jedes Wort als Zeichenkette gequotet (kein FTS5-Operator
+kommt durch). Alles Geschriebene läuft durch den Schwärzer (A-9).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+
+from jarvis.core.antwortmodus import saetze
+from jarvis.core.gedaechtnis import maskiere
+from jarvis.core.text import normalisiere
+from jarvis.core.uhr import Uhr
+from jarvis.sec.schwaerzung import Schwaerzer
+
+log = logging.getLogger("jarvis.verlauf")
+
+WORTLAUT_TAGE = 7
+TREFFER_MAX = 10
+KEIN_VERLAUF = "Dazu gibt es keinen Verlauf."
+_ZEITRAEUME = ("heute", "gestern", "woche")
+_DATEI = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _tag(name: str) -> date | None:
+    if not _DATEI.match(name):
+        return None
+    try:
+        return date.fromisoformat(name)
+    except ValueError:
+        return None
+
+
+class Verlauf:
+    def __init__(self, wurzel: Path, uhr: Uhr, schwaerzer: Schwaerzer | None = None) -> None:
+        self._wurzel = Path(wurzel)
+        self._uhr = uhr
+        self._schwaerzer = schwaerzer or Schwaerzer()
+        self._verlauf = self._wurzel / "verlauf"
+        self._wortlaut = self._verlauf / "wortlaut"
+        self._index = self._wurzel / "index.sqlite"
+
+    # ── Schreiben ───────────────────────────────────────────────
+
+    def protokolliere(self, rolle: str, text: str) -> None:
+        jetzt = self._uhr.jetzt()
+        satz = {"ts": jetzt.isoformat(), "rolle": rolle, "text": self._schwaerzer.schwaerze(text)}
+        try:
+            self._wortlaut.mkdir(parents=True, exist_ok=True)
+            with (self._wortlaut / f"{jetzt.date().isoformat()}.jsonl").open("a", encoding="utf-8") as datei:
+                datei.write(json.dumps(satz, ensure_ascii=False) + "\n")
+        except OSError as exc:
+            log.error("Wortlaut nicht gespeichert: %s", type(exc).__name__)
+            return
+        self.bereinige()
+
+    def bereinige(self) -> int:
+        """Löscht Wortlaut, der älter als 7 Tage ist (die Tageszusammenfassung bleibt)."""
+        grenze = self._uhr.jetzt().date() - timedelta(days=WORTLAUT_TAGE)
+        entfernt = 0
+        for pfad in self._wortlaut.glob("*.jsonl") if self._wortlaut.is_dir() else ():
+            tag = _tag(pfad.stem)
+            if tag is not None and tag < grenze:
+                pfad.unlink(missing_ok=True)
+                entfernt += 1
+        return entfernt
+
+    # ── Lesen ───────────────────────────────────────────────────
+
+    def _zusammenfassung(self, tag: date) -> str:
+        try:
+            return (self._verlauf / f"{tag.isoformat()}.md").read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
+
+    def _wortlaut_tag(self, tag: date) -> list[dict]:
+        try:
+            zeilen = (self._wortlaut / f"{tag.isoformat()}.jsonl").read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return []
+        aus = []
+        for zeile in zeilen:
+            try:
+                aus.append(json.loads(zeile))
+            except ValueError:
+                continue
+        return aus
+
+    def zeigen(self, zeitraum: str) -> tuple[str, str]:
+        """(Markdown für die Anzeige, kurzer Sprechtext) für „heute“, „gestern“ oder „woche“."""
+        if zeitraum not in _ZEITRAEUME:
+            return "", KEIN_VERLAUF
+        heute = self._uhr.jetzt().date()
+        tage = [heute] if zeitraum == "heute" else [heute - timedelta(days=1)] if zeitraum == "gestern" else [
+            heute - timedelta(days=i) for i in range(WORTLAUT_TAGE)]
+        teile, erste = [], ""
+        for tag in tage:
+            zusammen = self._zusammenfassung(tag)
+            dialog = self._wortlaut_tag(tag) if not zusammen or zeitraum == "heute" else []
+            if not zusammen and not dialog:
+                continue
+            teile.append(f"## {tag.strftime('%d.%m.%Y')}")
+            if zusammen:
+                teile.append(zusammen)
+                erste = erste or " ".join(saetze(re.sub(r"[#*]", "", zusammen.split("\n", 2)[-1]))[:2])
+            if dialog:
+                teile.append("\n".join(
+                    f"- **{'Du' if d.get('rolle') == 'user' else 'Jarvis'}:** {maskiere(str(d.get('text')))}"
+                    for d in dialog))
+                if not erste:
+                    erste = f"Es gab {len(dialog) // 2 or 1} Wortwechsel."
+        if not teile:
+            return "", KEIN_VERLAUF
+        return "# Verlauf\n\n" + "\n\n".join(teile), erste or "Hier ist der Verlauf."
+
+    # ── Suche ───────────────────────────────────────────────────
+
+    def suchen(self, suchtext: str) -> tuple[str, str]:
+        woerter = [w for w in normalisiere(suchtext) if len(w) >= 2][:8]
+        if not woerter:
+            return "", "Wonach soll ich suchen?"
+        anfrage = " ".join('"' + w.replace('"', "") + '"*' for w in woerter)
+        try:
+            with self._db() as db:
+                self._synchronisiere(db)
+                treffer = db.execute(
+                    "SELECT datum, art, snippet(suche, 0, '**', '**', ' … ', 12) FROM suche WHERE suche MATCH ? "
+                    "ORDER BY datum DESC LIMIT ?", (anfrage, TREFFER_MAX)).fetchall()
+        except sqlite3.Error as exc:
+            log.error("Verlaufssuche fehlgeschlagen: %s", type(exc).__name__)
+            return "", "Die Suche ist gerade nicht möglich."
+        if not treffer:
+            return "", "Dazu habe ich nichts gefunden."
+        art = {"z": "Zusammenfassung", "w": "Wortlaut"}
+        zeilen = [f"- **{date.fromisoformat(d).strftime('%d.%m.%Y')}** ({art[a]}): {maskiere(s)}"
+                  for d, a, s in treffer]
+        letzter = date.fromisoformat(treffer[0][0]).strftime("%d.%m.%Y")
+        sprech = f"Ich habe {len(treffer)} Treffer gefunden, zuletzt am {letzter}."
+        return f"# Suche: {suchtext}\n\n" + "\n".join(zeilen), sprech
+
+    def _db(self) -> sqlite3.Connection:
+        self._wurzel.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(self._index)
+        db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS suche USING fts5(text, datum UNINDEXED, art UNINDEXED, "
+                   "quelle UNINDEXED)")
+        db.execute("CREATE TABLE IF NOT EXISTS quellen(name TEXT PRIMARY KEY, stand TEXT)")
+        return db
+
+    def _synchronisiere(self, db: sqlite3.Connection) -> None:
+        """Gleicht den Index mit den Dateien ab (neu, geändert, gelöscht)."""
+        vorhanden: dict[str, tuple[str, str, Path]] = {}
+        for pfad in self._verlauf.glob("*.md") if self._verlauf.is_dir() else ():
+            if _tag(pfad.stem):
+                vorhanden[f"z:{pfad.stem}"] = (pfad.stem, "z", pfad)
+        for pfad in self._wortlaut.glob("*.jsonl") if self._wortlaut.is_dir() else ():
+            if _tag(pfad.stem):
+                vorhanden[f"w:{pfad.stem}"] = (pfad.stem, "w", pfad)
+        bekannt = dict(db.execute("SELECT name, stand FROM quellen").fetchall())
+        for name in set(bekannt) - set(vorhanden):
+            db.execute("DELETE FROM suche WHERE quelle = ?", (name,))
+            db.execute("DELETE FROM quellen WHERE name = ?", (name,))
+        for name, (tag, art, pfad) in vorhanden.items():
+            info = pfad.stat()
+            stand = f"{info.st_mtime_ns}:{info.st_size}"
+            if bekannt.get(name) == stand:
+                continue
+            db.execute("DELETE FROM suche WHERE quelle = ?", (name,))
+            if art == "z":
+                texte = [pfad.read_text(encoding="utf-8")]
+            else:
+                texte = [str(d.get("text", "")) for d in self._wortlaut_tag(date.fromisoformat(tag))]
+            db.executemany("INSERT INTO suche(text, datum, art, quelle) VALUES (?, ?, ?, ?)",
+                           [(t, tag, art, name) for t in texte if t])
+            db.execute("INSERT OR REPLACE INTO quellen(name, stand) VALUES (?, ?)", (name, stand))
+        db.commit()

@@ -179,6 +179,12 @@ class Befehlssatz:
             antwort_id, markdown = self._langfassungen[-1]
             self._anzeige({"typ": "langfassung", "antwort_id": antwort_id, "markdown": markdown})
 
+    def zeige_verlauf(self, markdown: str) -> None:
+        """Verlaufsfenster mit dem vom Kern gelieferten Inhalt (Verlauf zeigen, Suchtreffer)."""
+        self.melde_fenster("verlauf")
+        self._anzeige({"typ": "fenster_oeffnen", "fenster_id": "verlauf", "art": "verlauf", "titel": "Verlauf",
+                       "markdown": markdown})
+
     def _hilfe(self) -> None:
         zeilen = ["# Befehle", ""]
         for name, befehl in self._konf.befehle.items():

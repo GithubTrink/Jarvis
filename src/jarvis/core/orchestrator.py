@@ -30,6 +30,7 @@ from jarvis.core.gedaechtnis import Gedaechtnis
 from jarvis.core.ports import Anfrage
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer
 from jarvis.core.text import normalisiere
+from jarvis.core.verlauf import Verlauf
 from jarvis.model.port import Abbruchsignal, Modell
 
 DIALOG_MAX = 20  # Beiträge (je Frage und Antwort einer), älteste fallen heraus
@@ -49,7 +50,8 @@ class Orchestrator:
 
     def __init__(self, modell: Modell, konf: Modelle, befehle: Befehlssatz, bauer: PromptBauer,
                  antwortmodus: Antwortmodus, *, fliesstext: bool = False,
-                 gedaechtnis: Gedaechtnis | None = None) -> None:
+                 gedaechtnis: Gedaechtnis | None = None, verlauf: Verlauf | None = None) -> None:
+        self._verlauf = verlauf
         self._gedaechtnis = gedaechtnis
         self._sperre = threading.Lock()  # schützt ``_dialog`` gegen das Aufräumen im Zeitgeber-Thread
         self._zuletzt = None
@@ -104,6 +106,10 @@ class Orchestrator:
         ausgabe = self._modus.verarbeite(ergebnis.objekt)
         sprech = [s for s in (ausgabe.ansage, *ausgabe.beitraege, ausgabe.ansage_danach) if s]
         self._letzte = [s for s in ausgabe.beitraege if s]
+        if self._verlauf is not None:
+            self._verlauf.protokolliere("user", anfrage.text)
+            self._verlauf.protokolliere("assistant", ergebnis.sprechtext)
+            sprech += self._lokale_aktion(ergebnis.objekt["meta"].get("lokale_aktion"))
         yield from _ohne_bereits_gesprochenen(sprech, erster)
 
     def _gedaechtnis_befehl(self, text: str) -> str | None:
@@ -123,6 +129,21 @@ class Orchestrator:
             n = g.vergiss(" ".join(rest))
             return "Vergessen." if n else "Dazu habe ich nichts gespeichert."
         return None
+
+    def _lokale_aktion(self, aktion: dict | None) -> list[str]:
+        """``verlauf_zeigen`` / ``verlauf_suchen`` (nur lesend): Ergebnis ins Verlaufsfenster, Kurzfassung sprechen."""
+        if not aktion or self._verlauf is None:
+            return []
+        argumente = aktion.get("argumente") or {}
+        if aktion.get("name") == "verlauf_zeigen":
+            markdown, sprech = self._verlauf.zeigen(str(argumente.get("zeitraum", "")))
+        elif aktion.get("name") == "verlauf_suchen":
+            markdown, sprech = self._verlauf.suchen(str(argumente.get("suchtext", "")))
+        else:
+            return []
+        if markdown:
+            self._befehle.zeige_verlauf(markdown)
+        return [sprech]
 
     @property
     def hat_gedaechtnis(self) -> bool:
