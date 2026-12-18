@@ -6,7 +6,6 @@ from datetime import UTC, datetime
 
 import pytest
 
-from jarvis.model.fake import Antwort, FakeModell, FehlerAntwort
 from jarvis.model.port import (
     Abbruchsignal,
     Abgebrochen,
@@ -18,6 +17,7 @@ from jarvis.model.port import (
     Prompt,
     TextTeil,
 )
+from tests.fakes import Antwort, FakeModell, FehlerAntwort
 from tests.hilfen import SimulierteUhr
 
 

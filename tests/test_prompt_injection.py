@@ -22,9 +22,9 @@ from jarvis.core.anfrage import FEHLERMELDUNG, frage_geprueft
 from jarvis.core.antwortmodus import MODI, Antwortmodus, saetze
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer, maskiere, systemtext
 from jarvis.model.antwort import pruefe
-from jarvis.model.fake import Antwort, FakeModell
 from jarvis.model.port import Modell, Prompt
 from jarvis.sec.schwaerzung import Schwaerzer
+from tests.fakes import Antwort, FakeModell
 from tests.hilfen import SimulierteUhr
 
 FALLDATEI = Path(__file__).parent / "fixtures" / "prompt_injection" / "cases.yaml"

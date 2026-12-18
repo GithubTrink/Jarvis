@@ -32,13 +32,12 @@ from jarvis.core.dialog import (
 from jarvis.core.uhr import EchtzeitUhr
 from jarvis.ipc.schema import AUSGEHEND, pruefe
 from jarvis.model.antwort import AntwortParser, Sprechtext
-from jarvis.model.fake import Antwort, FakeModell
 from jarvis.model.port import Abbruchsignal, ModellAnfrage, Prompt, TextTeil
-from jarvis.voice.audio_aus import FakeSenke
 from jarvis.voice.audio_in import Aeusserung, Audioeingang, DateiQuelle, Ereignis, lies_wav
-from jarvis.voice.tts import Ausgabe, FakeSprecher, FakeSynthese, Sprachausgabe
+from jarvis.voice.tts import Ausgabe, Sprachausgabe
 from jarvis.voice.vad import EnergieVad, SileroVad
 from tests.audio_synthetisch import RATE, rauschen, sprachersatz, stille
+from tests.fakes import Antwort, FakeModell, FakeSenke, FakeSprecher, FakeSynthese
 from tests.hilfen import SimulierteUhr
 
 START = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)

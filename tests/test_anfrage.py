@@ -7,9 +7,9 @@ import json
 from jarvis.config.schema import Ebene
 from jarvis.core.anfrage import FEHLERMELDUNG, NEUANFORDERUNG, frage_geprueft
 from jarvis.model.antwort import pruefe
-from jarvis.model.fake import Antwort, FakeModell, FehlerAntwort
 from jarvis.model.port import Abbruchsignal, Modell, Nachricht, Prompt
 from jarvis.sec.schwaerzung import Schwaerzer
+from tests.fakes import Antwort, FakeModell, FehlerAntwort
 
 EBENEN = {"ebene_1": Ebene(anbieter="anthropic", id="modell-klein", max_tokens=1200)}
 META = {"modus": "kurz", "thema": "Test", "rueckfrage": False, "sicherheit": 0.9, "eskalation": None,

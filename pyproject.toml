@@ -29,8 +29,8 @@ where = ["src"]
 [tool.setuptools.package-data]
 "jarvis.config" = ["default/*.yaml"]
 "jarvis.anzeige" = ["qml/*.qml"]
-"jarvis.ipc" = ["*.schema.json"]  # Kopie von docs/schemas, Gleichheit per Test
-"jarvis.model" = ["*.schema.json"]  # Kopie von docs/schemas, Gleichheit per Test
+"jarvis.ipc" = ["*.schema.json"]
+"jarvis.model" = ["*.schema.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

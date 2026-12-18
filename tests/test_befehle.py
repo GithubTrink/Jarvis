@@ -16,7 +16,7 @@ from jarvis.config import lade
 from jarvis.core.antwortmodus import Antwortmodus
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import Anfrage, Dialog, Zustand
-from jarvis.voice.tts import FakeSprecher
+from tests.fakes import FakeSprecher
 from tests.hilfen import SimulierteUhr
 from tests.test_antwortmodus import FUENF, antwort
 from tests.test_dialog import (

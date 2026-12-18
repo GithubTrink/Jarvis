@@ -1,7 +1,7 @@
 """Zweiteiliges Antwortformat (ARCH-003): Streaming-Parser für ``<sprechtext>``, ``<anzeige>``, ``<meta>``.
 
 Sprechtext wird stückweise sofort weitergegeben; nach Stromende wird das Objekt zusammengesetzt und gegen
-``docs/schemas/modell-antwort.schema.json`` geprüft (FormatChecker aktiv, Auflage A-3). Eine ungültige
+``modell-antwort.schema.json`` geprüft (FormatChecker aktiv, Auflage A-3). Eine ungültige
 Antwort wird verworfen; der bis dahin gesammelte Sprechtext bleibt als reiner Text erhalten.
 """
 
@@ -17,7 +17,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-SCHEMA_DATEI = "modell-antwort.schema.json"  # Kopie von docs/schemas im Paket, Gleichheit per Test
+SCHEMA_DATEI = "modell-antwort.schema.json"
 MAX_SPRECHTEXT = 4000  # wie maxLength im Schema; beim Streamen erzwungen
 # Zeichen; aus dem Schema: 50 Schritte je bis 600 + 4000 Zeichen (rund 230 000) plus Reserve für Escape-Zeichen.
 # Gegen Verschachtelung schützt das Abfangen von RecursionError, nicht diese Grenze.

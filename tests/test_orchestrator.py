@@ -20,10 +20,9 @@ from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import Anfrage, Dialog
 from jarvis.core.orchestrator import OFFLINE_MELDUNG, Orchestrator, Weg
 from jarvis.core.prompt import PromptBauer
-from jarvis.model.fake import Antwort, FakeModell, FehlerAntwort
 from jarvis.model.port import Abbruchsignal, Modell
 from jarvis.sec.schwaerzung import Schwaerzer
-from jarvis.voice.tts import FakeSprecher
+from tests.fakes import Antwort, FakeModell, FakeSprecher, FehlerAntwort
 from tests.hilfen import SimulierteUhr
 from tests.test_dialog import START, Anzeige, FakeErkenner, _aeusserung, _lauf, _warte_bis
 
@@ -312,7 +311,6 @@ def test_dialog_meldet_offline_an_die_statusleiste():
 
 def test_antwort_ohne_format_wird_gesprochen_statt_der_fehlermeldung():
     """PO-Entscheidung 2026-12-18: Fließtext des Modells einfach sprechen (keine zweite Anfrage)."""
-    from jarvis.model.fake import Antwort
 
     orchestrator, fake, _, _ = bauen(Antwort("Ich habe das verstanden und schaue es mir an."), fliesstext=True)
     assert frage(orchestrator) == ["Ich habe das verstanden und schaue es mir an."]
@@ -321,7 +319,6 @@ def test_antwort_ohne_format_wird_gesprochen_statt_der_fehlermeldung():
 
 def test_zweite_frage_bekommt_den_bisherigen_dialog_mit():
     """B-1 (REVIEW-2026-12-18): Jarvis weiß bei der zweiten Frage, was die erste war."""
-    from jarvis.model.fake import Antwort
 
     ok = ("<sprechtext>Berlin.</sprechtext><anzeige></anzeige><meta>"
           '{"modus":"kurz","thema":"x","rueckfrage":false,"sicherheit":0.9,"eskalation":null,'

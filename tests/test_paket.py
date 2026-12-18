@@ -6,7 +6,7 @@ import importlib
 
 import pytest
 
-UNTERPAKETE = ["core", "voice", "mem", "model", "ipc", "sec", "ops", "config"]
+UNTERPAKETE = ["core", "voice", "model", "ipc", "sec", "config"]
 
 
 def test_paket_jarvis_importierbar():
@@ -19,7 +19,3 @@ def test_paket_unterpaket_importierbar(name):
     modul = importlib.import_module(f"jarvis.{name}")
     assert modul.__doc__
 
-
-def test_paket_jarvis_anzeige_importierbar():
-    modul = importlib.import_module("jarvis_anzeige")
-    assert modul.__doc__

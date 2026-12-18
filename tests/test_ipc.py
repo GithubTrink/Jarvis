@@ -147,12 +147,6 @@ async def bis(bedingung, frist: float = FRIST) -> None:
 # ── Schema (A-4) ────────────────────────────────────────────────
 
 
-def test_schema_kopie_gleich_docs():
-    """Schema ist führend: die im Paket mitgelieferte Kopie entspricht docs/schemas."""
-    docs = json.loads((WURZEL / "docs/schemas/ipc-nachricht.schema.json").read_text(encoding="utf-8"))
-    assert ipc_schema.lade_schema() == docs
-
-
 def test_allowlist_je_richtung():
     assert {"hallo", "fenster_geschlossen", "bedienung", "anzeige_fehler"} == EINGEHEND
     alle = {d["$ref"].rsplit("/", 1)[1] for d in ipc_schema.lade_schema()["oneOf"]}

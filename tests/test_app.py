@@ -26,14 +26,13 @@ from jarvis import app
 from jarvis.app import Bausteine, Optionen, baue, lauf, lese_optionen, main, starte_anzeige
 from jarvis.config import lade
 from jarvis.core.dialog import Zustand
-from jarvis.model.fake import Antwort, FakeModell
 from jarvis.model.laufkosten import Laufkosten
 from jarvis.model.port import Fertig, Modell, ModellAnfrage, Prompt
 from jarvis.model.probe import antwort_xml
 from jarvis.voice.audio_in import DateiQuelle
-from jarvis.voice.tts import FakeSprecher
 from jarvis.voice.vad import EnergieVad
 from tests.audio_synthetisch import RATE, sprachersatz, stille
+from tests.fakes import Antwort, FakeModell, FakeSprecher
 
 PRAEFIX = "sk-ant" + "-"
 KEY = PRAEFIX + "test-" + "Z" * 40

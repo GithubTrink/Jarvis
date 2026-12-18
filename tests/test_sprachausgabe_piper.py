@@ -14,8 +14,8 @@ import numpy as np
 import pytest
 
 from jarvis.config import lade
-from jarvis.voice.audio_aus import FakeSenke
 from jarvis.voice.tts import aus_konfiguration
+from tests.fakes import FakeSenke
 from tests.leitplanken import NetzGesperrtFehler
 
 # beim Import festhalten, bevor die Leitplanken HOME auf ein Testverzeichnis umlenken

@@ -22,32 +22,6 @@ class AudioSenke(Protocol):
     def ende(self) -> None: ...
 
 
-class FakeSenke:
-    """Sammelt alle Samples; öffnet nie ein Gerät."""
-
-    def __init__(self) -> None:
-        self.rate: int | None = None
-        self.bloecke: list[np.ndarray] = []
-        self.geleert = False
-        self.beendet = False
-
-    def starte(self, rate: int) -> None:
-        self.rate, self.geleert, self.beendet = rate, False, False
-
-    def schreibe(self, block: np.ndarray) -> None:
-        self.bloecke.append(np.array(block, dtype=np.float32))
-
-    def leere(self) -> None:
-        self.geleert = True
-
-    def ende(self) -> None:
-        self.beendet = True
-
-    @property
-    def samples(self) -> np.ndarray:
-        return np.concatenate(self.bloecke) if self.bloecke else np.zeros(0, dtype=np.float32)
-
-
 class LautsprecherSenke:
     """Wiedergabe über sounddevice (PipeWire); ``geraet`` None = Standardgerät (audio.yaml ``senke``)."""
 

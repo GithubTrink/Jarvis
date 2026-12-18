@@ -10,17 +10,16 @@ import numpy as np
 import pytest
 
 from jarvis.config import lade
-from jarvis.voice.audio_aus import FakeSenke, LautsprecherSenke
+from jarvis.voice.audio_aus import LautsprecherSenke
 from jarvis.voice.tts import (
     BLOCK_S,
     STILLE_SCHWELLE,
-    FakeSprecher,
-    FakeSynthese,
     Sprachausgabe,
     Sprecher,
     aus_konfiguration,
 )
 from jarvis.voice.tts_piper import PiperSynthese, StimmeFehlt, stimmen_verzeichnis
+from tests.fakes import FakeSenke, FakeSprecher, FakeSynthese
 
 RATE = 1000  # kleine Rate: 1 Block = 50 Samples
 

@@ -77,13 +77,6 @@ def test_sicherheit_nan_und_infinity_werden_abgewiesen(konstante):
 # ── F-01: Schema im Paket ────────────────────────────────────────────────────────────────
 
 
-def test_schema_kopie_im_paket_gleich_docs():
-    kopie = WURZEL / "src/jarvis/model/modell-antwort.schema.json"
-    docs = WURZEL / "docs/schemas/modell-antwort.schema.json"
-    assert json.loads(kopie.read_text(encoding="utf-8")) == json.loads(docs.read_text(encoding="utf-8"))
-    assert antwort_modul.schema() == json.loads(docs.read_text(encoding="utf-8"))
-
-
 def test_schema_wird_auch_ohne_projektordner_neben_dem_paket_geladen(tmp_path):
     ziel = tmp_path / "site" / "jarvis"
     shutil.copytree(WURZEL / "src" / "jarvis", ziel, ignore=shutil.ignore_patterns("__pycache__"))

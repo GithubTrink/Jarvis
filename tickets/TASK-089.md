@@ -85,7 +85,7 @@ history:
 
 ## Akzeptanzkriterien
 - [x] B-1 Dialogverlauf geht als Nachrichtenliste ans Modell.
-- [ ] B-4 Unbenutztes gelöscht, Testhilfen aus `src/` nach `tests/`, Schemas nur an einer Stelle, Vosk entfernt.
+- [x] B-4 Unbenutztes gelöscht (Uhr-Tageswechsel, Vosk, VorabErkennung, ungelesene Konfiguration, leere Pakete), Testhilfen nach tests/fakes.py und tests/hilfen.py, Schemas nur im Paket.
 - [ ] B-2 Härtung auf das Nötige zurückgebaut.
 - [ ] B-5 Kern kennt kein Audio; `app.py` geteilt; ein Protokollweg.
 - [ ] B-6 IPC ohne Schemaprüfung und Härtung.

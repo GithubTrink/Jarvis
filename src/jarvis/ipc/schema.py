@@ -1,8 +1,8 @@
 """IPC-Schema und Typ-Allowlist je Richtung (ARCH-005, Auflage A-4).
 
-Führend ist ``docs/schemas/ipc-nachricht.schema.json``; das Paket liefert eine gleichlautende Kopie mit
-(ein Test prüft die Gleichheit). ``date-time`` wird mit einer eigenen Prüfung (RFC 3339, Standardbibliothek)
-erzwungen, weil der FormatChecker von ``jsonschema`` sie ohne Zusatzpaket stillschweigend überspringt.
+Das Schema liegt im Paket (``ipc-nachricht.schema.json``). ``date-time`` wird mit einer eigenen Prüfung
+(RFC 3339, Standardbibliothek) erzwungen, weil der FormatChecker von ``jsonschema`` sie ohne Zusatzpaket
+stillschweigend überspringt.
 """
 
 from __future__ import annotations

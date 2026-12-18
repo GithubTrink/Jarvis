@@ -10,7 +10,6 @@ import pytest
 
 from jarvis.config import lade
 from jarvis.config.schema import Ebene
-from jarvis.model.fake import Antwort, FakeModell, FehlerAntwort
 from jarvis.model.port import (
     Abbruchsignal,
     Abgebrochen,
@@ -23,6 +22,7 @@ from jarvis.model.port import (
 )
 from jarvis.sec.geheimnisse import UmgebungsQuelle
 from jarvis.sec.schwaerzung import MARKE, Schwaerzer
+from tests.fakes import Antwort, FakeModell, FehlerAntwort
 
 WURZEL = Path(__file__).resolve().parents[1]
 ADAPTER = WURZEL / "src" / "jarvis" / "model" / "anthropic_adapter.py"

@@ -11,7 +11,6 @@ Satz voraus: der erste Block geht gleich nach dem ersten fertigen Satz an die Se
 from __future__ import annotations
 
 import queue
-import re
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import closing
@@ -185,53 +184,3 @@ def aus_konfiguration(konf, *, verzeichnis: Path | None = None, senke: AudioSenk
     synthese = fabrik(konf.audio.stimme, verzeichnis or stimmen_verzeichnis())
     return Sprachausgabe(synthese, senke or LautsprecherSenke(konf.audio.senke),
                          lautstaerke=konf.audio.lautstaerke, bei_pegel=bei_pegel, vorsynthese=True)
-
-
-# ── Fakes für Unit-Tests anderer Bausteine ────────────────────────────────────────────────────────────────────
-_SATZ = re.compile(r"[^.!?]+[.!?]*")
-
-
-class FakeSynthese:
-    """Je Satz ``vorlauf_stille`` Nullen und eine Rechteckwelle (±AMPLITUDE) mit ``samples_je_satz`` Samples."""
-
-    AMPLITUDE = 0.5
-
-    def __init__(self, *, rate: int = 22050, samples_je_satz: int = 300, vorlauf_stille: int = 0,
-                 stimme: str = "fake") -> None:
-        self.rate, self.stimme = rate, stimme
-        self.samples_je_satz, self.vorlauf_stille = samples_je_satz, vorlauf_stille
-        self.texte: list[str] = []
-
-    def saetze(self, text: str) -> Iterator[np.ndarray]:
-        self.texte.append(text)
-        welle = np.where(np.arange(self.samples_je_satz) % 2 == 0, self.AMPLITUDE, -self.AMPLITUDE)
-        for teil in _SATZ.findall(text):
-            if teil.strip():
-                yield np.concatenate([np.zeros(self.vorlauf_stille), welle]).astype(np.float32)
-
-
-class FakeSprecher:
-    """Zeichnet Aufrufe auf, ohne Audio (für Dialog-Tests)."""
-
-    def __init__(self) -> None:
-        self.aufrufe: list[str] = []
-        self._letzter: str | None = None
-
-    def sprich(self, text: str) -> Ausgabe:
-        self.aufrufe.append(f"sprich:{text}")
-        self._letzter = text
-        return Ausgabe(1, 0, False)
-
-    def stopp(self) -> None:
-        self.aufrufe.append("stopp")
-
-    def lauter(self) -> float:
-        self.aufrufe.append("lauter")
-        return 1.0
-
-    def leiser(self) -> float:
-        self.aufrufe.append("leiser")
-        return 0.0
-
-    def wiederholen(self) -> Ausgabe | None:
-        return None if self._letzter is None else self.sprich(self._letzter)
