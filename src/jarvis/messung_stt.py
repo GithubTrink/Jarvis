@@ -70,8 +70,9 @@ def _aufnahme_starten(quelle: str, roh_datei: Path) -> subprocess.Popen:
     """``parec`` schreibt direkt in eine Datei (eine Pipe würde bei langen Sätzen volllaufen)."""
     ziel = roh_datei.open("wb")
     try:
-        return subprocess.Popen(["parec", "-d", quelle, f"--rate={RATE}", "--channels=1", "--format=s16le"],
-                                stdout=ziel, stderr=subprocess.DEVNULL)
+        # kleine Latenz: parec liefert sonst nur 2-Sekunden-Blöcke, der Satzschluss ginge verloren
+        befehl = ["parec", "-d", quelle, f"--rate={RATE}", "--channels=1", "--format=s16le", "--latency-msec=30"]
+        return subprocess.Popen(befehl, stdout=ziel, stderr=subprocess.DEVNULL)
     finally:
         ziel.close()
 
@@ -120,8 +121,10 @@ def main() -> int:
     if roh is None:
         print("Keine rohe Aufnahmequelle gefunden (pactl list short sources).")
         return 2
-    ordner = standard_ordner() / "messung"
+    ordner = standard_ordner() / "messung" / time.strftime("%H%M%S")  # je Lauf ein Ordner
     ordner.mkdir(parents=True, exist_ok=True)
+    pegel = _pactl("get-source-volume", roh).split("/")
+    print(f"Eingangspegel des rohen Mikrofons: {pegel[1].strip() if len(pegel) > 1 else 'unbekannt'}")
     print(f"Quellen: roh = {roh} · bereinigt = echo-cancel-source\n"
           "Lies jeden Satz in normaler Lautstärke und Geschwindigkeit vor. Jarvis darf dabei nicht laufen.\n")
     aufnahmen: list[tuple[np.ndarray, np.ndarray]] = []
