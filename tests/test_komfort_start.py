@@ -148,3 +148,28 @@ def test_eigene_oder_tote_pid_ist_harmlos(tmp_path):
 
 def test_pid_datei_liegt_im_laufzeitverzeichnis():
     assert str(pid_datei({"XDG_RUNTIME_DIR": "/run/user/1"})) == "/run/user/1/jarvis.pid"
+
+
+# ── Silero-Format ab v5 (state + sr) ─────────────────────────────
+
+
+def test_silero_neues_format_state_und_sr():
+    import numpy as np
+
+    from jarvis.voice.vad import SILERO_BLOCK, SileroVad
+
+    class Sitzung:
+        gesehen: dict = {}
+
+        def get_inputs(self):
+            return [SimpleNamespace(name=n) for n in ("input", "state", "sr")]
+
+        def run(self, _aus, eingaben):
+            Sitzung.gesehen = eingaben
+            return [np.array([[0.9]], dtype=np.float32), eingaben["state"] + 1]
+
+    vad = SileroVad(sitzung=Sitzung())
+    assert vad(np.zeros(SILERO_BLOCK, dtype=np.float32)) > 0.5
+    assert set(Sitzung.gesehen) == {"input", "state", "sr"} and int(Sitzung.gesehen["sr"]) == 16000
+    vad(np.zeros(SILERO_BLOCK, dtype=np.float32))
+    assert float(Sitzung.gesehen["state"].max()) == 1.0  # Zustand wird weitergereicht

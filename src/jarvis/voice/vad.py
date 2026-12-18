@@ -53,9 +53,12 @@ class SileroVad:
                 raise FileNotFoundError(f"Silero-VAD-Modell fehlt: {pfad}")
             sitzung = onnxruntime.InferenceSession(str(pfad), providers=["CPUExecutionProvider"], sess_options=optionen)
         self._sitzung = sitzung
+        holen = getattr(sitzung, "get_inputs", None)
+        self._neues_format = holen is not None and "state" in {e.name for e in holen()}  # Silero ab v5: state + sr
         self.zuruecksetzen()
 
     def zuruecksetzen(self) -> None:
+        self._zustand = np.zeros((2, 1, 128), dtype=np.float32)
         self._h = np.zeros((1, 1, 128), dtype=np.float32)
         self._c = np.zeros((1, 1, 128), dtype=np.float32)
         self._kontext = np.zeros(SILERO_KONTEXT, dtype=np.float32)
@@ -65,7 +68,11 @@ class SileroVad:
             raise ValueError(f"Silero erwartet Blöcke zu {SILERO_BLOCK} Samples, nicht {len(block)}")
         block = np.asarray(block, dtype=np.float32)
         eingabe = np.concatenate([self._kontext, block])[None, :]
-        p, self._h, self._c = self._sitzung.run(None, {"input": eingabe, "h": self._h, "c": self._c})
+        if self._neues_format:
+            p, self._zustand = self._sitzung.run(
+                None, {"input": eingabe, "state": self._zustand, "sr": np.array(RATE, dtype=np.int64)})
+        else:
+            p, self._h, self._c = self._sitzung.run(None, {"input": eingabe, "h": self._h, "c": self._c})
         self._kontext = block[-SILERO_KONTEXT:].copy()
         return float(np.ravel(p)[0])
 
