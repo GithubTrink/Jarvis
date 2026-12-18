@@ -3,6 +3,7 @@
 id: TASK-062
 type: TASK
 title: "Dialog verdrahten und härten: Fehlerpfad Erkenner, Anschluss IPC/Audioeingang, Thema/Offline"
+level: B
 parent: STORY-012
 depends_on: [TASK-023]
 sprint: null

@@ -3,6 +3,7 @@
 id: TASK-070
 type: TASK
 title: "IPC-Härtung Rest: Schemagrenzen, NaN/große Zahlen, Warnungsdrosselung, Kürzung der Schrittanzeige"
+level: B
 parent: STORY-012
 depends_on: [TASK-054]
 sprint: null

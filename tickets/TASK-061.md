@@ -3,6 +3,7 @@
 id: TASK-061
 type: TASK
 title: "Architektur nachziehen: Zuschnitt Antwortmodus/Anfrage, Korrektur nach ungültiger Antwort"
+level: B
 parent: STORY-012
 depends_on: [TASK-025]
 sprint: null

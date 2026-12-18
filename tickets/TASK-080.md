@@ -3,6 +3,7 @@
 id: TASK-080
 type: TASK
 title: "Sprachausgabe Rest: strengere Tests, finally-Robustheit, Test zum verwaisten Stopp über öffentlichen Ablauf"
+level: C
 parent: STORY-008
 depends_on: [TASK-056]
 sprint: null

@@ -8,7 +8,7 @@ process: MSDP
 project:
   name: "Jarvis"
   mode: new                            # new | existing (Bestandsmodus: Vorhandenes hat Vorrang)
-  stage: M                             # S | M | L (Prozessstufe, docs/01_Prozessueberblick.md)
+  stage: S                             # S | M | L (Prozessstufe, docs/01_Prozessueberblick.md)
   lifecycle: prototyp                  # idee | prototyp | aktiv | wartung | eingestellt | archiviert
   modules: [CORE, VOICE, UI, MEM, TOOL]  # zulässige <MOD>-Kürzel für IDs
   unit_definition: "Funktion/Methode"  # was in diesem Projekt als Unit gilt
@@ -35,7 +35,7 @@ workflow:
   tracker: files                       # files (führend) | gitlab | github (nur Spiegel)
   tickets: files                       # files (tickets/<ID>.md) | table (nur Stufe S)
   agent_runtime: claude-code           # claude-code | opencode | beide
-  wip_limits: { implementation: 3, review: 2, qa: 2 }
+  wip_limits: { implementation: 1 }
   status_report: daily                 # daily | on_change
   po_response_target_hours: 24
   estimation: story_points             # story_points | t-shirt | none
@@ -44,7 +44,7 @@ workflow:
     tech_lead: "Stefan Trinkert"
 
 tailoring:
-  size: M                              # = project.stage (Rollenzuschnitt)
+  size: S                              # = project.stage (Rollenzuschnitt)
   merged_roles: {}                     # z. B. { R6: R4 } bei Größe S
   additional_roles: []                 # z. B. [R4-SEC] bei Größe L
   security_auditor: R10                # bei Größe S: R7 + CI-Scans

@@ -3,6 +3,7 @@
 id: TASK-059
 type: TASK
 title: "Spracherkennung nachschärfen: VAD anschließen, Prüfsummen erzwingen, Steuerwort, Kleinigkeiten"
+level: B
 parent: STORY-012
 depends_on: [TASK-020, TASK-021]
 sprint: null

@@ -3,6 +3,7 @@
 id: TASK-034
 type: TASK
 title: "Anzeige: Reaktor-Ring, Puls und „Bewegung reduzieren“"
+level: B
 parent: STORY-008
 depends_on: [TASK-032]
 sprint: null

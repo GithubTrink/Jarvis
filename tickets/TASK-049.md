@@ -3,6 +3,7 @@
 id: TASK-049
 type: TASK
 title: "Konfigurationsschema an ARCH-008 und Architektur angleichen, Preise belegen"
+level: B
 parent: STORY-012
 depends_on: [TASK-016]
 sprint: null

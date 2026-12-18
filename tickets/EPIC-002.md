@@ -3,6 +3,7 @@
 id: EPIC-002
 type: EPIC                   # EPIC | STORY | TASK | BUG | SPIKE
 title: "Ausbaustufe 1 – Unterhaltung"
+level: B
 parent: null                   # übergeordnetes Ticket
 depends_on: []                 # Voraussetzungen [ID, …]: msdp next wählt das Ticket erst, wenn alle done/cancelled sind
 sprint: null                   # leer bei Kanban

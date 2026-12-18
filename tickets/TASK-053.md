@@ -3,6 +3,7 @@
 id: TASK-053
 type: TASK
 title: "CI-Lieferkette: srt ohne ungehashten Build, pip-audit-Pflicht in der CI"
+level: B
 parent: STORY-012
 depends_on: [TASK-038]
 sprint: null

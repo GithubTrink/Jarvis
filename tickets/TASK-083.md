@@ -3,6 +3,7 @@
 id: TASK-083
 type: TASK
 title: "Testwächter Rest: Netz-Audit-Ereignisse, dir_fd-relative Pfade, mkfifo/mknod/xattr"
+level: C
 parent: STORY-012
 depends_on: [TASK-052]
 sprint: null

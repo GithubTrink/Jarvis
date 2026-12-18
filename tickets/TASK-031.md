@@ -3,6 +3,7 @@
 id: TASK-031
 type: TASK
 title: "Nächtliche Sicherung"
+level: B
 parent: STORY-011
 depends_on: [TASK-030]
 sprint: null

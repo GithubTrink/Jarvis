@@ -3,6 +3,7 @@
 id: TASK-075
 type: TASK
 title: "Befehle Rest: Debug zeitbegrenzen, Steuerwortliste einschränken, Verwerfen-Zeitfenster, Scroll-Nachricht im Schema"
+level: C
 parent: STORY-012
 depends_on: [TASK-024]
 sprint: null

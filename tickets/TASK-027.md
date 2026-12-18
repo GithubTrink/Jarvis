@@ -3,6 +3,7 @@
 id: TASK-027
 type: TASK
 title: "Kosten und Budget"
+level: B
 parent: STORY-010
 depends_on: [TASK-026]
 sprint: null

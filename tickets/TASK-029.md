@@ -3,6 +3,7 @@
 id: TASK-029
 type: TASK
 title: "Gedächtnis: Kurzzeit, Verdichtung, Langzeit, Aufräumen"
+level: B
 parent: STORY-011
 depends_on: [TASK-025, TASK-027]
 sprint: null

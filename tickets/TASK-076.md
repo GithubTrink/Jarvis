@@ -3,6 +3,7 @@
 id: TASK-076
 type: TASK
 title: "Schwärzung Rest: Standardfelder, ReDoS bei Backslash-Werten, JSON-Umbruch, Mehrfachinstallation, Einbindung"
+level: C
 parent: STORY-012
 depends_on: [TASK-050]
 sprint: null

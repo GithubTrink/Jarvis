@@ -3,6 +3,7 @@
 id: TASK-058
 type: TASK
 title: "Modelle bereitstellen: Silero-VAD und Parakeet v3 in der Einrichtung"
+level: B
 parent: STORY-012
 depends_on: [TASK-020, TASK-021]
 sprint: null

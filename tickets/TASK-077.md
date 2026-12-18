@@ -3,6 +3,7 @@
 id: TASK-077
 type: TASK
 title: "Anzeige Härtung: Netzsperre mit Fehlerantwort, strengere Quelltext-Tests, Wiederverbindung mit Wartezeit, tokens.json im Paket"
+level: C
 parent: STORY-008
 depends_on: [TASK-032]
 sprint: null

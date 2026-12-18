@@ -3,6 +3,7 @@
 id: TASK-042
 type: TASK
 title: "Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben"
+level: C
 parent: STORY-009
 depends_on: [TASK-018]
 sprint: null

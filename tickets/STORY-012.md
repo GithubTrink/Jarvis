@@ -3,6 +3,7 @@
 id: STORY-012
 type: STORY                  # EPIC | STORY | TASK | BUG | SPIKE
 title: "Jarvis läuft zuverlässig"
+level: B
 parent: EPIC-002               # übergeordnetes Ticket
 depends_on: []                 # Voraussetzungen [ID, …]: msdp next wählt das Ticket erst, wenn alle done/cancelled sind
 sprint: null                   # leer bei Kanban

@@ -3,6 +3,7 @@
 id: TASK-072
 type: TASK
 title: "Prompt Rest: Schwärzen nach Normalisierung, Schwärzer Pflicht, Budgetgrenzen"
+level: C
 parent: STORY-012
 depends_on: [TASK-060]
 sprint: null

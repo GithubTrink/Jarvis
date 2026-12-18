@@ -3,6 +3,7 @@
 id: STORY-010
 type: STORY                  # EPIC | STORY | TASK | BUG | SPIKE
 title: "Kosten im Blick und gedeckelt"
+level: B
 parent: EPIC-002               # übergeordnetes Ticket
 depends_on: []                 # Voraussetzungen [ID, …]: msdp next wählt das Ticket erst, wenn alle done/cancelled sind
 sprint: null                   # leer bei Kanban

@@ -3,6 +3,7 @@
 id: TASK-089
 type: TASK
 title: "Aufräumen nach REVIEW-2026-12-18-aufblaehung (B-1 bis B-8)"
+level: A
 parent: STORY-008
 depends_on: [TASK-088]
 sprint: null
@@ -10,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: implementation
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -90,7 +91,7 @@ history:
 - [x] B-5 Kern kennt kein Audio; ein Protokollweg; IPC-Pfad neutral. Offen bewusst: `app.py` nicht geteilt, Dialog nicht als Zustandstabelle (Nutzen gering, Risiko hoch).
 - [x] B-6 IPC bleibt, ohne Schemaprüfung und Härtung.
 - [x] B-7 Abdeckungsschwelle ausgesetzt (`coverage.min: null`), Testauswahl und vosk-Sperrdatei entfernt, TASK-069 verworfen. Offen: die übrigen ca. 850 Tests sind nicht auf Nahtstellen gekürzt (Löschen von Tests lebenden Codes braucht eine eigene Freigabe des PO).
-- [x] B-3 Ticket-, ADR- und Anforderungs-Verweise aus `src/` entfernt. Offen, PO-Entscheidung: Prozessstufe (S statt M) bzw. Prozess aussetzen – nicht geändert, weil Hooks und Ticketformat daran hängen.
-- [x] B-8 Nachweise, PDF-Historie und logs/ nicht mehr im Git, README, PROJECT_CONTEXT aktualisiert. Offen: Prozesskopie 2.30.0 erneuern, Ebene der offenen Tickets, 22 Backlog-Tickets (PO).
+- [x] B-3 Ticket-, ADR- und Anforderungs-Verweise aus `src/` entfernt. Prozessstufe auf S gesenkt (PO 2026-12-18), Tickets bleiben Dateien.
+- [x] B-8 Nachweise, PDF-Historie und logs/ nicht mehr im Git, README, PROJECT_CONTEXT aktualisiert. Prozesskopie auf 2.63.0 erneuert, Ebene (`level`) der offenen Tickets gesetzt (Backlog = C). Offen (PO): die 22 Backlog-Tickets sichten.
 
 ## Notizen & Entscheidungen

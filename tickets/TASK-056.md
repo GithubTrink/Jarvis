@@ -3,6 +3,7 @@
 id: TASK-056
 type: TASK
 title: "Sprachausgabe: Fehlerpfad, Pegel-Ende, Stopp vor Start, Satzpause"
+level: C
 parent: STORY-012
 depends_on: [TASK-022]
 sprint: null

@@ -3,6 +3,7 @@
 id: TASK-030
 type: TASK
 title: "Verlauf, Suche und Tageszusammenfassung"
+level: B
 parent: STORY-011
 depends_on: [TASK-029]
 sprint: null

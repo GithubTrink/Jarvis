@@ -3,6 +3,7 @@
 id: TASK-024
 type: TASK
 title: "Befehlserkennung und Befehle"
+level: C
 parent: STORY-007
 depends_on: [TASK-023]
 sprint: null

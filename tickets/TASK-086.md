@@ -3,6 +3,7 @@
 id: TASK-086
 type: TASK
 title: "Anzeige: Inline-Auszeichnung in der Langfassung (Fett, Inline-Code) ohne RichText"
+level: C
 parent: STORY-008
 depends_on: [TASK-033]
 sprint: null

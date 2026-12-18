@@ -3,6 +3,7 @@
 id: TASK-073
 type: TASK
 title: "Audioeingang Rest: Bindung dauerhaft prüfen, Quellen-Port, Gesamtfrist, Echo-Test ab 2,0 s"
+level: C
 parent: STORY-012
 depends_on: [TASK-057]
 sprint: null

@@ -3,6 +3,7 @@
 id: TASK-085
 type: TASK
 title: "Orchestrator Rest: Dokumentation und Verdrahtungsprüfung"
+level: C
 parent: STORY-012
 depends_on: [TASK-026]
 sprint: null

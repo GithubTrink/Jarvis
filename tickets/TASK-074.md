@@ -3,6 +3,7 @@
 id: TASK-074
 type: TASK
 title: "Echtzeituhr Rest: Ruhezustand, Neustart, Uhr rückwärts, Obergrenze der Nachmeldung"
+level: C
 parent: STORY-012
 depends_on: [TASK-048]
 sprint: null

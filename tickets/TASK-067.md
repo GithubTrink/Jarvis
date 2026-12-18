@@ -3,6 +3,7 @@
 id: TASK-067
 type: TASK
 title: "Antwortvorgabe: lokale Aktionen von der Regel „nur nach Werkzeugergebnis bestätigen“ ausnehmen"
+level: B
 parent: STORY-012
 depends_on: [TASK-042]
 sprint: null

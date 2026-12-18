@@ -3,6 +3,7 @@
 id: TASK-078
 type: TASK
 title: "Anzeige Statusleiste: Thema nicht abschneiden, Banner-Reihenfolge, 200-ms-Messung über Socket, Rest-Ringanzeige"
+level: C
 parent: STORY-008
 depends_on: [TASK-032]
 sprint: null

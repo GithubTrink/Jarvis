@@ -3,6 +3,7 @@
 id: TASK-084
 type: TASK
 title: "Orchestrator streamt Sprechtext: Sätze ab dem ersten Satz sprechen (SWR-VOICE-006)"
+level: C
 parent: STORY-012
 depends_on: [TASK-026]
 sprint: null

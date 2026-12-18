@@ -3,6 +3,7 @@
 id: TASK-054
 type: TASK
 title: "IPC-Server härten: Zeilengröße beim Senden, zweite Instanz, Drosselung"
+level: C
 parent: STORY-012
 depends_on: [TASK-019]
 sprint: null

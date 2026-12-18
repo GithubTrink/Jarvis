@@ -3,6 +3,7 @@
 id: TASK-051
 type: TASK
 title: "Schlüssel nicht in der Prozessumgebung: systemd-Credentials, Startprüfung genauer"
+level: B
 parent: STORY-012
 depends_on: [TASK-017]
 sprint: null

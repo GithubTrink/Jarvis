@@ -3,6 +3,7 @@
 id: TASK-025
 type: TASK
 title: "Antwortmodi und Prompt-Assembly"
+level: C
 parent: STORY-006
 depends_on: [TASK-018]
 sprint: null

@@ -3,6 +3,7 @@
 id: TASK-057
 type: TASK
 title: "Audioeingang härten: Quellbindung, Debug-Löschung über Neustart, Fehlerereignis"
+level: C
 parent: STORY-012
 depends_on: [TASK-020]
 sprint: null

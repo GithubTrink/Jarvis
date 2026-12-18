@@ -3,6 +3,7 @@
 id: STORY-005
 type: STORY                  # EPIC | STORY | TASK | BUG | SPIKE
 title: "Mit Jarvis sprechen und ihn jederzeit unterbrechen"
+level: B
 parent: EPIC-002               # übergeordnetes Ticket
 depends_on: []                 # Voraussetzungen [ID, …]: msdp next wählt das Ticket erst, wenn alle done/cancelled sind
 sprint: null                   # leer bei Kanban

@@ -3,6 +3,7 @@
 id: TASK-082
 type: TASK
 title: "Konfiguration Rest: Geheimnis-Muster _key enger, Alias-Verbot begründen, Warn-/Sperrschwelle"
+level: C
 parent: STORY-012
 depends_on: [TASK-047]
 sprint: null

@@ -3,6 +3,7 @@
 id: TASK-081
 type: TASK
 title: "Steuerblock-Zone Rest: Zeit ohne Zone, doppelte Versatzangabe"
+level: C
 parent: STORY-012
 depends_on: [TASK-068]
 sprint: null

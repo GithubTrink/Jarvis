@@ -3,6 +3,7 @@
 id: TASK-079
 type: TASK
 title: "IPC-Server: Herunterfahren darf bei eingefrorener Anzeige nicht blockieren"
+level: C
 parent: STORY-008
 depends_on: [TASK-032]
 sprint: null

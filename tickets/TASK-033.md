@@ -3,6 +3,7 @@
 id: TASK-033
 type: TASK
 title: "Anzeige: Langfassung, Schrittansicht, Zusatzfenster, Debug, Scrollen"
+level: B
 parent: STORY-008
 depends_on: [TASK-032, TASK-024]
 sprint: null

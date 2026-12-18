@@ -3,6 +3,7 @@
 id: TASK-071
 type: TASK
 title: "Modell-Gateway Rest: Sprechtext-Kappung, RecursionError in pruefe, Fehlergrund kürzen"
+level: C
 parent: STORY-012
 depends_on: [TASK-055]
 sprint: null

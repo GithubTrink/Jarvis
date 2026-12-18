@@ -3,6 +3,7 @@
 id: TASK-028
 type: TASK
 title: "Anfrageprotokoll"
+level: B
 parent: STORY-012
 depends_on: [TASK-017, TASK-027]
 sprint: null
