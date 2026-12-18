@@ -171,3 +171,21 @@ def test_pflege_erzwingen_raeumt_ohne_pause_auf(tmp_path):
     frage(o, "Wie wird das Wetter?")
     assert o.pflege() is False and o.pflege(erzwingen=True) is True
     assert (tmp_path / "verlauf" / "2026-12-17.md").exists()
+
+
+def test_vergiss_entfernt_den_merkpunkt_und_verlauf_loeschen_die_tageszusammenfassung(tmp_path):
+    g, _ = gd(tmp_path)
+    o, fake, *_ = bauen(gueltig("Antwort."), gedaechtnis=g)
+    frage(o, "Merk dir, dass ich Espresso mag.")
+    frage(o, "Merk dir, dass der Hund Bello heißt.")
+    assert frage(o, "Vergiss, dass ich Espresso mag") == ["Vergessen."]
+    profil = (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
+    assert "Espresso" not in profil and "Bello" in profil
+    assert frage(o, "Vergiss das Einhorn") == ["Dazu habe ich nichts gespeichert."]
+    assert frage(o, "Vergiss") == ["Was soll ich vergessen?"]
+    assert fake.aufrufe == 0
+    frage(o, "Wie wird das Wetter?")
+    o.pflege(erzwingen=True)
+    assert frage(o, "Lösche den Verlauf von heute") == ["Verlauf gelöscht."]
+    assert not (tmp_path / "verlauf" / "2026-12-17.md").exists()
+    assert frage(o, "Lösche den Verlauf von heute") == ["Dazu gibt es keinen Verlauf."]

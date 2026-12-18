@@ -14,10 +14,11 @@ import json
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from jarvis.core.prompt import Beitrag
+from jarvis.core.text import normalisiere
 from jarvis.core.uhr import Uhr
 from jarvis.sec.schwaerzung import Schwaerzer
 
@@ -124,6 +125,39 @@ class Gedaechtnis:
             return False
         jetzt = self.jetzt()
         self._uebernehme(jetzt.date().isoformat(), jetzt, [text], quelle)
+        return True
+
+    def vergiss(self, text: str) -> int:
+        """Entfernt Merkpunkte (Listenzeilen) aus Profil und MEMORY.md, die alle Wörter von ``text`` enthalten."""
+        woerter = normalisiere(text)
+        if not woerter:
+            return 0
+        entfernt = 0
+        for pfad in (self._wurzel / "memory" / "users" / f"{self.e.nutzer}.md", self._wurzel / "memory" / "MEMORY.md"):
+            try:
+                zeilen = pfad.read_text(encoding="utf-8").splitlines(keepends=True)
+            except OSError:
+                continue
+            behalten = [z for z in zeilen
+                        if not (z.lstrip().startswith("- ") and set(woerter) <= set(normalisiere(z)))]
+            if len(behalten) != len(zeilen):
+                entfernt += len(zeilen) - len(behalten)
+                pfad.write_text("".join(behalten), encoding="utf-8")
+        if entfernt:
+            satz = {"ts": self.jetzt().isoformat(), "quelle": "vergessen", "text": maskiere(" ".join(woerter))}
+            self._schreibe(self._wurzel / "memory" / "journal.jsonl", json.dumps(satz, ensure_ascii=False) + "\n")
+        return entfernt
+
+    def verlauf_loeschen(self, wann: str) -> bool:
+        """Löscht die Tageszusammenfassung von „heute“ oder „gestern“ (der Dateiname entsteht nur aus dem Datum)."""
+        tage = {"heute": 0, "gestern": 1}
+        if wann not in tage:
+            return False
+        tag = (self.jetzt() - timedelta(days=tage[wann])).date().isoformat()
+        pfad = self._wurzel / "verlauf" / f"{tag}.md"
+        if not pfad.is_file():
+            return False
+        pfad.unlink()
         return True
 
     # ── Innen ───────────────────────────────────────────────────

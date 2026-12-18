@@ -72,8 +72,8 @@ class Orchestrator:
         if treffer is not None:
             yield from self._befehle.fuehre_aus(treffer, tuple(self._letzte)).sprechen
             return
-        if self._gedaechtnis is not None and (merk := _merk_text(anfrage.text)) is not None:
-            yield "Gemerkt." if self._gedaechtnis.merke(merk) else "Was soll ich mir merken?"
+        if self._gedaechtnis is not None and (antwort := self._gedaechtnis_befehl(anfrage.text)) is not None:
+            yield antwort
             return
         # Der erste vollständige Satz des Sprechtexts wird schon gesprochen, während die Antwort noch eintrifft;
         # Modus, Kürzung und Schritte folgen aus ``meta`` am Ende und gelten für den Rest.
@@ -105,6 +105,24 @@ class Orchestrator:
         sprech = [s for s in (ausgabe.ansage, *ausgabe.beitraege, ausgabe.ansage_danach) if s]
         self._letzte = [s for s in ausgabe.beitraege if s]
         yield from _ohne_bereits_gesprochenen(sprech, erster)
+
+    def _gedaechtnis_befehl(self, text: str) -> str | None:
+        """„Merk dir …“, „Vergiss …“, „Lösche den Verlauf von heute/gestern“; ``None`` = kein Gedächtnisbefehl."""
+        g = self._gedaechtnis
+        assert g is not None
+        if (merk := _merk_text(text)) is not None:
+            return "Gemerkt." if g.merke(merk) else "Was soll ich mir merken?"
+        woerter = normalisiere(text)
+        if woerter[:3] in (["lösche", "den", "verlauf"], ["loesche", "den", "verlauf"]) and woerter[-1:] in (
+                ["heute"], ["gestern"]):
+            return "Verlauf gelöscht." if g.verlauf_loeschen(woerter[-1]) else "Dazu gibt es keinen Verlauf."
+        if woerter[:1] == ["vergiss"]:
+            rest = [w for w in woerter[1:] if w not in ("dass", "bitte", "was", "ich", "gesagt", "habe", "über")]
+            if not rest:
+                return "Was soll ich vergessen?"
+            n = g.vergiss(" ".join(rest))
+            return "Vergessen." if n else "Dazu habe ich nichts gespeichert."
+        return None
 
     @property
     def hat_gedaechtnis(self) -> bool:

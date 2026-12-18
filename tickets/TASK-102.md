@@ -89,3 +89,4 @@ history:
 ## Akzeptanzkriterien
 - [x] „Merk dir, dass …“ legt das Profil an, ohne Modellaufruf (Test)
 - [x] Aufräumen ohne Pause erzwingbar (Test)
+- 2026-12-18 ergänzt (PO: Jarvis soll Memory, Profil und Verlauf ändern können): „Vergiss …“ entfernt Merkpunkte aus Profil und MEMORY.md, „Lösche den Verlauf von heute/gestern“ löscht die Tageszusammenfassung; alles protokolliert im Journal. Freie Bearbeitung durch das Modell (Werkzeug mit Rechteprüfung) folgt mit TASK-030.
