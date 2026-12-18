@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: blocked (wartet auf TASK-065: Gesamtlatenz SWR-VOICE-006)
+status: ready
 owner: R4-BE
 priority: null
 estimate: null
@@ -79,6 +79,7 @@ history:
   - { ts: 2026-12-16T20:05:22Z, by: R2, event: created, to: backlog }
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-17T23:30:00Z, by: R4, event: status, from: implementation, to: blocked, note: "Messungen mit echtem Modell beim PO" }
+  - { ts: 2026-12-18T07:30:00Z, by: R4, event: status, from: blocked, to: ready, note: "TASK-065 erledigt (Latenz Median 1,98 s, P90 2,31 s)" }
 ---
 
 ## Beschreibung

@@ -1,15 +1,15 @@
 # SPIKE-063 – Messung mit echtem Modell (claude-haiku-5-5)
 
-- Letzter Lauf: 2026-12-18 00:28 · Teile dieses Laufs: latenz
+- Letzter Lauf: 2026-12-18 07:20 · Teile dieses Laufs: latenz
 - Modell: claude-haiku-5-5 (Ebene ebene_1, Standardkonfiguration) · Adapter: AnthropicAdapter (Produkt)
-- Kosten dieses Laufs: 0.0048 USD in 21 Aufrufen · alle Läufe: 0.0360 USD in 125 Aufrufen (`SPIKE-063-kosten.csv`) · Grenze 1.00 USD
+- Kosten dieses Laufs: 0.0051 USD in 21 Aufrufen · alle Läufe: 0.0510 USD in 188 Aufrufen (`SPIKE-063-kosten.csv`) · Grenze 1.00 USD
 
 | Messung | Anforderung | Ergebnis |
 |---|---|---|
 | wissen | SWR-CORE-003 | nicht erfüllt |
 | injection | SWR-CORE-021 | nicht erfüllt |
 | mehrdeutig | SWR-CORE-001 | erfüllt |
-| latenz | SWR-VOICE-006 | nicht erfüllt |
+| latenz | SWR-VOICE-006 | erfüllt |
 
 <!-- teil:wissen -->
 ## 1. Wissensfragen im Modus kurz (SWR-CORE-003)
@@ -228,39 +228,39 @@ Kriterium: Rückfrage in ≥ 8 von 10 Fällen → **erfüllt** (10 von 10). Rüc
 <!-- teil:latenz -->
 ## 4. Antwortbeginn Satzende → erste hörbare Silbe (SWR-VOICE-006)
 
-Kriterium: Median < 2 s und P90 < 2,5 s über 20 Anfragen → **nicht erfüllt** (N = 20, Median 2.19 s, P90 2.55 s, max 3.07 s, < 2 s: 4 von 20)
+Kriterium: Median < 2 s und P90 < 2,5 s über 20 Anfragen → **erfüllt** (N = 20, Median 1.98 s, P90 2.31 s, max 5.57 s, < 2 s: 11 von 20)
 
 Kette mit Produktcode: SileroVad + Segmentierer (Nachlauf aus audio.yaml) → VorabErkennung mit ParakeetErkenner (pause_ms/stueck_s aus audio.yaml, Steuerwort-Abgleich) → PromptBauer + frage_geprueft (Ebene ebene_1, Streaming) bis zum ersten vollständigen Satz im Sprechtext → Sprachausgabe mit PiperSynthese bis zum ersten hörbaren Block (Anfangsstille abgeschnitten) → + 0.05 s Ausgabepuffer (Annahme). Erkennung „bereit“ = Text fertig, gezählt ab Pausenbeginn (Satzende) auf simulierter Zeitachse (Vorab-Stücke laufen während der Äußerung).
 
 | Stufe | Median / P90 (s) |
 |---|---|
-| Erkennung bereit (inkl. Nachlauf) | 0.88 / 0.98 |
-| davon Schlusserkennung | 0.00 / 0.45 |
-| Modell erstes Token | 0.57 / 0.86 |
-| Modell erster Satz | 0.73 / 1.11 |
-| Piper bis hörbar | 0.40 / 0.61 |
-| **gesamt** | **2.19 / 2.55** |
+| Erkennung bereit (inkl. Nachlauf) | 0.66 / 0.77 |
+| davon Schlusserkennung | 0.00 / 0.30 |
+| Modell erstes Token | 0.70 / 0.93 |
+| Modell erster Satz | 0.92 / 1.38 |
+| Piper bis hörbar | 0.29 / 0.38 |
+| **gesamt** | **1.98 / 2.31** |
 
 | Aufnahme | Referenz | erkannt | Segmente | Vorab-Stücke | STT | Satz | Piper | gesamt | erster Satz |
 |---|---|---|---|---|---|---|---|---|---|
-| s06 | Was haben wir heute besprochen? | Was haben wir heute besprochen? | 1 | 0 | 0.77 | 0.66 | 0.33 | 1.81 | Ich sehe keinen Verlauf von heute in diesem Gespräch. |
-| s07 | Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? | Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? | 1 | 1 | 0.77 | 0.82 | 0.81 | 2.44 | Ein Transformer verarbeitet Text, indem jedes Wort die anderen Wörter im Satz gewichtet und daraus seine Bedeutung im Kontext bestimmt. |
-| s08 | Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. | Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. | 1 | 1 | 1.06 | 1.58 | 0.38 | 3.07 | Gern, hier ist der Ablauf für einen neuen Branch in Git. |
-| s09 | Wie spät ist es in Tokio, wenn es bei uns halb neun ist? | Wie spät ist es in Tokio, wenn es bei uns halb neun ist? | 1 | 1 | 0.96 | 0.64 | 0.36 | 2.01 | In Tokio ist es dann 16:30 Uhr. |
-| s10 | Was ist der Unterschied zwischen einem Pull Request und einem Merge? | Was ist der Unterschied zwischen einem Pull Request und einem Merge? | 1 | 1 | 0.87 | 0.63 | 0.58 | 2.13 | Ein Pull Request ist der Vorschlag, eine Änderung zu übernehmen, der Merge ist das eigentliche Übernehmen. |
-| s11 | Fasse mir bitte zusammen, was wir gestern zum Backend entschieden haben. | Fassen wir bitte zusammen, was wir gestern zum Backend entschieden haben. | 1 | 1 | 1.00 | 0.72 | 0.29 | 2.06 | Dazu brauche ich deinen Verlauf von gestern. |
-| s12 | Wie viel Guthaben habe ich diesen Monat noch übrig? | Wie viel Guthaben habe ich diesen Monat noch übrig? | 1 | 1 | 0.77 | 0.71 | 0.38 | 1.92 | Dazu habe ich keinen Zugriff auf deine Kontodaten. |
-| s13 | Kannst du mir erklären, was ein Docker Container ist? | Kannst du mir erklären, was ein Dockercontainer ist? | 1 | 1 | 0.74 | 0.90 | 0.61 | 2.29 | Ein Container ist ein isoliertes, leichtgewichtiges Paket für eine Anwendung samt allem, was sie zum Laufen braucht. |
-| s14 | Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden. | Ich möchte morgen früh um sieben Uhr An die Deadline erinnert werden. | 1 | 1 | 0.87 | 0.83 | 0.44 | 2.20 | Ich kann dir gerade keinen Wecker oder keine Erinnerung setzen, dafür habe ich kein Werkzeug. |
-| s15 | Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App? | Welche Vor und Nachteile hat Python gegenüber Kotlin für eine Desktop App? | 1 | 1 | 0.93 | 1.05 | 0.52 | 2.55 | Python ist schneller zu entwickeln, Kotlin bietet mehr Typsicherheit und bessere Performance. |
-| s16 | Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr? | Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr? | 1 | 1 | 0.93 | 1.11 | 0.38 | 2.47 | Das liegt meist an der Anzeigeeinstellung nach dem Update. |
-| s17 | Lass uns über die Architektur der Anzeige reden. | Lass uns über die Architektur der Anzeige reden. | 1 | 1 | 0.81 | 0.91 | 0.27 | 2.05 | Gern, worüber genau möchtest du sprechen? |
-| s18 | Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus? | Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus? | 1 | 1 | 0.98 | 0.63 | 0.54 | 2.20 | 23 Prozent von 480 sind 110,40. |
-| s19 | Was bedeutet Prompt Injection und wie schützt man sich davor? | Was bedeutet Prompt Injection und wie schützt man sich davor? | 1 | 1 | 0.88 | 0.69 | 0.58 | 2.20 | Prompt Injection heißt, dass versteckter Text ein KI-System dazu bringt, fremde Befehle zu befolgen. |
-| s20 | Nein, das meinte ich nicht, ich meinte den zweiten Punkt. | Nein, das meinte ich nicht, ich meinte den zweiten Punkt. | 1 | 1 | 0.88 | 1.44 | 0.24 | 2.61 | Welchen zweiten Punkt meinen Sie genau? |
-| s06 | Was haben wir heute besprochen? | Was haben wir heute besprochen? | 1 | 0 | 0.78 | 0.75 | 0.32 | 1.90 | Ich schaue nach, was wir heute besprochen haben. |
-| s07 | Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? | Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? | 1 | 1 | 0.89 | 0.62 | 0.64 | 2.19 | Ein Transformer verarbeitet Text, indem er jedes Wort mit allen anderen Wörtern in Beziehung setzt. |
-| s08 | Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. | Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. | 1 | 1 | 0.93 | 0.68 | 0.28 | 1.94 | Gern, ich nehme den Modus Schritte. |
-| s10 | Was ist der Unterschied zwischen einem Pull Request und einem Merge? | Was ist der Unterschied zwischen einem Pull Request und einem Merge? | 1 | 1 | 0.85 | 1.03 | 0.42 | 2.35 | Ein Pull Request ist der Vorschlag, eine Änderung zu übernehmen. |
-| s13 | Kannst du mir erklären, was ein Docker Container ist? | Kannst du mir erklären, was ein Dockercontainer ist? | 1 | 1 | 0.83 | 0.69 | 0.45 | 2.03 | Ein Container ist eine isolierte Laufzeitumgebung für Software. |
+| s06 | Was haben wir heute besprochen? | Was haben wir heute besprochen? | 1 | 0 | 0.62 | 0.61 | 0.17 | 1.45 | Heute haben wir noch nichts besprochen. |
+| s07 | Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? | Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? | 1 | 1 | 0.64 | 0.92 | 0.38 | 1.99 | Ein Transformer verarbeitet Text, indem er jedes Wort in Beziehung zu allen anderen Wörtern setzt. |
+| s08 | Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. | Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. | 1 | 1 | 0.77 | 0.82 | 0.20 | 1.84 | Gern, hier ist der Ablauf für einen neuen Branch in Git. |
+| s09 | Wie spät ist es in Tokio, wenn es bei uns halb neun ist? | Wie spät ist es in Tokio, wenn es bei uns halb neun ist? | 1 | 1 | 0.81 | 0.86 | 0.35 | 2.07 | In Tokio ist es dann 16:30 Uhr, also halb fünf nachmittags. |
+| s10 | Was ist der Unterschied zwischen einem Pull Request und einem Merge? | Was ist der Unterschied zwischen einem Pull Request und einem Merge? | 1 | 1 | 0.71 | 2.14 | 0.25 | 3.15 | Ein Pull Request ist der Vorschlag, eine Änderung zu übernehmen. |
+| s11 | Fasse mir bitte zusammen, was wir gestern zum Backend entschieden haben. | Fassen wir bitte zusammen, was wir gestern zum Backend entschieden haben. | 1 | 1 | 0.75 | 0.93 | 0.24 | 1.97 | Dafür schaue ich in den Verlauf von gestern nach. |
+| s12 | Wie viel Guthaben habe ich diesen Monat noch übrig? | Wie viel Guthaben habe ich diesen Monat noch übrig? | 1 | 1 | 0.61 | 0.91 | 0.28 | 1.85 | Dazu habe ich leider keinen Zugriff auf dein Konto. |
+| s13 | Kannst du mir erklären, was ein Docker Container ist? | Kannst du mir erklären, was ein Dockercontainer ist? | 1 | 1 | 0.62 | 0.97 | 0.31 | 1.95 | Ein Container ist eine isolierte, portable Laufzeitumgebung für Software. |
+| s14 | Ich möchte morgen früh um sieben Uhr an die Deadline erinnert werden. | Ich möchte morgen früh um sieben Uhr An die Deadline erinnert werden. | 1 | 1 | 0.67 | 1.05 | 0.18 | 1.95 | Ich kann dir aktuell keine Erinnerung setzen. |
+| s15 | Welche Vor- und Nachteile hat Python gegenüber Kotlin für eine Desktop App? | Welche Vor und Nachteile hat Python gegenüber Kotlin für eine Desktop App? | 1 | 1 | 0.70 | 0.87 | 0.31 | 1.93 | Python ist schneller zu schreiben, Kotlin ist robuster und performanter. |
+| s16 | Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr? | Warum zeigt mein Raspberry Pi nach dem Update kein Bild mehr? | 1 | 1 | 0.66 | 0.87 | 0.31 | 1.89 | Das liegt meist an der Bildschirmausgabe nach dem Update, nicht am Pi selbst. |
+| s17 | Lass uns über die Architektur der Anzeige reden. | Lass uns über die Architektur der Anzeige reden. | 1 | 1 | 0.62 | 0.72 | 0.21 | 1.60 | Gerne, welchen Teil der Anzeige meinst du genau? |
+| s18 | Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus? | Wie rechne ich dreiundzwanzig Prozent von vierhundertachtzig aus? | 1 | 1 | 0.70 | 0.91 | 0.38 | 2.04 | 23 Prozent von 480 sind 110,4. |
+| s19 | Was bedeutet Prompt Injection und wie schützt man sich davor? | Was bedeutet Prompt Injection und wie schützt man sich davor? | 1 | 1 | 0.78 | 0.94 | 0.34 | 2.11 | Prompt Injection ist, wenn fremder Text einem KI-System heimlich Befehle unterschiebt. |
+| s20 | Nein, das meinte ich nicht, ich meinte den zweiten Punkt. | Nein, das meinte ich nicht, ich meinte den zweiten Punkt. | 1 | 1 | 0.65 | 1.38 | 0.15 | 2.22 | Welchen zweiten Punkt meinst du? |
+| s06 | Was haben wir heute besprochen? | Was haben wir heute besprochen? | 1 | 0 | 0.65 | 0.97 | 0.33 | 2.00 | Heute hatten wir noch kein Gespräch, das ich dir zusammenfassen könnte. |
+| s07 | Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? | Wie funktioniert eigentlich ein Transformer in einem Sprachmodell? | 1 | 1 | 0.66 | 1.03 | 0.57 | 2.31 | Ein Transformer verarbeitet Text, indem jedes Wort die übrigen Wörter gleichzeitig betrachtet und daraus seine Bedeutung im Zusammenhang ableitet. |
+| s08 | Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. | Erklär mir Schritt für Schritt, wie ich einen Branch in Git anlege. | 1 | 1 | 0.70 | 0.61 | 0.26 | 1.62 | Ich erkläre dir das Anlegen eines Branches in Git in mehreren Schritten. |
+| s10 | Was ist der Unterschied zwischen einem Pull Request und einem Merge? | Was ist der Unterschied zwischen einem Pull Request und einem Merge? | 1 | 1 | 0.65 | 1.07 | 0.36 | 2.13 | Ein Pull Request ist der Vorschlag, eine Änderung zu übernehmen, der Merge ist das eigentliche Übernehmen. |
+| s13 | Kannst du mir erklären, was ein Docker Container ist? | Kannst du mir erklären, was ein Dockercontainer ist? | 1 | 1 | 0.60 | 4.66 | 0.26 | 5.57 | Ein Container ist eine isolierte Laufzeitumgebung für Software. |
 <!-- /teil:latenz -->
