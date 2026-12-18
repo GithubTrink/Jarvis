@@ -422,3 +422,29 @@ def test_task060_m1_geheimnis_im_budgethinweis_wird_vor_der_kuerzung_geschwaerzt
             gekuerzt += any(h.startswith("Steuerung zu lang") for h in e.hinweise)
             assert not any(t in alles(e.prompt) for t in ("geheim", "wert-123", "123", "heim-w")), (budget, pad)
     assert gekuerzt > 0
+
+
+# --- TASK-068: Zeitzone in der Zeile „Jetzt“ (Winter- und Sommerzeit) -----------------------------------------------
+
+
+def _jetzt_zeile(zeit) -> str:
+    p = PromptBauer(SimulierteUhr(zeit)).baue(Eingabe("Wie spät ist es in Tokio?")).prompt
+    return next(z for z in p.variabel.splitlines() if z.startswith("Jetzt:"))
+
+
+def test_task068_jetzt_nennt_zone_winterzeit():
+    from zoneinfo import ZoneInfo
+
+    z = _jetzt_zeile(datetime(2026, 12, 17, 14, 5, tzinfo=ZoneInfo("Europe/Berlin")))
+    assert z == "Jetzt: Donnerstag, 17.12.2026, 14:05 Uhr (Europe/Berlin, MEZ, UTC+01:00)"
+
+
+def test_task068_jetzt_nennt_zone_sommerzeit():
+    from zoneinfo import ZoneInfo
+
+    z = _jetzt_zeile(datetime(2026, 7, 16, 14, 5, tzinfo=ZoneInfo("Europe/Berlin")))
+    assert z == "Jetzt: Donnerstag, 16.07.2026, 14:05 Uhr (Europe/Berlin, MESZ, UTC+02:00)"
+
+
+def test_task068_jetzt_zone_ohne_schluessel_nur_kuerzel_und_versatz():
+    assert _jetzt_zeile(JETZT).endswith("14:05 Uhr (UTC, UTC+00:00)")

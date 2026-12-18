@@ -5,13 +5,22 @@
   ohne Unterscheidung der Groß- und Kleinschreibung) werfen ``EchteDatenFehler`` – vor jedem Zugriff auf das
   Dateisystem. Zwei Schichten: ``open``/``io.open``/``os.open`` werden je Test ersetzt; dazu ein Audit-Hook
   (``sys.addaudithook``) für ``open``, ``sqlite3.connect``, ``os.remove``, ``os.rename``, ``os.mkdir``,
-  ``os.listdir``, ``os.scandir``, ``os.rmdir`` und ``shutil.rmtree``. Der Hook wird in ``pytest_configure``
-  eingesetzt (Schutz schon beim Einsammeln) und ist nur scharf, solange der Testlauf läuft.
+  ``os.listdir``, ``os.scandir``, ``os.rmdir`` und ``shutil.rmtree``; seit TASK-052 auch ``os.truncate``,
+  ``os.chmod``, ``os.chown``, ``os.utime``, ``os.symlink`` und ``os.link``; SQLite-URIs werden prozentdekodiert.
+  Der Hook wird in ``pytest_configure`` eingesetzt (Schutz schon beim Einsammeln) und ist nur scharf, solange
+  der Testlauf läuft. Grenzen: kein Audit-Ereignis für ``os.stat`` (Metadaten lesen); der Hook wirkt nur im
+  Testprozess, nicht in Unterprozessen und nicht in C-Erweiterungen (z. B. SQLite ``ATTACH DATABASE``);
+  ``realpath`` kostet Laufzeit; ein offener Verzeichnis-Deskriptor plus relativer Name (``dir_fd``) wird nur
+  über den Namen geprüft; ``os.mkfifo``/``os.mknod`` lösen kein Audit-Ereignis aus, ``os.setxattr``/
+  ``os.removexattr`` werden nicht ausgewertet; ``_socket.*``, früh gebundene Importe (``from socket import
+  getaddrinfo``) und Unterprozesse umgehen die Netzsperre.
 - Pfade werden roh und aufgelöst (Symlinks) verglichen; die echten Pfade werden beim Import festgehalten.
 - Netzsperre: Verbindungen über AF_INET/AF_INET6 werfen ``NetzGesperrtFehler``; AF_UNIX bleibt erlaubt.
   Seit TASK-037 auch DNS (``getaddrinfo``, ``gethostbyname``, ``gethostbyname_ex`` für andere Namen als
   localhost und IP-Adressen) und ``sendto``/``sendmsg`` über AF_INET/AF_INET6 (UDP ohne ``connect``).
-  Grenze: Die Sperre wirkt nur im Testprozess. Unterprozesse (``subprocess``, ``os.system``) und
+  Seit TASK-052 auch die Rückauflösung (``gethostbyaddr``, ``getnameinfo``; nur Loopback/localhost erlaubt)
+  und Schlüsselwortaufrufe (``getaddrinfo(host=...)``).
+  Grenzen: Die Sperre wirkt nur im Testprozess. Unterprozesse (``subprocess``, ``os.system``) und
   C-Erweiterungen mit eigenem Netzcode erreicht sie nicht; dafür gilt, dass Tests keine netzfähigen
   Programme starten (Fake-Modell, aufgezeichnete Dateien).
 Aktiviert wird alles in ``tests/conftest.py``.
@@ -28,7 +37,7 @@ import sys
 import threading
 from collections.abc import Iterable
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 ENV_NAME = "." + "env"
 _ENV_ERLAUBT = ENV_NAME + ".example"
@@ -69,7 +78,7 @@ def _ist_schluesseldatei(name: str) -> bool:
     return klein == ENV_NAME or klein.endswith(ENV_NAME) or klein.startswith(ENV_NAME + ".")
 
 
-def pruefe_pfad(datei: object, *, nur_name: bool = False) -> None:
+def pruefe_pfad(datei: object, *, nur_name: bool = False, eltern: bool = False) -> None:
     """Wirft EchteDatenFehler, wenn ``datei`` ein verbotener Pfad ist. Dateideskriptoren (int) bleiben erlaubt.
 
     ``nur_name``: Pfad ist relativ zu einem Verzeichnis-Deskriptor; dann wird nur der Dateiname geprüft.
@@ -90,7 +99,7 @@ def pruefe_pfad(datei: object, *, nur_name: bool = False) -> None:
         return
     for pfad in pfade:
         for echt in ECHTE_PFADE:
-            if pfad == echt or pfad.is_relative_to(echt):
+            if pfad == echt or pfad.is_relative_to(echt) or (eltern and echt.is_relative_to(pfad)):
                 raise EchteDatenFehler(
                     f"Test-Leitplanke: Zugriff auf echte Jarvis-Daten unter {echt} ist in Tests verboten "
                     f"({roh_pfad}). Tests nutzen die temporären XDG-Verzeichnisse.")
@@ -127,15 +136,20 @@ def _sqlite_pfad(datenbank: object) -> object:
     if datenbank in ("", ":memory:"):
         return None
     if datenbank.startswith("file:"):
-        pfad = urlsplit(datenbank).path
+        pfad = unquote(urlsplit(datenbank).path)
         return pfad if pfad and pfad != ":memory:" else None
     return datenbank
 
 
-def _pruefe_mit_fd(pfad: object, dir_fd: object) -> None:
-    """Pfad relativ zu einem Verzeichnis-Deskriptor: nur den Namen prüfen (Verzeichnis prüft das Aufruf-Ereignis)."""
-    relativ = isinstance(dir_fd, int) and isinstance(pfad, (str, bytes)) and not os.path.isabs(os.fsdecode(pfad))
-    pruefe_pfad(pfad, nur_name=relativ)
+def _pruefe_mit_fd(pfad: object, dir_fd: object, *, eltern: bool = False) -> None:
+    """Pfad relativ zu einem Verzeichnis-Deskriptor: nur den Namen prüfen (Verzeichnis prüft das Aufruf-Ereignis).
+
+    ``eltern``: auch sperren, wenn der Pfad ein Elternverzeichnis der echten Daten ist (Löschen im Ganzen).
+    Als Deskriptor gilt nur ``dir_fd >= 0``; ohne ``dir_fd`` meldet Python ``-1`` und der Pfad wird voll geprüft.
+    """
+    relativ = (isinstance(dir_fd, int) and dir_fd >= 0 and isinstance(pfad, (str, bytes))
+               and not os.path.isabs(os.fsdecode(pfad)))
+    pruefe_pfad(pfad, nur_name=relativ, eltern=eltern and not relativ)
 
 
 def _audit(ereignis: str, args: tuple) -> None:
@@ -151,11 +165,18 @@ def _audit(ereignis: str, args: tuple) -> None:
             _pruefe_mit_fd(args[0], args[2])
             _pruefe_mit_fd(args[1], args[3])
         elif ereignis in ("os.remove", "os.rmdir", "shutil.rmtree"):  # (path, dir_fd)
-            _pruefe_mit_fd(args[0], args[1])
+            _pruefe_mit_fd(args[0], args[1], eltern=True)
         elif ereignis == "os.mkdir":  # (path, mode, dir_fd)
             _pruefe_mit_fd(args[0], args[2])
-        elif ereignis in ("os.listdir", "os.scandir"):  # (path,)
+        elif ereignis in ("os.listdir", "os.scandir", "os.truncate"):  # (path,) bzw. (path_oder_fd, length)
             pruefe_pfad(args[0])
+        elif ereignis in ("os.chmod", "os.chown", "os.utime"):  # (path, ..., dir_fd) – dir_fd ist das letzte Element
+            _pruefe_mit_fd(args[0], args[-1])
+        elif ereignis == "os.symlink":  # (src, dst, dir_fd); nur der neue Verweis (dst): ein Verweis auf echte
+            _pruefe_mit_fd(args[1], args[2])  # Daten ist harmlos, der Zugriff darüber wird per realpath gesperrt
+        elif ereignis == "os.link":  # (src, dst, src_dir_fd, dst_dir_fd)
+            _pruefe_mit_fd(args[0], args[2])
+            _pruefe_mit_fd(args[1], args[3])
     finally:
         _im_hook.an = False
 
@@ -209,10 +230,22 @@ def netzsperre_aktivieren(monkeypatch) -> None:
         return orig_sendmsg(self, puffer, *args)
 
     def namensaufloesung(orig):
-        def gepruefte(name, *args, **kwargs):
+        def gepruefte(*args, **kwargs):
+            name = args[0] if args else kwargs.get("host")  # getaddrinfo(host=...) und gethostbyname(hostname=...)
+            if not args and name is None:
+                name = kwargs.get("hostname")
             if not _lokaler_name(name):
                 raise gesperrt(name)
-            return orig(name, *args, **kwargs)
+            return orig(*args, **kwargs)
+        return gepruefte
+
+    def rueckaufloesung(orig, host_von):
+        """gethostbyaddr/getnameinfo: PTR-Abfragen; nur Loopback und localhost sind erlaubt."""
+        def gepruefte(*args, **kwargs):
+            host = host_von(args, kwargs)
+            if not _loopback_oder_localhost(host):
+                raise gesperrt(host)
+            return orig(*args, **kwargs)
         return gepruefte
 
     orig_sendto, orig_sendmsg = socket.socket.sendto, socket.socket.sendmsg
@@ -223,6 +256,10 @@ def netzsperre_aktivieren(monkeypatch) -> None:
     monkeypatch.setattr(socket.socket, "sendmsg", sendmsg)
     for funktion in ("getaddrinfo", "gethostbyname", "gethostbyname_ex"):
         monkeypatch.setattr(socket, funktion, namensaufloesung(getattr(socket, funktion)))
+    monkeypatch.setattr(socket, "gethostbyaddr", rueckaufloesung(
+        socket.gethostbyaddr, lambda a, k: a[0] if a else k.get("ip_address")))
+    monkeypatch.setattr(socket, "getnameinfo", rueckaufloesung(
+        socket.getnameinfo, lambda a, k: _sockaddr_host(a[0] if a else k.get("sockaddr"))))
 
 
 _LOKALE_NAMEN = {"localhost", "localhost.", "localhost.localdomain", "ip6-localhost", "ip6-loopback"}
@@ -239,7 +276,25 @@ def _lokaler_name(name: object) -> bool:
     if name == "" or name.lower() in _LOKALE_NAMEN:
         return True
     try:
-        ipaddress.ip_address(name.split("%", 1)[0])
+        ipaddress.ip_address(name)  # %Zone nur bei IPv6 gültig
     except ValueError:
         return False
     return True
+
+
+def _sockaddr_host(sockaddr: object) -> object:
+    return sockaddr[0] if isinstance(sockaddr, tuple) and sockaddr else sockaddr
+
+
+def _loopback_oder_localhost(host: object) -> bool:
+    """Erlaubt für die Rückauflösung: localhost und Loopback-Adressen (andere lösen eine DNS-Abfrage aus)."""
+    if isinstance(host, (bytes, bytearray)):
+        host = bytes(host).decode("ascii", "replace")
+    if not isinstance(host, str):
+        return False
+    if host.lower() in _LOKALE_NAMEN:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False

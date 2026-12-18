@@ -1,6 +1,6 @@
 """Konfiguration laden: Standardwerte aus dem Paket, Nutzerwerte aus ~/.config/jarvis (ARCH-008).
 
-- Nur ``yaml.safe_load``.
+- Nur ``yaml.safe_load`` bzw. dessen Loader ohne Aliase (``_OhneAlias``).
 - Nutzerwerte überschreiben Standardwerte schlüsselweise (tief zusammengeführt; Listen werden ersetzt).
 - Ungültige Nutzerdatei → ignoriert, Standardwerte gelten, Warnung mit Datei und Schlüssel.
 - Unbekannte Schlüssel → ignoriert, Warnung. Geheimnis-Schlüssel (``api_key`` …) → Datei abgelehnt.
@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 import os
 import types
 import typing
@@ -21,8 +22,21 @@ import yaml
 
 from jarvis.config.schema import DATEIEN, Konfiguration
 
-GEHEIM_SCHLUESSEL = {"api_key", "apikey", "token", "access_token", "passwort", "password", "secret", "client_secret"}
-GEHEIM_ENDUNGEN = ("_api_key", "_secret", "_passwort", "_password")
+GEHEIM_SCHLUESSEL = {
+    "api_key", "apikey", "token", "access_token", "passwort", "password", "secret", "client_secret", "private_key",
+}
+GEHEIM_ENDUNGEN = ("_api_key", "_secret", "_passwort", "_password", "_key")
+PROZENT_MAX = 1000.0
+STICHTAG_MIN, STICHTAG_MAX = 1, 28  # wie die Echtzeituhr (core/uhr.py)
+
+
+class _OhneAlias(yaml.SafeLoader):
+    """Wie ``safe_load``, lehnt aber Aliase ab (rekursive Strukturen, Alias-Bomben; TASK-047 F-03)."""
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.AliasEvent):
+            raise yaml.YAMLError("Aliase sind nicht erlaubt")
+        return super().compose_node(parent, index)
 
 
 class KonfigFehler(Exception):
@@ -97,7 +111,7 @@ def _lies(pfad: Path, datei: str, pflicht: bool) -> dict:
             raise KonfigFehler(datei, "", f"Standarddatei fehlt: {fehler}") from fehler
         raise _Ungueltig("", f"nicht lesbar: {fehler}") from fehler
     try:
-        daten = yaml.safe_load(text)
+        daten = yaml.load(text, Loader=_OhneAlias)  # noqa: S506 – SafeLoader-Unterklasse
     except yaml.YAMLError as fehler:
         if pflicht:
             raise KonfigFehler(datei, "", f"kein gültiges YAML: {fehler}") from fehler
@@ -201,6 +215,50 @@ def _pruefe_inhalt(datei: str, wert) -> None:
     """Wertprüfungen über den Typ hinaus; ``_Ungueltig`` → Standarddatei: Abbruch, Nutzerdatei: Warnung (ARCH-008)."""
     if datei == "modelle.yaml":
         _pruefe_ebenen(wert)
+        _pruefe_verweise(wert)
+        _pruefe_betrag("ausweich.budget_usd", wert.ausweich.budget_usd)
+    elif datei == "budget.yaml":
+        _pruefe_budget(wert)
+    elif datei == "preise.yaml":
+        for name, preis in wert.modelle.items():
+            for feld in dataclasses.fields(preis):
+                _pruefe_betrag(f"modelle.{name}.{feld.name}", getattr(preis, feld.name))
+    elif datei == "befehle.yaml":
+        for name, befehl in wert.befehle.items():
+            if not befehl.woerter:
+                raise _Ungueltig(f"befehle.{name}.woerter", "mindestens ein Wort nötig")
+
+
+def _pruefe_betrag(schluessel: str, wert: float | None, maximum: float | None = None) -> None:
+    if wert is None:
+        return
+    if not math.isfinite(wert) or wert < 0 or (maximum is not None and wert > maximum):
+        grenze = "" if maximum is None else f" und höchstens {maximum:g}"
+        raise _Ungueltig(schluessel, f"endliche Zahl ≥ 0{grenze} erwartet")
+
+
+def _pruefe_budget(budget) -> None:
+    _pruefe_betrag("monatsbudget_usd", budget.monatsbudget_usd)
+    _pruefe_betrag("tageswarnung_usd", budget.tageswarnung_usd)
+    _pruefe_betrag("warnung_ab_prozent", budget.warnung_ab_prozent, PROZENT_MAX)
+    _pruefe_betrag("sperre_ab_prozent", budget.sperre_ab_prozent, PROZENT_MAX)
+    if not STICHTAG_MIN <= budget.stichtag <= STICHTAG_MAX:
+        raise _Ungueltig("stichtag", f"erlaubt: {STICHTAG_MIN} bis {STICHTAG_MAX}")
+    for i, korrektur in enumerate(budget.korrekturen):
+        if not math.isfinite(korrektur.usd):
+            raise _Ungueltig(f"korrekturen[{i}].usd", "endliche Zahl erwartet")
+
+
+def _pruefe_verweise(modelle) -> None:
+    verweise = {
+        "eskalation.modell_wunsch_max": modelle.eskalation.modell_wunsch_max,
+        "hintergrund.aufraeumen": modelle.hintergrund.aufraeumen,
+        "hintergrund.verdichtung": modelle.hintergrund.verdichtung,
+        "hintergrund.tageszusammenfassung": modelle.hintergrund.tageszusammenfassung,
+    }
+    for schluessel, ebene in verweise.items():
+        if ebene not in modelle.ebenen:
+            raise _Ungueltig(schluessel, f"unbekannte Ebene {ebene!r}")
 
 
 def _pruefe_ebenen(modelle) -> None:
