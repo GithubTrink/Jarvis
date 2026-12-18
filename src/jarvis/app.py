@@ -253,6 +253,7 @@ class Laufzeit:
         self._rueckfall = False
         self._eingabe_zu_ende: asyncio.Event | None = None
         self._audio_thread: threading.Thread | None = None
+        self._wachtel: asyncio.Future | None = None
 
         adapter, self.modell_name = self._waehle_adapter()
         self.kosten = Laufkosten(adapter, self.konf.preise, opt.kosten_max, bei_buchung=self._bei_buchung,
@@ -503,6 +504,26 @@ class Laufzeit:
                 await self._warte_ruhe()
         self._eingabe_zu_ende.set()
 
+    async def _ueberwache_audio(self, einschwing_s: float) -> None:
+        """Diagnose im Terminal: ab wann gehört wird, und ob das Mikrofon noch Ton liefert (TASK-088)."""
+        assert self.eingang is not None
+        bereit, stand, steht = False, -1.0, False
+        while True:
+            await asyncio.sleep(1.0)
+            zeit = self.eingang._zeit_s
+            if not bereit and zeit >= einschwing_s:
+                bereit = True
+                self.ausgabe("· bereit – du kannst sprechen")
+            if zeit == stand:
+                if not steht:
+                    steht = True
+                    self.ausgabe("· Kein Ton vom Mikrofon (Aufnahme steht) – Jarvis neu starten, "
+                                 "Mikrofon/Echo-Quelle prüfen.")
+            elif steht:
+                steht = False
+                self.ausgabe("· Ton vom Mikrofon ist wieder da")
+            stand = zeit
+
     async def _warte_ruhe(self, frist_s: float = 180.0) -> None:
         """Wartet, bis der Dialog nach einer Eingabe wieder zuhört (mehrere Zeilen nacheinander, Ende der Datei)."""
         assert self.ende is not None
@@ -549,6 +570,9 @@ class Laufzeit:
             self.dialog.bereit()
             if self.eingang is not None:
                 self._audio_thread = self.eingang.starten()
+                if self.opt.sprache and self.opt.audiodatei is None:
+                    ein = EINSCHWINGZEIT_S if self.b.einschwingzeit_s is None else self.b.einschwingzeit_s
+                    self._wachtel = asyncio.ensure_future(self._ueberwache_audio(ein))
             if not self.spracheingang:
                 self._starte_tastatur()
             await self._warte_auf_ende()
@@ -580,6 +604,8 @@ class Laufzeit:
         with contextlib.suppress(Exception):
             self.loop.remove_signal_handler(signal.SIGINT)
             self.loop.remove_signal_handler(signal.SIGTERM)
+        if self._wachtel is not None:
+            self._wachtel.cancel()
         if self.eingang is not None:
             self.eingang.stoppen()
         await self.dialog.stoppen()
