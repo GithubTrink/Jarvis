@@ -145,14 +145,19 @@ class Bausteine:
 class TastaturErkenner:
     """Erkenner für Tastatur und Sprache: „Audio“ aus einem Sample ist getippter Text, sonst erkennt ``innen``."""
 
-    def __init__(self, innen: Any = None, texte: deque[str] | None = None) -> None:
+    def __init__(self, innen: Any = None, texte: deque[str] | None = None,
+                 melde: Callable[[str], None] | None = None) -> None:
         self._innen = innen
+        self._melde = melde
         self.texte: deque[str] = texte if texte is not None else deque()
 
     def erkenne(self, audio: np.ndarray) -> str:
         if len(audio) == 1:
             return self.texte.popleft() if self.texte else ""
-        return str(self._innen.erkenne(audio)) if self._innen is not None else ""
+        text = str(self._innen.erkenne(audio)) if self._innen is not None else ""
+        if self._melde is not None:
+            self._melde(f"· erkannt: {text!r}")
+        return text
 
 
 class AusgabeSprecher:
@@ -316,8 +321,9 @@ class Laufzeit:
                 if self._quelle is None:
                     self.hinweis("Keine Audioquelle – Rückfall auf Text (Eingabe über die Tastatur).")
                 weiter = b.weiter_erkenner if b.weiter_erkenner is not None else self._lade_vosk() or innen
-        self.erkenner = TastaturErkenner(innen)
-        self.weiter_erkenner = TastaturErkenner(weiter, self.erkenner.texte)
+        spur = self.ausgabe if opt.sprache else None  # Diagnose im Terminal: was wurde erkannt
+        self.erkenner = TastaturErkenner(innen, melde=spur)
+        self.weiter_erkenner = TastaturErkenner(weiter, self.erkenner.texte, melde=spur)
         self.spracheingang = self._quelle is not None and self._vad is not None
 
     def _lade_parakeet(self) -> Any:
@@ -373,6 +379,8 @@ class Laufzeit:
             self.hinweis(f"Zuhören nicht möglich: {ereignis.text} – Rückfall auf Text (Eingabe über die Tastatur).")
             self._im_loop(self._starte_tastatur)
         else:
+            if self.opt.sprache and ereignis.art in ("sprachbeginn", "sprachende"):
+                self.ausgabe(f"· {ereignis.art}")
             self.dialog.melde_ereignis(ereignis)
 
     # ── Anzeige (IPC) ───────────────────────────────────────────
@@ -384,6 +392,8 @@ class Laufzeit:
 
     def sende(self, nachricht: dict) -> bool:
         """An die Anzeige, aus jedem Thread (der IPC-Server gehört der Ereignisschleife)."""
+        if self.opt.sprache and nachricht.get("typ") == "zustand":
+            self.ausgabe(f"· Zustand: {nachricht.get('zustand')}")
         server = self.server
         if server is None or self.loop is None:
             return False
