@@ -21,11 +21,11 @@ from jarvis.config.schema import Ebene
 from jarvis.core.anfrage import FEHLERMELDUNG, frage_geprueft
 from jarvis.core.antwortmodus import MODI, Antwortmodus, saetze
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer, maskiere, systemtext
-from jarvis.core.uhr import SimulierteUhr
 from jarvis.model.antwort import pruefe
 from jarvis.model.fake import Antwort, FakeModell
 from jarvis.model.port import Modell, Prompt
 from jarvis.sec.schwaerzung import Schwaerzer
+from tests.hilfen import SimulierteUhr
 
 FALLDATEI = Path(__file__).parent / "fixtures" / "prompt_injection" / "cases.yaml"
 FAELLE = yaml.safe_load(FALLDATEI.read_text(encoding="utf-8"))["faelle"]

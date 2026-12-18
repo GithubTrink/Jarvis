@@ -17,7 +17,7 @@ from jarvis.core.prompt import (
     schaetze_tokens,
     systemtext,
 )
-from jarvis.core.uhr import SimulierteUhr
+from tests.hilfen import SimulierteUhr
 
 JETZT = datetime(2026, 12, 17, 14, 5, tzinfo=UTC)
 

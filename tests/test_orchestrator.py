@@ -20,11 +20,11 @@ from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import Anfrage, Dialog
 from jarvis.core.orchestrator import OFFLINE_MELDUNG, Orchestrator, Weg
 from jarvis.core.prompt import PromptBauer
-from jarvis.core.uhr import SimulierteUhr
 from jarvis.model.fake import Antwort, FakeModell, FehlerAntwort
 from jarvis.model.port import Abbruchsignal, Modell
 from jarvis.sec.schwaerzung import Schwaerzer
 from jarvis.voice.tts import FakeSprecher
+from tests.hilfen import SimulierteUhr
 from tests.test_dialog import START, Anzeige, FakeErkenner, _aeusserung, _lauf, _warte_bis
 
 KONF = lade()

@@ -29,7 +29,7 @@ from jarvis.core.dialog import (
     Dialog,
     Zustand,
 )
-from jarvis.core.uhr import EchtzeitUhr, SimulierteUhr
+from jarvis.core.uhr import EchtzeitUhr
 from jarvis.ipc.schema import AUSGEHEND, pruefe
 from jarvis.model.antwort import AntwortParser, Sprechtext
 from jarvis.model.fake import Antwort, FakeModell
@@ -39,6 +39,7 @@ from jarvis.voice.audio_in import Aeusserung, Audioeingang, DateiQuelle, Ereigni
 from jarvis.voice.tts import Ausgabe, FakeSprecher, FakeSynthese, Sprachausgabe
 from jarvis.voice.vad import EnergieVad, SileroVad
 from tests.audio_synthetisch import RATE, rauschen, sprachersatz, stille
+from tests.hilfen import SimulierteUhr
 
 START = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 FRIST = 10.0

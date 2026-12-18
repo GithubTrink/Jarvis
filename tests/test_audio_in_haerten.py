@@ -15,11 +15,11 @@ from pathlib import Path
 import numpy as np
 
 from jarvis.config.schema import Vad
-from jarvis.core.uhr import SimulierteUhr
 from jarvis.voice.audio_in import Audioeingang, DateiQuelle, EchoPruefung, SounddeviceQuelle
 from jarvis.voice.debug_audio import DebugMitschnitt
 from jarvis.voice.vad import EnergieVad
 from tests.audio_synthetisch import sprachersatz, stille
+from tests.hilfen import SimulierteUhr
 
 START = datetime(2026, 12, 17, 9, 0, tzinfo=UTC)
 KONFIG = Vad(nachlauf_s=0.3, block_s=0.032)

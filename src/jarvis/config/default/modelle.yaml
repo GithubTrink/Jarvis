@@ -9,13 +9,4 @@ eskalation:
   modell_wunsch_max: ebene_2      # ebene_3 nur auf Stichwort oder per Konfiguration (A-2)
   max_stufen_je_anfrage: 1
   stichworte_ebene_3: []
-ausweich:                         # SWR-CORE-016; aktiv: true verlangt budget_usd (Auflage A-6)
-  aktiv: false
-  adapter: null
-  budget_usd: null
-hintergrund:
-  aufraeumen: ebene_1
-  verdichtung: ebene_1
-  tageszusammenfassung: ebene_2
-  max_laeufe_je_tag: 30
 zeitlimits_s: { verbindung: 3, erstes_token: 10, gesamt: 60 }

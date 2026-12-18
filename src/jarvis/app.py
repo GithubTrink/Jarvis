@@ -73,7 +73,6 @@ KOSTEN_MAX_OBERGRENZE = 1.0
 EXIT_OK, EXIT_ARGUMENTE, EXIT_KOSTENGRENZE = 0, 2, 3
 ENDE_WOERTER = frozenset({"ende", "exit", "quit", ":q"})
 PARAKEET_ORDNER = "parakeet-v3-u8"
-VOSK_ORDNER = "vosk-model-small-de-0.15"
 _TASTATUR_AUDIO = np.zeros(1, dtype=np.float32)  # Marke: „Äußerung“ der Tastatur (echtes Audio ist nie 1 Sample lang)
 _ANZEIGE_UMGEBUNG = (
     "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE", "XDG_DATA_HOME",
@@ -159,7 +158,6 @@ class Bausteine:
     client_klasse: Callable[..., Any] | None = None      # statt des SDK-Clients (nur Tests)
     sprecher: Any = None                                 # statt Piper (``tts.Sprecher``)
     erkenner: Any = None                                 # statt Parakeet (``stt.Erkenner``)
-    weiter_erkenner: Any = None                          # statt Vosk
     vad: Sprachwahrscheinlichkeit | None = None          # statt Silero
     quelle: Audioquelle | None = None                    # statt Mikrofon
     einschwingzeit_s: float | None = None
@@ -388,7 +386,7 @@ class Laufzeit:
                     self._quelle = StromQuelle(self._quelle, self._log)
                 if self._quelle is None:
                     self.hinweis("Keine Audioquelle – Rückfall auf Text (Eingabe über die Tastatur).")
-                weiter = b.weiter_erkenner if b.weiter_erkenner is not None else self._lade_vosk() or innen
+                weiter = innen
         spur = self.ausgabe if opt.sprache else None  # Diagnose im Terminal: was wurde erkannt
         self.erkenner = TastaturErkenner(innen, melde=spur, protokoll=self.protokoll)
         self.weiter_erkenner = TastaturErkenner(weiter, self.erkenner.texte, melde=spur, protokoll=self.protokoll)
@@ -414,17 +412,6 @@ class Laufzeit:
             self.hinweis(f"Silero-VAD nicht verfügbar ({type(exc).__name__}: {silero_modellpfad()}) – "
                          "es gilt eine einfache Pegelerkennung (ungenauer).")
             return EnergieVad()
-
-    def _lade_vosk(self) -> Any:
-        ordner = _daten_verzeichnis() / VOSK_ORDNER
-        if not ordner.is_dir():
-            return None  # „Jarvis weiter“ im Mute erkennt dann der Hauptkenner
-        try:
-            from jarvis.voice.stt_vosk import VoskWeiter
-
-            return VoskWeiter(ordner)
-        except Exception:
-            return None
 
     def _lade_quelle(self) -> Audioquelle | None:
         if self.opt.audiodatei is None:

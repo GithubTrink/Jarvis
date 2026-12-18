@@ -11,18 +11,6 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class Sicherung:
-    ziel: str
-    uhrzeit: str
-
-
-@dataclass(frozen=True)
-class Allgemein:
-    debug: bool
-    sicherung: Sicherung
-
-
-@dataclass(frozen=True)
 class Befehl:
     woerter: tuple[str, ...]
 
@@ -83,21 +71,6 @@ class Eskalation:
 
 
 @dataclass(frozen=True)
-class Ausweich:
-    aktiv: bool
-    adapter: str | None
-    budget_usd: float | None
-
-
-@dataclass(frozen=True)
-class Hintergrund:
-    aufraeumen: str
-    verdichtung: str
-    tageszusammenfassung: str
-    max_laeufe_je_tag: int
-
-
-@dataclass(frozen=True)
 class Zeitlimits:
     verbindung: float
     erstes_token: float
@@ -108,8 +81,6 @@ class Zeitlimits:
 class Modelle:
     ebenen: Mapping[str, Ebene]
     eskalation: Eskalation
-    ausweich: Ausweich
-    hintergrund: Hintergrund
     zeitlimits_s: Zeitlimits
 
 
@@ -126,23 +97,6 @@ class Preise:
     stand: str
     quelle: str
     modelle: Mapping[str, Preis]
-
-
-@dataclass(frozen=True)
-class Korrektur:
-    monat: str
-    usd: float
-    grund: str
-
-
-@dataclass(frozen=True)
-class Budget:
-    monatsbudget_usd: float
-    stichtag: int
-    warnung_ab_prozent: float
-    sperre_ab_prozent: float
-    tageswarnung_usd: float
-    korrekturen: tuple[Korrektur, ...]
 
 
 @dataclass(frozen=True)
@@ -181,12 +135,10 @@ class Anzeige:
 
 # Dateiname → Feld in Konfiguration und Schema der Datei.
 DATEIEN: dict[str, tuple[str, type]] = {
-    "jarvis.yaml": ("jarvis", Allgemein),
     "befehle.yaml": ("befehle", Befehle),
     "antwort.yaml": ("antwort", Antwort),
     "modelle.yaml": ("modelle", Modelle),
     "preise.yaml": ("preise", Preise),
-    "budget.yaml": ("budget", Budget),
     "audio.yaml": ("audio", Audio),
     "anzeige.yaml": ("anzeige", Anzeige),
 }
@@ -194,12 +146,10 @@ DATEIEN: dict[str, tuple[str, type]] = {
 
 @dataclass(frozen=True)
 class Konfiguration:
-    jarvis: Allgemein
     befehle: Befehle
     antwort: Antwort
     modelle: Modelle
     preise: Preise
-    budget: Budget
     audio: Audio
     anzeige: Anzeige
     warnungen: tuple[str, ...] = ()

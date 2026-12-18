@@ -4,7 +4,6 @@
 - Nutzerwerte überschreiben Standardwerte schlüsselweise (tief zusammengeführt; Listen werden ersetzt).
 - Ungültige Nutzerdatei → ignoriert, Standardwerte gelten, Warnung mit Datei und Schlüssel.
 - Unbekannte Schlüssel → ignoriert, Warnung. Geheimnis-Schlüssel (``api_key`` …) → Datei abgelehnt.
-- Auflage A-6: ``ausweich.aktiv: true`` ohne ``ausweich.budget_usd`` bricht den Start ab (``KonfigFehler``).
 """
 
 from __future__ import annotations
@@ -26,8 +25,6 @@ GEHEIM_SCHLUESSEL = {
     "api_key", "apikey", "token", "access_token", "passwort", "password", "secret", "client_secret", "private_key",
 }
 GEHEIM_ENDUNGEN = ("_api_key", "_secret", "_passwort", "_password", "_key")
-PROZENT_MAX = 1000.0
-STICHTAG_MIN, STICHTAG_MAX = 1, 28  # wie die Echtzeituhr (core/uhr.py)
 
 
 class _OhneAlias(yaml.SafeLoader):
@@ -83,7 +80,6 @@ def lade(nutzer_dir: Path | None = None) -> Konfiguration:
         if nutzer_pfad.is_file():
             ergebnis = _mit_nutzerwerten(schema, standard, nutzer_pfad, datei, warnungen, basis)
         werte[feld] = ergebnis
-    _pruefe_ausweich(werte["modelle"])
     return Konfiguration(**werte, warnungen=tuple(warnungen))
 
 
@@ -217,9 +213,6 @@ def _pruefe_inhalt(datei: str, wert) -> None:
     if datei == "modelle.yaml":
         _pruefe_ebenen(wert)
         _pruefe_verweise(wert)
-        _pruefe_betrag("ausweich.budget_usd", wert.ausweich.budget_usd)
-    elif datei == "budget.yaml":
-        _pruefe_budget(wert)
     elif datei == "preise.yaml":
         for name, preis in wert.modelle.items():
             for feld in dataclasses.fields(preis):
@@ -238,18 +231,6 @@ def _pruefe_betrag(schluessel: str, wert: float | None, maximum: float | None = 
         raise _Ungueltig(schluessel, f"endliche Zahl ≥ 0{grenze} erwartet")
 
 
-def _pruefe_budget(budget) -> None:
-    _pruefe_betrag("monatsbudget_usd", budget.monatsbudget_usd)
-    _pruefe_betrag("tageswarnung_usd", budget.tageswarnung_usd)
-    _pruefe_betrag("warnung_ab_prozent", budget.warnung_ab_prozent, PROZENT_MAX)
-    _pruefe_betrag("sperre_ab_prozent", budget.sperre_ab_prozent, PROZENT_MAX)
-    if not STICHTAG_MIN <= budget.stichtag <= STICHTAG_MAX:
-        raise _Ungueltig("stichtag", f"erlaubt: {STICHTAG_MIN} bis {STICHTAG_MAX}")
-    for i, korrektur in enumerate(budget.korrekturen):
-        if not math.isfinite(korrektur.usd):
-            raise _Ungueltig(f"korrekturen[{i}].usd", "endliche Zahl erwartet")
-
-
 def _pruefe_verweise(modelle) -> None:
     fehlend = [e for e in ESKALATIONSEBENEN if e not in modelle.ebenen]
     if fehlend:
@@ -258,14 +239,6 @@ def _pruefe_verweise(modelle) -> None:
         raise _Ungueltig("eskalation.modell_wunsch_max", f"erlaubt: {', '.join(ESKALATIONSEBENEN)}")
     if modelle.eskalation.max_stufen_je_anfrage < 0:
         raise _Ungueltig("eskalation.max_stufen_je_anfrage", "ganze Zahl ≥ 0 erwartet")
-    verweise = {
-        "hintergrund.aufraeumen": modelle.hintergrund.aufraeumen,
-        "hintergrund.verdichtung": modelle.hintergrund.verdichtung,
-        "hintergrund.tageszusammenfassung": modelle.hintergrund.tageszusammenfassung,
-    }
-    for schluessel, ebene in verweise.items():
-        if ebene not in modelle.ebenen:
-            raise _Ungueltig(schluessel, f"unbekannte Ebene {ebene!r}")
 
 
 def _pruefe_ebenen(modelle) -> None:
@@ -277,9 +250,3 @@ def _pruefe_ebenen(modelle) -> None:
         if ebene.denken == "aus" and ebene.effort in OHNE_DENKEN_VERBOTEN:
             raise _Ungueltig(f"ebenen.{name}.effort", "denken: aus nur mit effort high oder darunter")
 
-
-def _pruefe_ausweich(modelle) -> None:
-    if modelle.ausweich.aktiv and modelle.ausweich.budget_usd is None:
-        raise KonfigFehler(
-            "modelle.yaml", "ausweich.budget_usd", "Pflicht, wenn der Ausweichzugang aktiv ist (Auflage A-6)"
-        )
