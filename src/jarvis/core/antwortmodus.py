@@ -147,11 +147,12 @@ class Antwortmodus:
             # Der Kern spricht nur Einleitung + Schritt 1, jeden Schritt höchstens ``saetze_max`` Sätze lang –
             # auch wenn das Modell weitere Schritte in den Sprechtext schreibt (Kritiker TASK-025 F-03).
             grenze = self._konf.kurz.saetze_max
-            self._schritte = tuple(kuerze(s["sprechtext"], grenze)[0] for s in schritte)
+            gekuerzt = [kuerze(s["sprechtext"], grenze) for s in schritte]
+            self._schritte = tuple(text_ for text_, _ in gekuerzt)
             self._schritt = 1
             erster = saetze(text)[:1]
             einleitung = erster[0].strip() if erster and erster[0].strip() not in self._schritte[0] else ""
-            return Ausgabe((f"{einleitung} {self._schritte[0]}".strip(),), ansage)
+            return Ausgabe((f"{einleitung} {self._schritte[0]}".strip(),), ansage, gekuerzt=any(g for _, g in gekuerzt))
         if ziel == "gespraech":
             beitraege = teile(text, self._konf.gespraech.sprechdauer_max_s, self._konf.gespraech.woerter_je_minute)
             danach = self._wechsel("kurz") if meta["thema_abgeschlossen"] else None

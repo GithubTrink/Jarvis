@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from tests.leitplanken import (
@@ -29,8 +31,8 @@ def _leitplanken(request, tmp_path, monkeypatch):
         verzeichnis.chmod(0o700)
         monkeypatch.setenv(var, str(verzeichnis))
     # Der pre-commit-Hook vererbt GIT_INDEX_FILE/GIT_DIR; Tests mit eigenen Git-Verzeichnissen würden sonst den
-    # echten Index überschreiben.
-    for var in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE"):
+    # echten Index überschreiben (und mit GIT_DIR sogar die Konfiguration des echten Repositorys, z. B. core.bare).
+    for var in [v for v in os.environ if v.startswith("GIT_")]:
         monkeypatch.delenv(var, raising=False)
     waechter_aktivieren(monkeypatch)
     if request.node.get_closest_marker("netz") is None:

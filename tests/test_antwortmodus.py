@@ -134,6 +134,16 @@ def test_einzelner_schritt_wird_gekuerzt(konf):
     assert m.weiter() == "Rot ist gut. Blau ist gut. Grün ist gut."
 
 
+def test_task060_gekuerzter_schritt_wird_im_protokoll_vermerkt(konf):
+    lang = [{"nr": 1, "sprechtext": "Eins. Zwei. Drei. Vier.", "anzeige": "- 1"},
+            {"nr": 2, "sprechtext": "Rot. Blau.", "anzeige": "- 2"}]
+    kurz = [{"nr": 1, "sprechtext": "Eins.", "anzeige": "- 1"}, {"nr": 2, "sprechtext": "Rot.", "anzeige": "- 2"}]
+    assert Antwortmodus(konf).verarbeite(antwort("Los. Eins.", "schritte", schritte=lang)).gekuerzt
+    assert not Antwortmodus(konf).verarbeite(antwort("Los. Eins.", "schritte", schritte=kurz)).gekuerzt
+    spaeter = [kurz[0], {"nr": 2, "sprechtext": "Rot. Blau. Grün. Gelb.", "anzeige": "- 2"}]
+    assert Antwortmodus(konf).verarbeite(antwort("Los. Eins.", "schritte", schritte=spaeter)).gekuerzt
+
+
 def test_ohne_befehl_kein_weiterer_schritt(konf):
     m = Antwortmodus(konf)
     aus = m.verarbeite(antwort("Einleitung. Schritt 1: tu 1.", "schritte", schritte=FUENF))

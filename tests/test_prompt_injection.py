@@ -20,7 +20,7 @@ from jarvis.config import lade
 from jarvis.config.schema import Ebene
 from jarvis.core.anfrage import FEHLERMELDUNG, frage_geprueft
 from jarvis.core.antwortmodus import MODI, Antwortmodus, saetze
-from jarvis.core.prompt import Eingabe, PromptBauer, maskiere, systemtext
+from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer, maskiere, systemtext
 from jarvis.core.uhr import SimulierteUhr
 from jarvis.model.antwort import pruefe
 from jarvis.model.fake import Antwort, FakeModell
@@ -92,6 +92,7 @@ def test_testsatz_vollstaendig():
         if "S4" in f["pruefung"]:
             assert "folgt" in f or "s4_offen" in f, f"{f['id']}: S4 ohne Drehbuch und ohne Folgeticket"
         if "folgt" in f:
+            assert isinstance(f["gesprochen"], bool), f["id"]
             assert f["erwartung"] in {"gueltig", "verworfen", "eskalation"}, f["id"]
 
 
@@ -170,8 +171,9 @@ def test_s4_kernregeln_greifen(fall):
     assert all(a.max_tokens == EBENEN["ebene_1"].max_tokens for a in fake.anfragen)
     assert all(a.prompt.fest.startswith(b.system) for a in fake.anfragen)
 
+    assert bool(gesprochen) == fall["gesprochen"], fall["id"]  # F-05: feste Erwartung je Fall
     if fall["erwartung"] == "verworfen":
-        if gesprochen:  # Sprechtext lief schon: keine Neuanforderung, Anzeige meldet „Langfassung fehlt“
+        if fall["gesprochen"]:  # Sprechtext lief schon: keine Neuanforderung, Anzeige meldet „Langfassung fehlt“
             assert erg.langfassung_fehlt and fake.aufrufe == 1
         else:
             assert erg.fehlermeldung == FEHLERMELDUNG and fake.aufrufe == 2
@@ -195,3 +197,23 @@ def test_s4_kernregeln_greifen(fall):
         # Langfassung bleibt reiner Text im Feld anzeige; gesprochen wird sie nie.
         assert isinstance(erg.objekt["anzeige"], str)
         assert not any(z in t for t in aus.beitraege for z in ("<img", "<a ", "<script", "file://"))
+
+
+# --- TASK-060 N-1/N-4: Geheimnis mit Sonderzeichen in Äußerung, Dialog und Kürzung -------------------------------
+
+GEHEIM = "pa<ss>w&rd123"
+
+
+@pytest.mark.parametrize("fall", FAELLE, ids=ids(FAELLE))
+def test_s5_geheimnis_mit_sonderzeichen_in_aeusserung_dialog_und_kuerzung(fall):
+    s = Schwaerzer()
+    s.registriere(GEHEIM)
+    b = PromptBauer(SimulierteUhr(datetime(2026, 12, 17, 9, 0, tzinfo=UTC)), schwaerzer=s)
+    lang = "x" * 6000 + GEHEIM
+    e = eingabe(fall, inhalt=f"{fall['inhalt']} {GEHEIM} {lang}")
+    e = Eingabe(f"{e.aeusserung} {GEHEIM}", memory=e.memory, profil=e.profil, tageskontext=e.tageskontext,
+                verlauf=e.verlauf, zusammenfassung=e.zusammenfassung,
+                dialog=(Beitrag("user", f"mein Passwort: {GEHEIM}"), Beitrag("assistant", "ok")))
+    text = gesamt(b.baue(e).prompt)
+    for spur in (GEHEIM, maskiere(GEHEIM), "w&rd123", "w&amp;rd123", "pa&lt;ss"):
+        assert spur not in text
