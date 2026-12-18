@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: review
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T17:00:00Z, by: PO, event: created, to: implementation, note: "PO-Wunsch Layout Kernfenster" }
+  - { ts: 2026-12-18T18:30:00Z, by: PO, event: status, from: review, to: done, note: "Gerätetest bestätigt: Englisch und Französisch werden gesprochen" }
 ---
 # TASK-092 – Sprachausgabe auf Englisch und Französisch
 
@@ -90,4 +91,4 @@ history:
 - [x] Spracherkennung des Texts (de/en/fr) mit Tests
 - [x] Stimme je Sprache, lazy geladen, Rückfall auf Standardstimme
 - [x] Konfiguration `audio.stimmen`
-- [ ] Gerätetest: englische und französische Antwort hörbar (nach Download der Stimmen)
+- [x] Gerätetest: englische und französische Antwort hörbar – vom PO am 2026-12-18 bestätigt („funktioniert sehr gut“)
