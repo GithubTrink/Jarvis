@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import threading
 from datetime import UTC, date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
+from jarvis.core import uhr as uhr_modul
 from jarvis.core.uhr import EchtzeitUhr, SimulierteUhr
 
 ZONE = timezone(timedelta(hours=1))
@@ -184,3 +186,90 @@ def test_swr_core_019_echtzeituhr_mitternacht_loest_tageswechsel_und_stichtag_au
         erster.abbrechen()
         if u._mitternacht is not None:
             u._mitternacht.abbrechen()
+
+
+# --- TASK-048: Zeitumstellung, Fehler in Rückrufen, verpasste Tage -----------------------------------
+
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+class _FakeZeitgeber:
+    gestartet: list = []
+
+    def __init__(self, nach, rueckruf):
+        self.nach = nach
+        self.rueckruf = rueckruf
+        _FakeZeitgeber.gestartet.append(self)
+
+    def abbrechen(self):
+        pass
+
+    def neu_starten(self):
+        pass
+
+
+@pytest.fixture
+def fake_zeitgeber(monkeypatch):
+    _FakeZeitgeber.gestartet = []
+    monkeypatch.setattr(uhr_modul, "_EchtZeitgeber", _FakeZeitgeber)
+    return _FakeZeitgeber.gestartet
+
+
+def _echtuhr(monkeypatch, zone, jetzt):
+    u = EchtzeitUhr(zone=zone)
+    zeit = {"jetzt": jetzt}
+    monkeypatch.setattr(u, "jetzt", lambda: zeit["jetzt"])
+    return u, zeit
+
+
+def test_task_048_winterzeit_meldet_genau_einen_tageswechsel(monkeypatch, fake_zeitgeber):
+    # Sonntag 2026-10-25: 03:00 CEST -> 02:00 CET; der Tag hat 25 Stunden.
+    u, zeit = _echtuhr(monkeypatch, BERLIN, datetime(2026, 10, 25, 1, 0, tzinfo=BERLIN))
+    tage = []
+    u.bei_tageswechsel(tage.append)
+    # 01:00 CEST bis 00:00 CET sind 24 Stunden (nicht 23 wie bei naiver Wanduhr-Differenz)
+    assert fake_zeitgeber[-1].nach == pytest.approx(24 * 3600)
+    zeit["jetzt"] = datetime(2026, 10, 26, 0, 0, tzinfo=BERLIN)
+    fake_zeitgeber[-1].rueckruf()
+    assert tage == [date(2026, 10, 26)]
+    # nächste Mitternacht ist 24 Stunden später; ein zu früher/doppelter Auslöser meldet nichts
+    assert fake_zeitgeber[-1].nach == pytest.approx(24 * 3600)
+    fake_zeitgeber[-1].rueckruf()
+    assert tage == [date(2026, 10, 26)]
+
+
+def test_task_048_ausnahme_im_rueckruf_stoppt_tageswechsel_nicht(monkeypatch, fake_zeitgeber, caplog):
+    u, zeit = _echtuhr(monkeypatch, BERLIN, datetime(2026, 12, 10, 12, 0, tzinfo=BERLIN))
+    tage, stichtage = [], []
+
+    def kaputt(tag):
+        raise RuntimeError("Rückruf kaputt")
+
+    u.bei_tageswechsel(kaputt)
+    u.bei_tageswechsel(tage.append)
+    u.bei_stichtag(11, kaputt)
+    u.bei_stichtag(11, stichtage.append)
+    zeit["jetzt"] = datetime(2026, 12, 11, 0, 0, tzinfo=BERLIN)
+    with caplog.at_level("ERROR", logger="jarvis.uhr"):
+        fake_zeitgeber[-1].rueckruf()
+    assert tage == [date(2026, 12, 11)] and stichtage == [date(2026, 12, 11)]
+    assert "Rückruf kaputt" in caplog.text
+    # die nächste Planung läuft weiter und der nächste Tag wird gemeldet
+    zeit["jetzt"] = datetime(2026, 12, 12, 0, 0, tzinfo=BERLIN)
+    fake_zeitgeber[-1].rueckruf()
+    assert tage == [date(2026, 12, 11), date(2026, 12, 12)]
+
+
+def test_task_048_sprung_ueber_den_elften_meldet_stichtag_genau_einmal(monkeypatch, fake_zeitgeber):
+    u, zeit = _echtuhr(monkeypatch, BERLIN, datetime(2026, 12, 10, 22, 0, tzinfo=BERLIN))
+    tage, stichtage = [], []
+    u.bei_tageswechsel(tage.append)
+    u.bei_stichtag(11, stichtage.append)
+    # Ruhezustand: Timer feuert erst am 12. um 08:00
+    zeit["jetzt"] = datetime(2026, 12, 12, 8, 0, tzinfo=BERLIN)
+    fake_zeitgeber[-1].rueckruf()
+    assert stichtage == [date(2026, 12, 11)]
+    assert tage == [date(2026, 12, 11), date(2026, 12, 12)]
+    fake_zeitgeber[-1].rueckruf()
+    assert stichtage == [date(2026, 12, 11)]
+    assert tage == [date(2026, 12, 11), date(2026, 12, 12)]

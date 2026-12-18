@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,10 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests:
+    - tests/test_uhr.py::test_task_048_winterzeit_meldet_genau_einen_tageswechsel
+    - tests/test_uhr.py::test_task_048_ausnahme_im_rueckruf_stoppt_tageswechsel_nicht
+    - tests/test_uhr.py::test_task_048_sprung_ueber_den_elften_meldet_stichtag_genau_einmal
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -78,6 +81,7 @@ links:
 history:
   - { ts: 2026-12-17T16:40:00Z, by: R4, event: created, to: backlog, note: "Fund Kritiker TASK-016" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
+  - { ts: 2026-12-18T13:00:00Z, by: R4-BE, event: status, to: done, note: "Kritiker freigegeben (G4/G7); Funde F-01..F-05 als Backlog TASK-074" }
 ---
 
 ## Beschreibung
@@ -89,9 +93,11 @@ history:
 - **Abgrenzung:** Nachholen von Workflows (WF-03) ist Stufe 3.
 
 ## Akzeptanzkriterien
-- [ ] Simulierter Wechsel auf Winterzeit (Europe/Berlin) meldet genau einen Tageswechsel (Test)
-- [ ] Rückruf mit Ausnahme stoppt weitere Tageswechsel nicht; Ausnahme wird protokolliert (Test)
-- [ ] Nach einem Sprung über den 11. (Ruhezustand) wird der Stichtag genau einmal gemeldet (Test)
+- [x] Simulierter Wechsel auf Winterzeit (Europe/Berlin) meldet genau einen Tageswechsel (Test)
+- [x] Rückruf mit Ausnahme stoppt weitere Tageswechsel nicht; Ausnahme wird protokolliert (Test)
+- [x] Nach einem Sprung über den 11. (Ruhezustand) wird der Stichtag genau einmal gemeldet (Test)
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Review TASK-016 angelegt.
+- 2026-12-18: umgesetzt in Branch worktree-agent-aa4bae5b293ae0c20 (EchtzeitUhr: Zone per zoneinfo, Dauer über UTC, Fehler protokolliert, letzter Tag mit Nachmeldung); Status unverändert, Kritiker/Gates offen.
+- 2026-12-18 Prüfung: Kritiker freigegeben (`docs/reviews/REVIEW-2026-12-18-task-048.md`), kein Security-Audit (nicht sicherheitsrelevant). Restfunde als Backlog: TASK-074.

@@ -75,3 +75,4 @@
 | TASK-071  | Modell-Gateway Rest: Sprechtext-Kappung, RecursionError in pruefe, Fehlergrund kürzen |
 | TASK-072  | Prompt Rest: Schwärzen nach Normalisierung, Schwärzer Pflicht, Budgetgrenzen |
 | TASK-073  | Audioeingang Rest: Bindung dauerhaft prüfen, Quellen-Port, Gesamtfrist, Echo-Test ab 2,0 s |
+| TASK-074  | Echtzeituhr Rest: Ruhezustand, Neustart, Uhr rückwärts, Obergrenze der Nachmeldung |
