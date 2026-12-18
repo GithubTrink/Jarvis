@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: in-arbeit
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_app.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-18T22:00:00Z, by: R4, event: created, to: backlog, note: "Prototyp-Durchstich" }
   - { ts: 2026-12-18T22:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "PO: ja, genau so vorgehen (Durchstich vor weiterem Härten)" }
+  - { ts: 2026-12-18T13:00:00Z, by: R2, event: status, from: in-arbeit, to: done, note: "Durchstich gemerged; echter Lauf durch den PO" }
 ---
 
 ## Beschreibung
@@ -91,9 +92,10 @@ history:
 - **Abgrenzung:** Keine Härtungsarbeit aus Backlog-Tickets; Streaming (TASK-084) nur, wenn es die Latenz im Test klar braucht. Tests nur mit Fakes (kein echter Modellaufruf, keine Live-Aufnahme); der echte Lauf geschieht durch den PO.
 
 ## Akzeptanzkriterien
-- [ ] `python -m jarvis --fake --text` startet, beantwortet eine Eingabe über Orchestrator, Dialog und IPC und beendet sich sauber (Ende-zu-Ende-Test mit Fake-Modell, echtem IPC-Server und Fake-Anzeige/Audio).
-- [ ] Mit `--sprache` laufen Audioeingang, VAD, Erkenner, Dialog und Sprachausgabe in einem Prozess (Test mit aufgezeichneter Datei statt Mikrofon, Fake-Modell).
-- [ ] Der Modellzugriff läuft über den schwärzenden Port (Verdrahtungstest); ohne `ANTHROPIC_API_KEY` startet der Fake mit deutlichem Hinweis; der Schlüssel wird nie ausgegeben oder aus Projektdateien gelesen (Test).
-- [ ] Harte Kostengrenze je Lauf bricht den Lauf ab (Test mit Fake-Kosten).
-- [ ] Fehlende Modelle oder Stimme führen zu Meldung und Rückfall auf Text, nicht zum Absturz (Test).
-- [ ] Eine Kurzanleitung `docs/prototyp-starten.md` beschreibt Start mit und ohne Sprache.
+- [x] `python -m jarvis --fake --text` startet, beantwortet eine Eingabe über Orchestrator, Dialog und IPC und beendet sich sauber (Ende-zu-Ende-Test mit Fake-Modell, echtem IPC-Server und Fake-Anzeige/Audio).
+- [x] Mit `--sprache` laufen Audioeingang, VAD, Erkenner, Dialog und Sprachausgabe in einem Prozess (Test mit aufgezeichneter Datei statt Mikrofon, Fake-Modell).
+- [x] Der Modellzugriff läuft über den schwärzenden Port (Verdrahtungstest); ohne `ANTHROPIC_API_KEY` startet der Fake mit deutlichem Hinweis; der Schlüssel wird nie ausgegeben oder aus Projektdateien gelesen (Test).
+- [x] Harte Kostengrenze je Lauf bricht den Lauf ab (Test mit Fake-Kosten).
+- [x] Fehlende Modelle oder Stimme führen zu Meldung und Rückfall auf Text, nicht zum Absturz (Test).
+- [x] Eine Kurzanleitung `docs/prototyp-starten.md` beschreibt Start mit und ohne Sprache.
+- 2026-12-18: Gemerged (Suite 1458 grün). Echter Lauf (Claude, Mikrofon, Stimme) steht beim PO; Modelle und Piper-Stimme fehlen auf diesem Rechner (`docs/prototyp-starten.md`).
