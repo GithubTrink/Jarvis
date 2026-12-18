@@ -169,7 +169,8 @@ def test_pegel_je_block_fuer_den_puls_der_anzeige():
     pegel: list[float] = []
     sprecher, _, senke = _ausgabe(lautstaerke=1.0, bei_pegel=pegel.append)
     sprecher.sprich("Eins.")
-    assert len(pegel) == len(senke.bloecke)
+    assert len(pegel) == len(senke.bloecke) + 1  # je Block ein Pegel, am Ende 0 (TASK-056)
+    assert pegel[-1] == 0.0
     assert all(0.0 <= p <= 1.0 for p in pegel)
     assert pegel[0] == pytest.approx(FakeSynthese.AMPLITUDE, rel=1e-5)  # RMS einer Rechteckwelle
     assert sprecher.pegel == 0.0  # nach dem Ende zurück auf 0
@@ -374,3 +375,57 @@ def test_stopp_wirkt_auch_waehrend_die_vorsynthese_rechnet():
     t.join(1.0)
     freigabe.set()
     assert not t.is_alive() and ergebnisse[0].abgebrochen
+
+
+# ── TASK-056: Fehlerpfad, Pegel-Ende ──────────────────────────────────────────────────────────────────────────
+class _SenkeSchreibtFehler(FakeSenke):
+    def schreibe(self, block):
+        raise OSError("Gerät weg")
+
+
+class _KaputteSynthese:
+    rate, stimme = RATE, "t"
+
+    def saetze(self, text):
+        yield np.full(100, 0.5, dtype=np.float32)
+        raise RuntimeError("Synthese kaputt")
+
+
+@pytest.mark.parametrize("vorsynthese", [False, True])
+def test_ausnahme_in_synthese_beendet_die_senke_und_erreicht_den_aufrufer(vorsynthese):
+    senke = FakeSenke()
+    with pytest.raises(RuntimeError, match="Synthese kaputt"):
+        Sprachausgabe(_KaputteSynthese(), senke, vorsynthese=vorsynthese).sprich("Eins. Zwei.")
+    assert senke.geleert or senke.beendet
+
+
+@pytest.mark.parametrize("vorsynthese", [False, True])
+def test_ausnahme_in_der_senke_beendet_die_senke_und_erreicht_den_aufrufer(vorsynthese):
+    senke = _SenkeSchreibtFehler()
+    with pytest.raises(OSError, match="Gerät weg"):
+        Sprachausgabe(FakeSynthese(rate=RATE), senke, vorsynthese=vorsynthese).sprich("Eins. Zwei.")
+    assert senke.geleert or senke.beendet
+
+
+def test_nach_fehler_wird_pegel_null_gemeldet():
+    pegel: list[float] = []
+    with pytest.raises(OSError):
+        Sprachausgabe(FakeSynthese(rate=RATE), _SenkeSchreibtFehler(), bei_pegel=pegel.append).sprich("Eins.")
+    assert pegel == [0.0]
+
+
+@pytest.mark.parametrize("vorsynthese", [False, True])
+def test_nach_dem_letzten_satz_wird_pegel_null_gemeldet(vorsynthese):
+    pegel: list[float] = []
+    sprecher, _, senke = _ausgabe(lautstaerke=1.0, bei_pegel=pegel.append, vorsynthese=vorsynthese)
+    sprecher.sprich("Eins. Zwei.")
+    assert len(pegel) == len(senke.bloecke) + 1 and pegel[-1] == 0.0 and max(pegel[:-1]) > 0.0
+
+
+def test_nach_abbruch_wird_pegel_null_gemeldet():
+    pegel: list[float] = []
+    senke = _StoppNachBloecken(2)
+    sprecher, _, _ = _ausgabe(senke=senke, samples_je_satz=1000, bei_pegel=pegel.append)
+    senke.sprecher = sprecher
+    sprecher.sprich("Ein langer Satz.")
+    assert pegel[-1] == 0.0

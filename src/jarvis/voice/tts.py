@@ -75,6 +75,7 @@ class Sprachausgabe:
         self._letzter = text
         block = max(1, int(self.synthese.rate * BLOCK_S))
         saetze = samples = 0
+        abgebrochen = False
         self.senke.starte(self.synthese.rate)
         try:
             with closing(self._stuecke(text)) as stuecke:
@@ -92,12 +93,15 @@ class Sprachausgabe:
                         samples += len(stueck)
                         self._melde_pegel(stueck)
             abgebrochen = self._stopp.is_set()
+        except BaseException:
+            abgebrochen = True   # Fehler: Puffer verwerfen, Ausnahme geht an den Aufrufer (TASK-056 F-02)
+            raise
         finally:
-            self._melde_pegel(None)
-        if abgebrochen:
-            self.senke.leere()
-        else:
-            self.senke.ende()
+            self._melde_pegel(None)   # Puls der Anzeige endet immer bei 0 (F-03)
+            if abgebrochen:
+                self.senke.leere()
+            else:
+                self.senke.ende()
         return Ausgabe(saetze, samples, abgebrochen)
 
     def _stuecke(self, text: str) -> Iterator[np.ndarray]:
@@ -162,7 +166,7 @@ class Sprachausgabe:
 
     def _melde_pegel(self, stueck: np.ndarray | None) -> None:
         self.pegel = 0.0 if stueck is None else min(1.0, float(np.sqrt(np.mean(np.square(stueck)))))
-        if self._bei_pegel is not None and stueck is not None:
+        if self._bei_pegel is not None:
             self._bei_pegel(self.pegel)
 
 

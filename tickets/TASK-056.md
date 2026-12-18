@@ -44,7 +44,12 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests:
+    - tests/test_sprachausgabe.py::test_ausnahme_in_synthese_beendet_die_senke_und_erreicht_den_aufrufer
+    - tests/test_sprachausgabe.py::test_ausnahme_in_der_senke_beendet_die_senke_und_erreicht_den_aufrufer
+    - tests/test_sprachausgabe.py::test_nach_fehler_wird_pegel_null_gemeldet
+    - tests/test_sprachausgabe.py::test_nach_dem_letzten_satz_wird_pegel_null_gemeldet
+    - tests/test_sprachausgabe.py::test_nach_abbruch_wird_pegel_null_gemeldet
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -98,3 +103,5 @@ history:
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Kritiker-Review TASK-022 angelegt.
 - 2026-12-17: Auflage Kritiker TASK-023 (R2-01): `dialog.py` fasst den Stopp alle 50 ms nach, solange `sprich` läuft. Nach der Korrektur in `tts.py` das Nachfassen entfernen oder ausdrücklich als zweite Sicherung behalten.
+- 2026-12-18 (Teilstand, Agent): F-02 und F-03 umgesetzt (try/finally in `sprich`, Pegel 0 immer gemeldet; bestehender Test `test_pegel_je_block...` auf „Blöcke + 1“ angepasst). Messung F-04 mit Fake-Synthese/Fake-Senke: Zeit bis zum ersten Audioblock (Wand-Overhead der Sprachausgabe, ohne Synthese) 0,05 ms ohne / 0,2 ms mit Vorsynthese (22,05 kHz, Median von 20). Die Piper-Stimme liegt auf diesem Rechner nicht vor, die echte Synthesezeit ist daher NICHT gemessen. Kriterium bleibt offen.
+- 2026-12-18: F-05 NICHT umgesetzt: Kriterium „`stopp` vor `sprich` verhindert die Ausgabe“ widerspricht dem bestehenden Test `test_stopp_gilt_nur_fuer_die_laufende_ausgabe` (stopp ohne laufende Ausgabe darf das nächste `sprich` nicht abbrechen). Entscheidung PO nötig.
