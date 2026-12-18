@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests: [tests/test_prompt.py]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -78,6 +78,7 @@ links:
 history:
   - { ts: 2026-12-17T23:50:00Z, by: R4, event: created, to: backlog, note: "Fund Review TASK-042" }
   - { ts: 2026-12-18T09:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: Backlog-Tickets freigegeben" }
+  - { ts: 2026-12-18T18:00:00Z, by: R4, event: status, from: ready, to: done, note: "Kritiker G4/G7 bestanden; Commit 8182bda" }
 ---
 
 ## Beschreibung
@@ -87,7 +88,8 @@ history:
 - **Abgrenzung:** Keine Werkzeuge, keine Änderung der Regeln.
 
 ## Akzeptanzkriterien
-- [ ] Steuerblock enthält Datum, Uhrzeit und Zeitzone (Test mit Fake-Uhr, Sommer- und Winterzeit)
+- [x] Steuerblock enthält Datum, Uhrzeit und Zeitzone (Test mit Fake-Uhr, Sommer- und Winterzeit)
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Review TASK-042 angelegt.
+- 2026-12-18: umgesetzt (src/jarvis/core/prompt.py `_zone`, Tests `test_task068_*`, Test zuerst rot). Kritiker bestanden (docs/reviews/REVIEW-2026-12-18-task-068.md). Format der Zeile: „Jetzt: … (Europe/Berlin, MEZ, UTC+01:00)“. Folgeticket TASK-081 (niedrige Funde F-01/F-02).

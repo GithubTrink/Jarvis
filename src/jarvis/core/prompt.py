@@ -14,6 +14,7 @@ import re
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Literal
 
 from jarvis.core.uhr import Uhr
@@ -309,7 +310,7 @@ class PromptBauer:
     def _steuerung(self, e: Eingabe, budgethinweis: str | None = None) -> str:
         jetzt = self._uhr.jetzt()
         zeilen = [
-            f"Jetzt: {_WOCHENTAGE[jetzt.weekday()]}, {jetzt:%d.%m.%Y}, {jetzt:%H:%M} Uhr",
+            f"Jetzt: {_WOCHENTAGE[jetzt.weekday()]}, {jetzt:%d.%m.%Y}, {jetzt:%H:%M} Uhr ({_zone(jetzt)})",
             f"Modus: {e.modus}",
         ]
         if e.vorgabe:
@@ -320,6 +321,19 @@ class PromptBauer:
         if hinweis:
             zeilen.append(f"Hinweis: {self._fremd(hinweis)[:200]}")
         return "<steuerung>\n" + "\n".join(zeilen) + "\n</steuerung>"
+
+
+_ZONENKUERZEL = {"CET": "MEZ", "CEST": "MESZ"}
+
+
+def _zone(jetzt: datetime) -> str:
+    """Zone für die Zeile „Jetzt“: Name (falls bekannt), Kürzel (MEZ/MESZ) und UTC-Versatz."""
+    name = getattr(jetzt.tzinfo, "key", None)
+    kuerzel = jetzt.tzname() or ""
+    kuerzel = _ZONENKUERZEL.get(kuerzel, kuerzel)
+    versatz = f"{jetzt:%z}"
+    teile = [name, kuerzel, f"UTC{versatz[:3]}:{versatz[3:5]}"]
+    return ", ".join(t for t in teile if t)
 
 
 def _anhaengen(nachrichten: list[Nachricht], neu: Nachricht) -> list[Nachricht]:
