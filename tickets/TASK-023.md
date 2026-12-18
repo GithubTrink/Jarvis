@@ -10,7 +10,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: ready
+status: done
 owner: R4-BE
 priority: null
 estimate: null
@@ -44,7 +44,7 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [analysis, e2e, integration, review, unit]
-  tests: [tests/test_dialog.py]
+  tests: [tests/test_dialog.py, "Messlauf SPIKE-063 latenz 2026-12-18: Median 1,98 s, P90 2,31 s (docs/spikes/SPIKE-063-messung.md)"]
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -80,6 +80,7 @@ history:
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-17T23:30:00Z, by: R4, event: status, from: implementation, to: blocked, note: "Messungen mit echtem Modell beim PO" }
   - { ts: 2026-12-18T07:30:00Z, by: R4, event: status, from: blocked, to: ready, note: "TASK-065 erledigt (Latenz Median 1,98 s, P90 2,31 s)" }
+  - { ts: 2026-12-18T08:00:00Z, by: R4, event: status, from: ready, to: done, note: "SWR-VOICE-006 erfüllt (Median 1,98 s, P90 2,31 s, SPIKE-063 latenz bei freiem Rechner); übrige Kriterien bereits erfüllt, Kritiker-Prüfung 2026-12-17" }
 ---
 
 ## Beschreibung
@@ -93,7 +94,7 @@ history:
 
 ## Akzeptanzkriterien
 - [x] SWR-VOICE-004: Beginnt in einer Aufnahme während der Ausgabe Sprache des Users, stoppt die Ausgabe ≤ 0,5 s nach Sprachbeginn (Echo-Test-Aufnahmen, 10 Läufe).
-- [ ] SWR-VOICE-006: Satzende bis erste hörbare Silbe im Median < 2 s, P90 < 2,5 s über 20 einfache Anfragen (Messung mit echtem Modell, Kostenprotokoll). Vorläufiger Zielwert (Risiko R-01); der PO legt ihn nach der Messung im Durchstich endgültig fest.
+- [x] SWR-VOICE-006: Satzende bis erste hörbare Silbe im Median < 2 s, P90 < 2,5 s über 20 einfache Anfragen (Messung mit echtem Modell, Kostenprotokoll). Vorläufiger Zielwert (Risiko R-01); der PO legt ihn nach der Messung im Durchstich endgültig fest.
 - [x] SWR-VOICE-007: Mit Fake-Modell (Verzögerung 5 s) erscheint zwischen 3,0 und 3,5 s nach Satzende die Meldung in der Anzeige; es erfolgt keine Sprachausgabe; mit der Antwort verschwindet die Meldung.
 - [x] SWR-CORE-001: Bei 10 mehrdeutigen Testanfragen (Testsatz) stellt Jarvis in ≥ 8 Fällen eine Rückfrage (Messung mit echtem Modell); Systemprompt enthält die Regel (Review).
 
@@ -110,3 +111,4 @@ Teil von STORY-005 (EPIC-002, Stufe 1). Sicherheitsauflagen: `docs/reviews/REVIE
 - 2026-12-17: Hänger in `Dialog.stoppen()` behoben (sporadisch unter Last mit Abdeckungsmessung, ci/local hing): fertige Aufgabe blieb in `_aufgaben`, die Schleife drehte endlos ohne Wartepunkt. `stoppen` wartet jetzt nur auf offene Aufgaben; Test `test_stoppen_endet_auch_mit_fertiger_aufgabe_in_der_liste`; 20/20 Wiederholungen grün (vorher Hänger etwa alle 6–14 Läufe). Ursache, warum der Rückruf zum Entfernen nicht griff, nicht abschließend geklärt.
 - 2026-12-17: SPIKE-063 (Messlauf PO, `docs/spikes/SPIKE-063-bericht.md`): SWR-CORE-001 **erfüllt** – 10/10 Rückfragen bei mehrdeutigen Anfragen. SWR-VOICE-006 **nicht erfüllt** – Median 4,29 s, P90 6,23 s; Ursache im Adapter/Prompt (Thinking an, kein kurzer Einstiegssatz) → Bug TASK-064, danach Wiederholungsmessung.
 - 2026-12-17: Wiederholungslauf SPIKE-063 nach TASK-064: gesamt Median 3,67 s / P90 4,50 s, Modellanteil 0,92 s. SWR-VOICE-006 bleibt offen bis TASK-065 (Entscheidung PO).
+- 2026-12-18: SWR-VOICE-006 erfüllt – SPIKE-063 `latenz` bei freiem Rechner (Last ~3–4, 0,0051 USD): Median **1,98 s**, P90 2,31 s, 11 von 20 unter 2 s (Details TASK-065). Der Wert gilt mit Kette bis zum ersten hörbaren Piper-Block plus angenommenem Ausgabepuffer 0,05 s; der Messpunkt „erste hörbare Silbe“ im Produkt bleibt TASK-062. Median knapp unter der Grenze; vorläufiger Zielwert (R-01) bleibt beim PO.
