@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import dataclasses
 import importlib.util
 import logging
 import signal
@@ -90,6 +91,7 @@ class Optionen:
     audiodatei: Path | None = None
     kosten_max: float = KOSTEN_MAX_STANDARD
     ohne_anzeige: bool = False
+    nachlauf_s: float | None = None  # Pause bis Äußerungsende; ``None`` = Konfiguration (0,3 s)
 
 
 def _kosten_max(wert: str) -> float:
@@ -114,9 +116,11 @@ def lese_optionen(argv: list[str] | None = None) -> Optionen:
     ap.add_argument("--kosten-max", type=_kosten_max, default=KOSTEN_MAX_STANDARD, metavar="USD",
                     help=f"harte Kostengrenze dieses Laufs (Standard und Höchstwert {KOSTEN_MAX_OBERGRENZE:.2f})")
     ap.add_argument("--ohne-anzeige", action="store_true", help="Anzeige nicht starten (nur Terminal)")
+    ap.add_argument("--nachlauf", type=float, metavar="S",
+                    help="Pause in Sekunden, nach der eine Äußerung endet (Standard 0.3; bei zerhackter Erkennung 0.8)")
     a = ap.parse_args(argv)
     return Optionen(a.text, not a.text, a.fake, a.audiodatei, a.kosten_max,
-                    a.ohne_anzeige)
+                    a.ohne_anzeige, a.nachlauf)
 
 
 @dataclass
@@ -266,7 +270,10 @@ class Laufzeit:
         self.eingang: Audioeingang | None = None
         if self._quelle is not None and self._vad is not None:
             ein = EINSCHWINGZEIT_S if b.einschwingzeit_s is None else b.einschwingzeit_s
-            self.eingang = Audioeingang(self._quelle, self._vad, self.konf.audio.vad, self.dialog.melde_aeusserung,
+            vad_konf = self.konf.audio.vad
+            if opt.nachlauf_s is not None:
+                vad_konf = dataclasses.replace(vad_konf, nachlauf_s=opt.nachlauf_s)
+            self.eingang = Audioeingang(self._quelle, self._vad, vad_konf, self.dialog.melde_aeusserung,
                                         bei_ereignis=self._bei_audio_ereignis, einschwingzeit_s=ein)
 
     def hinweis(self, text: str) -> None:
