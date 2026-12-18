@@ -504,6 +504,8 @@ class Laufzeit:
     def _bei_nachricht(self, nachricht: dict) -> None:
         if nachricht["typ"] == "fenster_geschlossen":
             self.befehle.melde_fenster_geschlossen(nachricht["fenster_id"])
+        elif nachricht["typ"] == "beenden":  # Kreuz am Kernfenster der Anzeige
+            self.ende.set()
 
     # ── Tastatur ────────────────────────────────────────────────
 

@@ -53,6 +53,9 @@ class FakeClient:
     def sende_fenster_geschlossen(self, *args):
         self.geschlossen.append(args)
 
+    def sende_beenden(self):
+        self.beendet = getattr(self, "beendet", 0) + 1
+
     def start(self):
         pass
 
@@ -114,3 +117,10 @@ def test_main_verdrahtet_fenster_geschlossen_mit_dem_ipc_client(start, monkeypat
     anzeige_app.main([])
     start["zustand"].fensterGeschlossen.emit("verlauf-1", "tastatur")
     assert FakeClient.letzter.geschlossen == [("verlauf-1", "tastatur")]
+
+
+def test_main_verdrahtet_beenden_mit_dem_ipc_client(start, monkeypatch):
+    monkeypatch.setattr(anzeige_app, "lade_konfiguration", lambda: _Konfig(None))
+    anzeige_app.main([])
+    start["zustand"].beenden()
+    assert FakeClient.letzter.beendet == 1

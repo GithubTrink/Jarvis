@@ -61,6 +61,7 @@ class AnzeigeZustand(QObject):
     fensterGeaendert = Signal()
     debugGeaendert = Signal()
     scrollen = Signal(str)  # "runter" | "hoch"
+    beendenAngefordert = Signal()  # Kreuz am Kernfenster: Jarvis beenden
     fensterGeschlossen = Signal(str, str)  # Fenster-ID, Ursache "maus" | "tastatur"
 
     def __init__(self, jetzt: Callable[[], float] = time.monotonic, parent: QObject | None = None) -> None:
@@ -133,6 +134,11 @@ class AnzeigeZustand(QObject):
         else:
             return
         self._neu()
+
+    @Slot()
+    def beenden(self) -> None:
+        """Kreuz am Kernfenster: Jarvis und Anzeige beenden."""
+        self.beendenAngefordert.emit()
 
     @Slot()
     def schliesseInhalt(self) -> None:

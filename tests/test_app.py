@@ -461,3 +461,14 @@ def test_audioeingang_nimmt_vor_dem_sprachbeginn_den_eingestellten_vorlauf_mit(t
                        Vad(nachlauf_s=0.3, block_s=0.032), gesehen.append, einschwingzeit_s=0.0, vorlauf_s=0.5)
     ein.laufen()
     assert gesehen[0].beginn_s == pytest.approx(1.0 - 0.5, abs=0.05)
+
+
+def test_beenden_aus_der_anzeige_beendet_den_lauf():
+    import asyncio
+
+    from jarvis.app import Laufzeit
+
+    lz = Laufzeit.__new__(Laufzeit)
+    lz.ende = asyncio.Event()
+    lz._bei_nachricht({"typ": "beenden"})
+    assert lz.ende.is_set()

@@ -64,6 +64,12 @@ class IpcClient(QObject):
         if self._verbunden:
             self._sende({"typ": "fenster_geschlossen", "fenster_id": fenster_id, "ursache": ursache})
 
+    def sende_beenden(self) -> None:
+        """Bittet den Kern, Jarvis zu beenden (Kreuz am Kernfenster); ohne Verbindung nichts."""
+        if self._verbunden:
+            self._sende({"typ": "beenden"})
+            self._socket.flush()
+
     # ── Verbindung ──────────────────────────────────────────────
 
     def _versuche(self) -> None:

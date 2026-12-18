@@ -237,3 +237,20 @@ def test_fenster_geschlossen_geht_an_den_kern(kern, app):
 def test_fenster_geschlossen_ohne_verbindung_wird_verworfen(app):
     c = IpcClient(wiederverbindung_ms=100)
     c.sende_fenster_geschlossen("verlauf-1", "maus")  # kein Fehler, nichts zu senden
+
+
+def test_beenden_geht_an_den_kern(kern, app):
+    empfangen: list[dict] = []
+    c = IpcClient(wiederverbindung_ms=100)
+    c.nachricht.connect(empfangen.append)
+    c.start()
+    try:
+        warte(lambda: any(n["typ"] == "zustand_voll" for n in empfangen))
+        c.sende_beenden()
+        warte(lambda: any(n["typ"] == "beenden" for n in kern.eingang))
+    finally:
+        c.stop()
+
+
+def test_beenden_ohne_verbindung_wird_verworfen(app):
+    IpcClient(wiederverbindung_ms=100).sende_beenden()  # kein Fehler

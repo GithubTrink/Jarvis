@@ -32,6 +32,38 @@ Window {
         onPressed: fenster.startSystemMove()
     }
 
+    // Kreuz oben rechts: beendet Jarvis
+    Rectangle {
+        id: beendenKreuz
+        objectName: "beendenKreuz"
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 10
+        width: Tok.groesse.window_close_button
+        height: width
+        color: "transparent"
+        border.width: Tok.border.default
+        border.color: beendenMaus.containsMouse ? Tok.farbe.warn : Tok.farbe.line
+        z: 10
+        Accessible.role: Accessible.Button
+        Accessible.name: "Jarvis beenden"
+        Accessible.onPressAction: zustand.beenden()
+        Text {
+            anchors.centerIn: parent
+            text: "×"
+            textFormat: Text.PlainText
+            font.family: Tok.schrift.familie
+            font.pixelSize: Tok.schrift.groesse.window_title
+            color: Tok.farbe.text
+        }
+        MouseArea {
+            id: beendenMaus
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: zustand.beenden()
+        }
+    }
+
     Column {
         id: spalte
         x: fenster.rand

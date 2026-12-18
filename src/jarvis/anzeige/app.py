@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None, monitor: str | None = None) -> int:
     client.verbunden_geaendert.connect(zustand.setze_verbunden)
     client.nachricht.connect(zustand.verarbeite)
     zustand.fensterGeschlossen.connect(client.sende_fenster_geschlossen)
+    zustand.beendenAngefordert.connect(client.sende_beenden)
+    zustand.beendenAngefordert.connect(lambda: QTimer.singleShot(150, app.quit))
     takt = QTimer()
     takt.setInterval(100)
     takt.timeout.connect(zustand.tick)

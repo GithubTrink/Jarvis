@@ -244,3 +244,20 @@ def test_tokens_farben_als_qcolor_mit_alpha():
 
 
 # ── Netzsperre der QML-Engine (ARCH-004, SEC-F-01) ──────────────
+
+
+def test_kreuz_oben_rechts_beendet_jarvis(ui):
+    from PySide6.QtCore import QPoint, QPointF
+    from PySide6.QtTest import QTest
+
+    z, _, fenster = ui
+    angefordert = []
+    z.beendenAngefordert.connect(lambda: angefordert.append(True))
+    kreuz = fenster.findChild(QObject, "beendenKreuz")
+    assert kreuz is not None
+    p = kreuz.mapToScene(QPointF(0, 0))
+    assert p.x() > fenster.width() / 2 and p.y() < 60  # oben rechts
+    QTest.mouseClick(fenster, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     QPoint(int(p.x() + kreuz.width() / 2), int(p.y() + kreuz.height() / 2)))
+    pump()
+    assert angefordert == [True]

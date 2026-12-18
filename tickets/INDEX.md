@@ -94,3 +94,4 @@
 | TASK-090  | Anzeige: kleines Kernfenster mit Ring, Modus und Kosten; Inhalte in eigenen Fenstern |
 | TASK-91  | Anzeige: Formelsatz, Schließen-Kreuz, Fenster verschiebbar, Hinweis auf Anzeige nur einmal |
 | TASK-092  | Sprachausgabe auf Englisch und Französisch |
+| TASK-093  | Anzeige: Kreuz am Kernfenster beendet Jarvis |
