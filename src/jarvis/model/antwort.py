@@ -12,12 +12,14 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from functools import cache
-from pathlib import Path
+from importlib import resources
 from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-SCHEMA_PFAD = Path(__file__).resolve().parents[3] / "docs" / "schemas" / "modell-antwort.schema.json"
+SCHEMA_DATEI = "modell-antwort.schema.json"  # Kopie von docs/schemas im Paket, Gleichheit per Test
+MAX_SPRECHTEXT = 4000  # wie maxLength im Schema; beim Streamen erzwungen
+MAX_META = 16_000  # Zeichen; echtes meta hat unter 2000
 
 _ABSCHNITTE = ("sprechtext", "anzeige", "meta")
 _OEFFNER = {f"<{name}>": name for name in _ABSCHNITTE}
@@ -28,7 +30,11 @@ _MAX_MARKE = 300
 
 @cache
 def schema() -> dict[str, Any]:
-    return json.loads(SCHEMA_PFAD.read_text(encoding="utf-8"))
+    return json.loads((resources.files("jarvis.model") / SCHEMA_DATEI).read_text(encoding="utf-8"))
+
+
+def _ablehnen(konstante: str) -> None:
+    raise ValueError(f"{konstante} ist kein gültiger JSON-Wert")
 
 
 _DATUM = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
@@ -94,6 +100,21 @@ def _rest_praefix(text: str, marke: str) -> int:
     return 0
 
 
+_MARKEN = (*_OEFFNER, _ESKALATION)
+
+
+def _verwerf_laenge(puffer: str) -> int:
+    """Länge des Anfangs, der sicher kein Abschnittsanfang ist: bis zum nächsten möglichen Anfang (linear)."""
+    j = puffer.find("<", 1)
+    while j >= 0:
+        if any(puffer.startswith(m, j) for m in _MARKEN):
+            return j
+        if len(puffer) - j < max(map(len, _MARKEN)) and any(m.startswith(puffer[j:]) for m in _MARKEN):
+            return j
+        j = puffer.find("<", j + 1)
+    return len(puffer)
+
+
 class AntwortParser:
     def __init__(self) -> None:
         self._puffer = ""
@@ -103,6 +124,7 @@ class AntwortParser:
         self._fehler: list[str] = []
         self._verworfen: list[str] = []
         self._eskalation: Eskalation | None = None
+        self._sprech_laenge = 0
 
     def fuettere(self, stueck: str) -> list[Sprechtext | Eskalation]:
         if self._eskalation is not None:
@@ -149,7 +171,8 @@ class AntwortParser:
                 return False
         elif any(m.startswith(puffer) for m in (*_OEFFNER, _ESKALATION)):
             return False
-        self._verwerfe("<", 1)
+        n = _verwerf_laenge(puffer)
+        self._verwerfe(puffer[:n], n)
         return True
 
     def _innerhalb(self, aus: list) -> bool:
@@ -172,9 +195,13 @@ class AntwortParser:
         if not text:
             return
         assert self._abschnitt is not None
-        self._teile[self._abschnitt].append(text)
         if self._abschnitt == "sprechtext":
+            text = text[: max(MAX_SPRECHTEXT - self._sprech_laenge, 0)]
+            if not text:
+                return
+            self._sprech_laenge += len(text)
             aus.append(Sprechtext(text))
+        self._teile[self._abschnitt].append(text)
 
     def _verwerfe(self, text: str, laenge: int) -> None:
         self._verworfen.append(text)
@@ -199,10 +226,15 @@ class AntwortParser:
         for name in _ABSCHNITTE:
             if name not in self._geschlossen:
                 return ungueltig(f"Abschnitt {name} fehlt oder ist nicht geschlossen")
+        meta_text = "".join(self._teile["meta"])
+        if len(meta_text) > MAX_META:
+            return ungueltig("meta ist zu lang")
         try:
-            meta = json.loads("".join(self._teile["meta"]))
+            meta = json.loads(meta_text, parse_constant=_ablehnen)
         except ValueError as exc:
             return ungueltig(f"meta ist kein JSON: {exc}")
+        except RecursionError:
+            return ungueltig("meta ist zu tief verschachtelt")
         objekt = {"sprechtext": sprechtext, "anzeige": "".join(self._teile["anzeige"]).strip(), "meta": meta}
         fehler = pruefe(objekt)
         if fehler:

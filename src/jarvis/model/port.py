@@ -97,6 +97,11 @@ class Abbruchsignal:
                 return
         rueckruf()
 
+    def abmelden(self, rueckruf: Callable[[], None]) -> None:
+        with self._sperre:
+            if rueckruf in self._rueckrufe:
+                self._rueckrufe.remove(rueckruf)
+
     def abbrechen(self) -> None:
         with self._sperre:
             if self._ereignis.is_set():

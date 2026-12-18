@@ -101,3 +101,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus G8-Audit und Kritiker-Review TASK-018 angelegt; M-1 ist G8-Auflage.
+- 2026-12-18: Umsetzung auf Branch (Worktree) fertig, Tests grün; Prüfung durch Kritiker/Security und Abschluss stehen aus.

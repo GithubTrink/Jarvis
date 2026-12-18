@@ -39,7 +39,20 @@ _FEHLERARTEN: tuple[tuple[type[BaseException], str], ...] = (
 )
 
 
+class AdapterFehler(RuntimeError):
+    """Unerwartete Ausnahme im Adapter; nur der Klassenname, nie Text oder Ursache (könnte Anfragedaten enthalten)."""
+
+
+def _ist_ueberlastet(exc: BaseException) -> bool:
+    """Überlastung mitten im Strom kommt mit HTTP 200 als Fehlerereignis im Körper (``overloaded_error``)."""
+    body = getattr(exc, "body", None)
+    fehler = body.get("error") if isinstance(body, dict) else None
+    return isinstance(fehler, dict) and fehler.get("type") == "overloaded_error"
+
+
 def _fehler(exc: BaseException) -> Fehler:
+    if _ist_ueberlastet(exc):
+        return Fehler("ueberlastet", type(exc).__name__)
     art = next((a for cls, a in _FEHLERARTEN if isinstance(exc, cls)), "ungueltig")
     return Fehler(art, type(exc).__name__)
 
@@ -83,6 +96,8 @@ class AnthropicAdapter:
         except anthropic.APIError as exc:
             yield _fehler(exc)
             return
+        except Exception as exc:
+            raise AdapterFehler(type(exc).__name__) from None
         abbruch.bei_abbruch(strom.close)
         eingabe = ausgabe = cache_lesen = cache_schreiben = 0
         stop_grund = ""
@@ -113,10 +128,11 @@ class AnthropicAdapter:
                 yield Abgebrochen(nutzung())
                 return
             if not isinstance(exc, anthropic.APIError):
-                raise
+                raise AdapterFehler(type(exc).__name__) from None
             yield _fehler(exc)
             return
         finally:
+            abbruch.abmelden(strom.close)
             strom.close()
         yield Fertig(nutzung(), stop_grund)
 
