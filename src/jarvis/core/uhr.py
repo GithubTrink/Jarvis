@@ -8,11 +8,16 @@ from __future__ import annotations
 
 import heapq
 import itertools
+import logging
+import os
 import threading
 import time
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Protocol
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+log = logging.getLogger("jarvis.uhr")
 
 
 class Zeitgeber(Protocol):
@@ -160,15 +165,38 @@ class _EchtZeitgeber:
         self._timer.start()
 
 
-class EchtzeitUhr:
-    """Uhr des Betriebs: Ortszeit, Zeitgeber über Threads, Tageswechsel über einen Mitternachts-Zeitgeber."""
+def _lokale_zone() -> tzinfo | None:
+    """Lokale IANA-Zone (TZ oder /etc/localtime); ``None``, wenn sie sich nicht bestimmen lässt."""
+    name = os.environ.get("TZ", "").lstrip(":")
+    if not name:
+        try:
+            ziel = os.path.realpath("/etc/localtime")
+        except OSError:
+            return None
+        name = ziel.split("zoneinfo/", 1)[1] if "zoneinfo/" in ziel else ""
+    try:
+        return ZoneInfo(name) if name else None
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return None
 
-    def __init__(self) -> None:
+
+class EchtzeitUhr:
+    """Uhr des Betriebs: Ortszeit, Zeitgeber über Threads, Tageswechsel über einen Mitternachts-Zeitgeber.
+
+    Mitternacht wird in der lokalen Zone (zoneinfo) berechnet, nicht mit einem festen Versatz; Fehler in
+    Rückrufen werden protokolliert; verpasste Tage (Ruhezustand) werden nachgemeldet.
+    """
+
+    def __init__(self, zone: tzinfo | None = None) -> None:
+        self._zone = zone if zone is not None else _lokale_zone()
         self._tageswechsel: list[Callable[[date], None]] = []
         self._stichtage: list[tuple[int, Callable[[date], None]]] = []
         self._mitternacht: _EchtZeitgeber | None = None
+        self._letzter_tag: date | None = None
 
     def jetzt(self) -> datetime:
+        if self._zone is not None:
+            return datetime.now(self._zone)
         return datetime.now().astimezone()
 
     def schlafen(self, sekunden: float) -> None:
@@ -190,15 +218,38 @@ class EchtzeitUhr:
         if self._mitternacht is not None:
             return
         jetzt = self.jetzt()
-        rest = (_naechste_mitternacht(jetzt) - jetzt).total_seconds()
+        if self._letzter_tag is None:
+            self._letzter_tag = jetzt.date()
+        # Absolute Dauer über UTC: gleiche tzinfo würde sonst als Wanduhr-Differenz gerechnet (Zeitumstellung).
+        rest = (_naechste_mitternacht(jetzt).astimezone(UTC) - jetzt.astimezone(UTC)).total_seconds()
         self._mitternacht = _EchtZeitgeber(max(rest, 0.0), self._mitternacht_erreicht)
 
     def _mitternacht_erreicht(self) -> None:
         self._mitternacht = None
-        heute = self.jetzt().date()
+        try:
+            heute = self.jetzt().date()
+            letzter = self._letzter_tag
+            if letzter is None or heute < letzter:
+                tage = [heute]
+            else:
+                tage = [letzter + timedelta(days=n) for n in range(1, (heute - letzter).days + 1)]
+            if tage:
+                self._letzter_tag = tage[-1]
+            for tag in tage:
+                self._melde(tag)
+        finally:
+            self._plane_mitternacht()
+
+    def _melde(self, tag: date) -> None:
         for rueckruf in list(self._tageswechsel):
-            rueckruf(heute)
+            self._sicher(rueckruf, tag)
         for stichtag, rueckruf in list(self._stichtage):
-            if heute.day == stichtag:
-                rueckruf(heute)
-        self._plane_mitternacht()
+            if tag.day == stichtag:
+                self._sicher(rueckruf, tag)
+
+    @staticmethod
+    def _sicher(rueckruf: Callable[[date], None], tag: date) -> None:
+        try:
+            rueckruf(tag)
+        except Exception:
+            log.exception("Rückruf für %s fehlgeschlagen", tag)

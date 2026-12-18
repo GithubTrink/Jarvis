@@ -44,7 +44,10 @@ implementation:
 # ── Verifikation ───────────────────────────────────────────────
 verification:
   methods: [unit]
-  tests: []
+  tests:
+    - tests/test_uhr.py::test_task_048_winterzeit_meldet_genau_einen_tageswechsel
+    - tests/test_uhr.py::test_task_048_ausnahme_im_rueckruf_stoppt_tageswechsel_nicht
+    - tests/test_uhr.py::test_task_048_sprung_ueber_den_elften_meldet_stichtag_genau_einmal
 
 # ── Auswirkung & Risiko ────────────────────────────────────────
 impact:
@@ -95,3 +98,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-17: aus Review TASK-016 angelegt.
+- 2026-12-18: umgesetzt in Branch worktree-agent-aa4bae5b293ae0c20 (EchtzeitUhr: Zone per zoneinfo, Dauer über UTC, Fehler protokolliert, letzter Tag mit Nachmeldung); Status unverändert, Kritiker/Gates offen.
