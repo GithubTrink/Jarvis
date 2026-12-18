@@ -28,6 +28,10 @@ def _leitplanken(request, tmp_path, monkeypatch):
         verzeichnis.mkdir(parents=True)
         verzeichnis.chmod(0o700)
         monkeypatch.setenv(var, str(verzeichnis))
+    # Der pre-commit-Hook vererbt GIT_INDEX_FILE/GIT_DIR; Tests mit eigenen Git-Verzeichnissen würden sonst den
+    # echten Index überschreiben.
+    for var in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE"):
+        monkeypatch.delenv(var, raising=False)
     waechter_aktivieren(monkeypatch)
     if request.node.get_closest_marker("netz") is None:
         netzsperre_aktivieren(monkeypatch)
