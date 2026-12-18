@@ -208,6 +208,7 @@ def _baue(typ: object, wert: object, pfad: str, unbekannt: list[str]) -> object:
 
 DENKEN = frozenset({"aus", "adaptiv"})
 EFFORT = frozenset({"low", "medium", "high", "xhigh", "max"})
+ESKALATIONSEBENEN = ("ebene_1", "ebene_2", "ebene_3")  # Stufen des Orchestrators (ARCH-015)
 OHNE_DENKEN_VERBOTEN = frozenset({"xhigh", "max"})  # API lehnt thinking disabled oberhalb von high ab
 
 
@@ -250,8 +251,14 @@ def _pruefe_budget(budget) -> None:
 
 
 def _pruefe_verweise(modelle) -> None:
+    fehlend = [e for e in ESKALATIONSEBENEN if e not in modelle.ebenen]
+    if fehlend:
+        raise _Ungueltig("ebenen", f"{', '.join(fehlend)} fehlt")  # der Orchestrator stuft nach diesen Ebenen
+    if modelle.eskalation.modell_wunsch_max not in ESKALATIONSEBENEN:
+        raise _Ungueltig("eskalation.modell_wunsch_max", f"erlaubt: {', '.join(ESKALATIONSEBENEN)}")
+    if modelle.eskalation.max_stufen_je_anfrage < 0:
+        raise _Ungueltig("eskalation.max_stufen_je_anfrage", "ganze Zahl ≥ 0 erwartet")
     verweise = {
-        "eskalation.modell_wunsch_max": modelle.eskalation.modell_wunsch_max,
         "hintergrund.aufraeumen": modelle.hintergrund.aufraeumen,
         "hintergrund.verdichtung": modelle.hintergrund.verdichtung,
         "hintergrund.tageszusammenfassung": modelle.hintergrund.tageszusammenfassung,

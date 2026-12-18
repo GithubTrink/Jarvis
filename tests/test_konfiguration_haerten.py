@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from jarvis.config import lade
+from jarvis.config import KonfigFehler, lade
 
 
 def schreibe(verz: Path, name: str, text: str) -> None:
@@ -148,3 +148,42 @@ def test_task047_f07_verweis_auf_eigene_neue_ebene_ist_gueltig(tmp_path):
 def test_task047_f07_pyyaml_hat_obergrenze():
     text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
     assert '"PyYAML>=6,<7"' in text
+
+
+# --- TASK-026 N-1: Eskalationseinstellungen müssen zum Orchestrator passen ---------------------------
+
+
+@pytest.mark.parametrize(
+    ("inhalt", "schluessel"),
+    [
+        ("eskalation: { modell_wunsch_max: Ebene_2 }\n", "eskalation.modell_wunsch_max"),
+        ("ebenen:\n  ebene_4: { anbieter: anthropic, id: x, max_tokens: 10 }\n"
+         "eskalation: { modell_wunsch_max: ebene_4 }\n", "eskalation.modell_wunsch_max"),
+        ("eskalation: { max_stufen_je_anfrage: -1 }\n", "eskalation.max_stufen_je_anfrage"),
+    ],
+)
+def test_task026_n1_ungueltige_eskalationseinstellung_wird_abgelehnt(tmp_path, inhalt, schluessel):
+    pruefe_abgelehnt(tmp_path, "modelle.yaml", inhalt, schluessel)
+
+
+def test_task026_n1_null_stufen_und_ebene_3_als_obergrenze_sind_gueltig(tmp_path):
+    schreibe(tmp_path, "modelle.yaml", "eskalation: { max_stufen_je_anfrage: 0, modell_wunsch_max: ebene_3 }\n")
+    k = lade(tmp_path)
+    assert (k.modelle.eskalation.max_stufen_je_anfrage, k.modelle.eskalation.modell_wunsch_max) == (0, "ebene_3")
+    assert k.warnungen == ()
+
+
+def test_task026_n1_standarddatei_ohne_ebene_3_bricht_ab(tmp_path, monkeypatch):
+    import shutil
+
+    from jarvis.config import laden
+
+    std = tmp_path / "std"
+    shutil.copytree(laden.standard_verzeichnis(), std)
+    text = (std / "modelle.yaml").read_text(encoding="utf-8")
+    zeilen = [z for z in text.splitlines() if not z.lstrip().startswith("ebene_3:")]
+    (std / "modelle.yaml").write_text("\n".join(zeilen) + "\n", encoding="utf-8")
+    monkeypatch.setattr(laden, "standard_verzeichnis", lambda: std)
+    with pytest.raises(KonfigFehler) as info:
+        lade(nutzer_dir=tmp_path / "leer")
+    assert info.value.datei == "modelle.yaml" and info.value.schluessel == "ebenen"
