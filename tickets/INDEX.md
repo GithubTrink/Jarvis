@@ -92,3 +92,4 @@
 | TASK-088  | Prototyp-Komfort: Schlüsseldatei, Echo-Modul selbst laden, nur eine Instanz |
 | TASK-089  | Aufräumen nach REVIEW-2026-12-18-aufblaehung (B-1 bis B-8) |
 | TASK-090  | Anzeige: kleines Kernfenster mit Ring, Modus und Kosten; Inhalte in eigenen Fenstern |
+| TASK-91  | Anzeige: Formelsatz, Schließen-Kreuz, Fenster verschiebbar, Hinweis auf Anzeige nur einmal |

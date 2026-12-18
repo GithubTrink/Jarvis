@@ -92,6 +92,7 @@ class Antwortmodus:
         self._schritte: tuple[str, ...] = ()
         self._anzeigen: tuple[str, ...] = ()
         self._schritt: int | None = None
+        self._hinweis_gegeben = False
 
     @property
     def modus(self) -> str:
@@ -128,8 +129,11 @@ class Antwortmodus:
 
     def _kurz(self, text: str, ansage: str | None = None, langfassung: bool = False) -> Ausgabe:
         text, gekuerzt = kuerze(text, self._konf.kurz.saetze_max)
-        # Den Hinweis auf die Langfassung spricht der Kern, nicht das Modell.
-        hinweis = (self._konf.ansagen.langfassung,) if langfassung else ()
+        # Den Hinweis auf die Langfassung spricht der Kern, nicht das Modell, und nur beim ersten Mal.
+        hinweis: tuple[str, ...] = ()
+        if langfassung and not self._hinweis_gegeben:
+            self._hinweis_gegeben = True
+            hinweis = (self._konf.ansagen.langfassung,)
         return Ausgabe((text, *hinweis), ansage, gekuerzt=gekuerzt)
 
     def verarbeite(self, objekt: dict[str, Any]) -> Ausgabe:

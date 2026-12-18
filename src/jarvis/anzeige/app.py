@@ -15,6 +15,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
 
+from jarvis.anzeige.formel import FormelProvider, lade_vorab
 from jarvis.anzeige.ipc_client import IpcClient
 from jarvis.anzeige.monitor import waehle_screen
 from jarvis.anzeige.tokens import lade_tokens
@@ -30,6 +31,7 @@ QML_HAUPT = Path(__file__).resolve().parent / "qml" / "Main.qml"
 def baue_fenster(zustand: AnzeigeZustand, tokens: dict, screen) -> tuple[QQmlApplicationEngine, QQuickWindow]:
     """Lädt das QML-Hauptfenster (nur aus dem Paket) und legt es auf ``screen``; zeigt es nicht an."""
     engine = QQmlApplicationEngine()
+    engine.addImageProvider("formel", FormelProvider())
     engine.rootContext().setContextProperty("zustand", zustand)
     engine.rootContext().setContextProperty("Tok", tokens)
     engine.load(QUrl.fromLocalFile(str(QML_HAUPT)))
@@ -65,6 +67,7 @@ def main(argv: list[str] | None = None, monitor: str | None = None) -> int:
     takt = QTimer()
     takt.setInterval(100)
     takt.timeout.connect(zustand.tick)
+    lade_vorab()
     engine, fenster = baue_fenster(zustand, lade_tokens(), screen)
     fenster.show()
     takt.start()

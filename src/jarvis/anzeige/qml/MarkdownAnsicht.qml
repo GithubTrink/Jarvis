@@ -78,6 +78,38 @@ Flickable {
                     }
                 }
 
+                // Formel: als Bild gesetzt (image://formel, Mathtext); geht das nicht, steht der Formeltext da
+                Repeater {
+                    model: block.art === "formel" ? 1 : 0
+                    delegate: Item {
+                        width: block.width
+                        height: Math.max(bild.height, roh.visible ? roh.height : 0)
+                        Image {
+                            id: bild
+                            objectName: "formelBild"
+                            source: block.art === "formel" ? "image://formel/" + encodeURIComponent(block.modelData.text) : ""
+                            asynchronous: true
+                            fillMode: Image.PreserveAspectFit
+                            width: Math.min(parent.width, implicitWidth * ansicht.skala)
+                            height: status === Image.Ready ? implicitHeight * width / implicitWidth : 0
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: block.modelData.text
+                        }
+                        Text {
+                            id: roh
+                            objectName: "formelText"
+                            visible: bild.status === Image.Error
+                            width: Math.min(parent.width, ansicht.textBreite * ansicht.skala)
+                            text: block.art === "formel" ? block.modelData.text : ""
+                            textFormat: Text.PlainText
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            font.family: Tok.schrift.familie_mono
+                            font.pixelSize: ansicht.bodyGroesse * ansicht.skala
+                            color: Tok.farbe.text
+                        }
+                    }
+                }
+
                 // Absatz; der erste Absatz ist der Vorspann mit Linie links
                 Repeater {
                     model: block.art === "absatz" ? 1 : 0

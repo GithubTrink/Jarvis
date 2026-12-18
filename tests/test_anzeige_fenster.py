@@ -103,10 +103,12 @@ def test_qml_ohne_netz_und_dateizugriff():
         q = p.read_text(encoding="utf-8")
         for verboten in (
             "XMLHttpRequest", "WebSocket", "openUrlExternally", "FileDialog", "Qt.labs", "FolderListModel",
-            "Qt.include", "Qt.createQmlObject", "Loader", "Image {", "AnimatedImage", "WebView", "onLinkActivated",
+            "Qt.include", "Qt.createQmlObject", "Loader", "AnimatedImage", "WebView", "onLinkActivated",
         ):
             assert verboten not in q, f"{p.name}: {verboten}"
         assert not re.search(r"https?://|file://", q), p.name
+        for quelle in re.findall(r"(?<![\w.])Image\s*\{[^}]*?source:\s*([^\n]+)", q):  # nur eigene Formelbilder
+            assert "image://formel/" in quelle, quelle
         assert "Text.RichText" not in q and "Text.AutoText" not in q and "Text.MarkdownText" not in q
 
 
@@ -128,7 +130,7 @@ def test_jedes_text_element_setzt_plaintext_und_kein_nachladen():
         for rumpf in _bloecke(q, "Text"):
             anzahl += 1
             assert re.search(r"textFormat:\s*Text\.PlainText\b", rumpf), f"{p.name}: Text ohne PlainText"
-        for verboten in ("Image", "Loader", "FontLoader", "createComponent", "createQmlObject"):
+        for verboten in ("Loader", "FontLoader", "createComponent", "createQmlObject"):
             assert not re.search(rf"(?<![\w.]){verboten}\b", q), f"{p.name}: {verboten}"
     assert anzahl >= 6
 

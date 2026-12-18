@@ -376,3 +376,15 @@ def test_cache_der_zeichenpruefung_ist_begrenzt():
     from jarvis.anzeige.markdown import _erlaubt
 
     assert _erlaubt.cache_parameters()["maxsize"] == 4096
+
+
+def test_formel_in_doppelten_dollarzeichen_wird_eigener_block():
+    bloecke = bereite_auf("Text\n\n$$x = \\frac{a}{b}$$\n\nWeiter")
+    assert [b["art"] for b in bloecke] == ["absatz", "formel", "absatz"]
+    assert bloecke[1]["text"] == "x = \\frac{a}{b}"
+
+
+def test_formel_ueber_mehrere_zeilen_und_mit_eckigen_klammern():
+    (a,) = bereite_auf("$$\nx = 1\n+ 2\n$$")
+    (b,) = bereite_auf("\\[ y = 3 \\]")
+    assert a == {"art": "formel", "text": "x = 1 + 2"} and b == {"art": "formel", "text": "y = 3"}

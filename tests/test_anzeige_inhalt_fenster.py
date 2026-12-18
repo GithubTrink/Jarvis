@@ -587,3 +587,28 @@ def test_engine_rendert_grenzfaelle_schnell_und_klein(ui, name):
     assert sum(len(sichtbar(w, n)) for n in namen) <= 400  # gemeinsame Grenze je Dokument
     assert all(len(t) <= 5001 for n in ("absatz", "ueberschrift", "listeneintrag", "tabellenzelle")
                for t in sichtbar(w, n))
+
+
+def test_formel_wird_als_bild_gezeigt_und_unlesbares_als_text(ui):
+    z, fenster = ui
+    z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="$$x = \\frac{1}{2}$$\n\n$$\\unbekannt{x}$$"))
+    def stati():
+        return [aufzaehlung(o, "status") for o in items(fenster) if o.objectName() == "formelBild"]
+
+    ende = time.monotonic() + 15
+    while (len(stati()) != 2 or 2 in stati()) and time.monotonic() < ende:  # 2 = Image.Loading
+        pump(1)
+        time.sleep(0.05)  # QTest.qWait hielte den Python-Interpreter fest, der Bildlade-Thread käme nicht dran
+    status = stati()
+    assert len(status) == 2 and sorted(status) == [1, 3]  # Ready und Error: die zweite Formel scheitert
+    assert sichtbar(fenster, "formelText") == ["\\unbekannt{x}"]
+
+
+def test_kreuz_schliesst_das_inhaltsfenster(ui):
+    z, fenster = ui
+    z.verarbeite(nachricht("langfassung", antwort_id="a", markdown="Hallo"))
+    pump()
+    assert inhaltsfenster().isVisible()
+    z.schliesseInhalt()
+    pump()
+    assert not inhaltsfenster().isVisible() and z.inhaltArt == "leer"

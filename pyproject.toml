@@ -16,6 +16,7 @@ dependencies = [
     "onnxruntime==1.32.0",     # Parakeet TDT (ARCH-001 Nachtrag 2026-12-17)
     "onnx-asr==0.13.0",
     "piper-tts==1.9.2",        # Sprachausgabe, GPL-3.0, nur privater Einsatz (ARCH-001)
+    "matplotlib>=3.9,<4",      # Formelsatz (Mathtext) in der Anzeige
     "PySide6>=6.12,<7",        # Anzeige: Qt Quick/QML (ARCH-004; PO 2026-12-18), LGPL-3.0
 ]
 

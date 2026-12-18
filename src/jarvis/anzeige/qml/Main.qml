@@ -26,6 +26,12 @@ Window {
 
     onClosing: (close) => { close.accepted = false }
 
+    // Fenster mit der Maus verschieben (rahmenlos: das Fenstersystem übernimmt das Ziehen)
+    MouseArea {
+        anchors.fill: parent
+        onPressed: fenster.startSystemMove()
+    }
+
     Column {
         id: spalte
         x: fenster.rand

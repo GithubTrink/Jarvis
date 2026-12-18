@@ -134,6 +134,13 @@ class AnzeigeZustand(QObject):
             return
         self._neu()
 
+    @Slot()
+    def schliesseInhalt(self) -> None:
+        """Kreuz oder Esc am Inhaltsfenster: Langfassung bzw. Schrittansicht lokal wegräumen (bis zur nächsten)."""
+        if self._inhalt != "leer":
+            self._inhalt, self._bloecke, self._schritte = "leer", [], []
+            self.inhaltGeaendert.emit()
+
     @Slot(str, str)
     def schliesseFenster(self, fenster_id: str, ursache: str) -> None:
         """Maus (×) bzw. Esc an einem Zusatzfenster: lokal schließen und dem Kern melden (``fenster_geschlossen``)."""

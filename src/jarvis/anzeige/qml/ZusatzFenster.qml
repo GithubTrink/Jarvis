@@ -50,6 +50,12 @@ Window {
             border.color: Tok.farbe.accent
         }
 
+        MouseArea {
+            width: parent.width
+            height: kopf.y + kopf.height + Tok.space.s * fenster.s
+            onPressed: fenster.startSystemMove()
+        }
+
         Item {
             id: kopf
             x: Tok.space.xl * fenster.s

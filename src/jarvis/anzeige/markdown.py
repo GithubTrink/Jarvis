@@ -5,7 +5,7 @@ Rohes HTML im Markdown bleibt wörtlicher Text; Link- und Bildziele werden verwo
 QML zeigt jedes Feld mit ``Text.PlainText`` (nie Rich-/Auto-/Markdown-Text).
 
 Blockarten: ``h`` (stufe 2|3, text), ``absatz`` (text, vorspann), ``liste`` (geordnet, eintraege), ``tabelle``
-(kopf, zeilen, bei Kürzung gekuerzt=True), ``code`` (text).
+(kopf, zeilen, bei Kürzung gekuerzt=True), ``code`` (text), ``formel`` (text = LaTeX ohne Begrenzer).
 """
 
 from __future__ import annotations
@@ -31,6 +31,9 @@ HINWEIS = "… gekürzt"
 _VERBOTEN = frozenset({"Cc", "Cf", "Zl", "Zp"})
 _ZUSATZ = frozenset("\u034f\u115f\u1160\u3164\uffa0")
 _FENCE = re.compile(r"^\s*(```|~~~)")
+_FORMEL = re.compile(r"^\s*(?:\$\$(.+?)\$\$|\\\[(.+?)\\\])\s*$")
+_FORMEL_ZAUN = re.compile(r"^\s*(?:\$\$|\\\[)\s*$")
+_FORMEL_ENDE = re.compile(r"^\s*(?:\$\$|\\\])\s*$")
 _KOPF = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)$")
 _LISTE = re.compile(r"^\s*([-*+]|\d+[.)])\s+(.*)$")
 _FETT = re.compile(r"\*\*((?:[^*]|\*(?!\*))+?)\*\*|__((?:[^_]|_(?!_))+?)__")
@@ -160,7 +163,18 @@ def bereite_auf(markdown: str, vorspann: bool = True) -> list[dict]:
             abgeschnitten = True
             break
         rest -= 1  # dieser Block
-        if _FENCE.match(z):
+        if m := _FORMEL.match(z):
+            bloecke.append({"art": "formel", "text": _kuerze(m.group(1) or m.group(2)).strip()})
+            i += 1
+        elif _FORMEL_ZAUN.match(z):
+            i += 1
+            teile: list[str] = []
+            while i < n and not _FORMEL_ENDE.match(zeilen[i]):
+                teile.append(zeilen[i].strip())
+                i += 1
+            i += 1  # schließender Begrenzer (oder Ende)
+            bloecke.append({"art": "formel", "text": _kuerze(" ".join(teile)).strip()})
+        elif _FENCE.match(z):
             zaun = _FENCE.match(z).group(1)
             i += 1
             code: list[str] = []
