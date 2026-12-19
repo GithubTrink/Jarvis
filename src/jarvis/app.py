@@ -35,6 +35,7 @@ import numpy as np
 from jarvis.config import KonfigFehler, lade
 from jarvis.config.schema import Konfiguration
 from jarvis.core.antwortmodus import Antwortmodus
+from jarvis.core.ausgabe import Ausgabe as Dateiausgabe
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import ZWISCHENMELDUNG_TEXT, Dialog, Zustand
 from jarvis.core.gedaechtnis import Gedaechtnis, modell_zusammenfasser
@@ -328,8 +329,9 @@ class Laufzeit:
         gedaechtnis = None if wurzel is None else Gedaechtnis(
             wurzel, EchtzeitUhr(), modell_zusammenfasser(self.modell), schwaerzer=self.schwaerzer)
         verlauf = None if wurzel is None else Verlauf(wurzel, EchtzeitUhr(), self.schwaerzer)
+        ausgabe = None if wurzel is None else Dateiausgabe(self.konf.ausgabe, wurzel, EchtzeitUhr(), self.schwaerzer)
         self.orchestrator = Orchestrator(self.modell, self.konf.modelle, self.befehle, bauer, self.modus,
-                                         fliesstext=True, gedaechtnis=gedaechtnis, verlauf=verlauf,
+                                         fliesstext=True, gedaechtnis=gedaechtnis, verlauf=verlauf, ausgabe=ausgabe,
                                          protokoll=None if wurzel is None else Anfrageprotokoll(
                                              wurzel, EchtzeitUhr(), self.schwaerzer, self.konf.preise))
         self._richte_eingabe_ein()

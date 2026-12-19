@@ -251,3 +251,19 @@ def test_modus_schritte_verlangt_schritte():
     assert pruefe(obj)
     obj["meta"]["schritte"] = [{"nr": 1, "sprechtext": "Erst das.", "anzeige": ""}]
     assert pruefe(obj) == []
+
+
+# ── TASK-118: datei_schreiben ────────────────────────────────────────────────────────────
+
+
+def test_datei_schreiben_mit_titel_und_format_ist_gueltig():
+    assert pruefe(_mit_aktion("datei_schreiben", {"titel": "Cronjob", "format": "md"})) == []
+
+
+@pytest.mark.parametrize("argumente", [
+    {"format": "md"}, {"titel": "x"}, {"titel": "", "format": "md"}, {"titel": "x" * 81, "format": "md"},
+    {"titel": "x", "format": "sh"}, {"titel": "x", "format": "md", "pfad": "/etc/x"},
+    {"titel": "x", "format": "md", "inhalt": "boese"},
+])
+def test_datei_schreiben_verlangt_titel_und_format_und_nimmt_keinen_pfad_oder_inhalt(argumente):
+    assert pruefe(_mit_aktion("datei_schreiben", argumente))

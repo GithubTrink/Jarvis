@@ -134,6 +134,17 @@ class Anzeige:
     fenster: Fenster
 
 
+@dataclass(frozen=True)
+class AusgabeKonf:
+    ordner: str
+    formate: tuple[str, ...]
+    max_bytes: int
+    max_dateien_tag: int
+    max_ordner_bytes: int
+    immer_erlaubt: bool
+    befehl_woerter: tuple[str, ...]
+
+
 # Dateiname → Feld in Konfiguration und Schema der Datei.
 DATEIEN: dict[str, tuple[str, type]] = {
     "befehle.yaml": ("befehle", Befehle),
@@ -142,6 +153,7 @@ DATEIEN: dict[str, tuple[str, type]] = {
     "preise.yaml": ("preise", Preise),
     "audio.yaml": ("audio", Audio),
     "anzeige.yaml": ("anzeige", Anzeige),
+    "ausgabe.yaml": ("ausgabe", AusgabeKonf),
 }
 
 
@@ -153,4 +165,5 @@ class Konfiguration:
     preise: Preise
     audio: Audio
     anzeige: Anzeige
+    ausgabe: AusgabeKonf
     warnungen: tuple[str, ...] = ()

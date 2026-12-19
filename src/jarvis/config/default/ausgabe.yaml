@@ -1,0 +1,20 @@
+# ausgabe.yaml – Dateiausgabe (TASK-118, ARCH-051). Der Kern legt nur Monatsordner an, nie die Wurzel.
+ordner: "~/NetworkDrives/Data/JarvisOut"
+# Positivliste; ausführbare und aktive Endungen sind zusätzlich fest gesperrt. „pdf“ folgt mit TASK-124.
+formate: ["md"]
+# 0 = keine Größengrenze je Datei (PO 2026-12-19)
+max_bytes: 0
+# 0 = keine Grenze für die Anzahl neuer Dateien je Tag
+max_dateien_tag: 0
+# 0 = keine Grenze für die Gesamtgröße des Ausgabeordners (Bytes)
+max_ordner_bytes: 0
+# true = Jarvis schreibt ohne Rückfrage (sonst fragt er beim ersten Mal und merkt sich „immer“)
+immer_erlaubt: false
+# Ganze Äußerung, ohne Modellaufruf: die letzte Langfassung als Datei ablegen
+befehl_woerter:
+  - "schreib mir das als datei"
+  - "jarvis schreib mir das als datei"
+  - "schreib das als datei"
+  - "jarvis schreib das als datei"
+  - "speichere das als datei"
+  - "jarvis speichere das als datei"

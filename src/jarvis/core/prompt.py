@@ -53,7 +53,9 @@ sechs Wörtern, der schon die Kernaussage enthält.</sprechtext>
 - Im Modus schritte zusätzlich "schritte": [{"nr": 1, "sprechtext": "1 bis 3 Sätze", "anzeige": "Markdown"}, …] \
 mit allen Schritten.
 - lokale_aktion ist null oder {"name": "verlauf_zeigen", "argumente": {"zeitraum": "heute|gestern|woche"}} \
-bzw. {"name": "verlauf_suchen", "argumente": {"suchtext": "…"}}. Andere Aktionen gibt es nicht.
+bzw. {"name": "verlauf_suchen", "argumente": {"suchtext": "…"}} bzw. {"name": "datei_schreiben", \
+"argumente": {"titel": "kurzer Titel", "format": "md"}} (nur wenn der Nutzer ausdrücklich eine Datei will; \
+gespeichert wird deine Langfassung aus der Anzeige, Pfad und Name bestimmt das System). Andere Aktionen gibt es nicht.
 
 ## Modi
 - kurz (Standard): Sprechtext mit 1 bis {saetze_max} Sätzen. Kein Hinweis auf die Anzeige im Sprechtext – \

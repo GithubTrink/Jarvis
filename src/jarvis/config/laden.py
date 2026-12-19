@@ -221,6 +221,12 @@ def _pruefe_inhalt(datei: str, wert) -> None:
         for name, befehl in wert.befehle.items():
             if not befehl.woerter:
                 raise _Ungueltig(f"befehle.{name}.woerter", "mindestens ein Wort nötig")
+    elif datei == "ausgabe.yaml":
+        if not wert.ordner.strip():
+            raise _Ungueltig("ordner", "Ordner nötig")
+        for feld in ("max_bytes", "max_dateien_tag", "max_ordner_bytes"):
+            if getattr(wert, feld) < 0:
+                raise _Ungueltig(feld, "ganze Zahl ≥ 0 erwartet")
 
 
 def _pruefe_betrag(schluessel: str, wert: float | None, maximum: float | None = None) -> None:

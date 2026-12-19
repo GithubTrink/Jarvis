@@ -26,6 +26,7 @@ from enum import StrEnum
 from jarvis.config.schema import Modelle
 from jarvis.core.anfrage import FEHLERMELDUNG, Ergebnis, frage_geprueft
 from jarvis.core.antwortmodus import Antwortmodus, saetze
+from jarvis.core.ausgabe import Ausgabe, AusgabeFehler
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.gedaechtnis import Gedaechtnis
 from jarvis.core.ports import Anfrage
@@ -53,8 +54,12 @@ class Orchestrator:
     def __init__(self, modell: Modell, konf: Modelle, befehle: Befehlssatz, bauer: PromptBauer,
                  antwortmodus: Antwortmodus, *, fliesstext: bool = False,
                  gedaechtnis: Gedaechtnis | None = None, verlauf: Verlauf | None = None,
-                 protokoll: Anfrageprotokoll | None = None) -> None:
+                 protokoll: Anfrageprotokoll | None = None, ausgabe: Ausgabe | None = None) -> None:
         self._protokoll = protokoll
+        self._ausgabe = ausgabe
+        self._ausgabe_woerter = (
+            {tuple(normalisiere(w)) for w in ausgabe.befehl_woerter} if ausgabe is not None else set())
+        self._offen: tuple[str, str, str, str] | None = None  # (Titel, Format, Markdown, Quelle); wartet auf Antwort
         self._spur: dict = {}
         self._verlauf = verlauf
         self._gedaechtnis = gedaechtnis
@@ -95,9 +100,20 @@ class Orchestrator:
                                   "cache_schreiben": n.cache_schreiben},
                        "kosten_usd": self._protokoll.kosten_usd(self._konf.ebenen[s["ebene"]].id, n),
                        "kosten_status": "geschaetzt", "eskaliert_von": s.get("eskaliert_von")}
+        if "aktion" in s:
+            felder["aktion"] = s["aktion"]
         self._protokoll.schreibe(**felder)
 
     def _bearbeite(self, anfrage: Anfrage, abbruch: Abbruchsignal) -> Iterator[str]:
+        if self._ausgabe is not None:
+            if (antwort := self._ausgabe_antwort(anfrage.text)) is not None:
+                self._spur["weg"] = "lokale_aktion"
+                yield antwort
+                return
+            if tuple(normalisiere(anfrage.text)) in self._ausgabe_woerter:
+                self._spur["weg"] = "lokale_aktion"
+                yield from self._ausgabe_befehl()
+                return
         treffer = self._befehle.erkenne(anfrage.text)
         if treffer is not None:
             self._spur["weg"] = "befehl"
@@ -140,6 +156,7 @@ class Orchestrator:
             self._verlauf.protokolliere("user", anfrage.text)
             self._verlauf.protokolliere("assistant", ergebnis.sprechtext)
             sprech += self._lokale_aktion(ergebnis.objekt["meta"].get("lokale_aktion"))
+        sprech += self._datei_aktion(ergebnis.objekt)
         yield from _ohne_bereits_gesprochenen(sprech, erster)
 
     def _gedaechtnis_befehl(self, text: str) -> str | None:
@@ -174,6 +191,57 @@ class Orchestrator:
         if markdown:
             self._befehle.zeige_verlauf(markdown)
         return [sprech]
+
+    # ── Dateiausgabe (TASK-118) ─────────────────────────────────
+
+    def _datei_aktion(self, objekt: dict) -> list[str]:
+        """``datei_schreiben{titel, format}``: schreibt die Langfassung; Pfad, Name und Inhalt bestimmt der Kern."""
+        aktion = objekt["meta"].get("lokale_aktion")
+        if self._ausgabe is None or not aktion or aktion.get("name") != "datei_schreiben":
+            return []
+        argumente = aktion.get("argumente") or {}
+        markdown = (objekt.get("anzeige") or "").strip() or (objekt.get("sprechtext") or "").strip()
+        return [self._schreibe_datei(str(argumente.get("titel", "")), str(argumente.get("format", "md")), markdown,
+                                     "modell")]
+
+    def _ausgabe_befehl(self) -> Iterator[str]:
+        markdown = self._befehle.letzte_langfassung()
+        if not markdown:
+            yield "Ich habe gerade nichts zum Speichern."
+            return
+        zeile = next((z.lstrip("# ").strip() for z in markdown.splitlines() if z.strip()), "")
+        yield self._schreibe_datei(zeile, "md", markdown, "befehl")
+
+    def _schreibe_datei(self, titel: str, fmt: str, markdown: str, quelle: str, *, freigegeben: bool = False) -> str:
+        assert self._ausgabe is not None
+        self._spur["aktion"] = "datei_schreiben"
+        if not (freigegeben or self._ausgabe.erlaubt):
+            self._offen = (titel, fmt, markdown, quelle)
+            return "Soll ich Dateien in den Ausgabeordner schreiben? Sag ja, immer oder nein."
+        try:
+            erg = self._ausgabe.schreibe(titel, fmt, markdown, quelle)
+        except AusgabeFehler as fehler:
+            self._spur["ergebnis"] = "fehler"
+            return fehler.meldung
+        self._befehle.melde(f"Gespeichert: {erg.pfad.name}")
+        return f"Gespeichert als {erg.pfad.name}, im Ausgabeordner."
+
+    def _ausgabe_antwort(self, text: str) -> str | None:
+        """Antwort auf die Rückfrage („ja“, „immer“, „nein“); alles andere verwirft sie und läuft normal weiter."""
+        if self._offen is None:
+            return None
+        titel, fmt, markdown, quelle = self._offen
+        self._offen = None
+        woerter = set(normalisiere(text))
+        if woerter & {"nein", "nicht", "abbrechen"}:
+            return "Gut, ich habe nichts gespeichert."
+        if "immer" in woerter:
+            assert self._ausgabe is not None
+            self._ausgabe.erlaube_immer()
+        elif not woerter & {"ja", "einmal", "okay", "gern", "gerne", "klar"}:
+            return None
+        self._spur["aktion"] = "datei_schreiben"
+        return self._schreibe_datei(titel, fmt, markdown, quelle, freigegeben=True)
 
     @property
     def hat_gedaechtnis(self) -> bool:

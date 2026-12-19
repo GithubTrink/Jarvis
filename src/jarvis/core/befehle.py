@@ -105,6 +105,14 @@ class Befehlssatz:
         """Kurze Äußerung aus der konfigurierbaren Liste („Stopp“ „Halt“ „Moment“)."""
         return tuple(normalisiere(text)) in self._verwerfen
 
+    def letzte_langfassung(self) -> str | None:
+        """Markdown der zuletzt gezeigten Langfassung (für die Dateiausgabe)."""
+        return self._langfassungen[-1][1] if self._langfassungen else None
+
+    def melde(self, text: str) -> None:
+        """Kurze Meldung in der Anzeige (Dateiname nach dem Speichern)."""
+        self._anzeige({"typ": "meldung", "stufe": "info", "text": text, "dauer_s": 8})
+
     # ── Zustand der Anzeige, den der Kern kennen muss ───────────
 
     def melde_fenster(self, fenster_id: str) -> None:

@@ -114,7 +114,7 @@ Der Kern setzt daraus das Objekt `{sprechtext, anzeige, meta}` zusammen und prü
 | `meta.sicherheit`, `meta.eskalation` | Grundlage der Eskalation | CORE-013 |
 | `meta.thema_abgeschlossen` | zurück zu „kurz“ | CORE-005 |
 | `meta.schritte[]` | alle Schritte (Pflicht bei `modus = schritte`) | CORE-004, UI-005 |
-| `meta.lokale_aktion` | `verlauf_zeigen` / `verlauf_suchen` (nur lesend, Rechteprüfung) | UI-006, MEM-004 |
+| `meta.lokale_aktion` | `verlauf_zeigen` / `verlauf_suchen` (nur lesend, Rechteprüfung); `datei_schreiben{titel, format}` (TASK-118: schreibt nur die Langfassung in den Ausgabeordner, kein Pfad, kein Name, kein Inhalt vom Modell) | UI-006, MEM-004, AUS-01 |
 
 Eskalation: Ebene 1 beginnt den Strom stattdessen mit `<eskalation ebene="ebene_2" grund="…"/>`; dann wird nichts gesprochen und die größere Ebene angefragt (ARCH-003).
 
