@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: [TASK-116, TASK-119]
 sprint: null
 release: "0.1.0"
-status: backlog
+status: ready
 owner: R4-BE
 change:
   reason: new_feature
@@ -15,6 +15,7 @@ change:
   summary: "Stufe 1a, Zerlegung 1a-11 aus docs/discovery/stufe-1a-konzept.md §18"
 history:
   - { ts: 2026-12-19T00:00:00Z, by: R4, event: created, to: backlog, note: "aus Konzept Stufe 1a (1a-11)" }
+  - { ts: 2026-12-19T00:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Welle 3 vom PO freigegeben" }
 ---
 
 ## Beschreibung
@@ -36,5 +37,5 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
-- 2026-12-19: Akzeptanzkriterien Welle 3 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).
-- 2026-12-19: Die Operationen aus Konzept 1a-15 (veraltet, verschieben, teilen, zusammenführen, archivieren) und die Tag-Pflege 1a-16 (`tag_synonym`, `tag_bereich`) haben noch keine Tickets; Nummern 125/126 sind frei. Anlegen nach Entscheidung des PO.
+- 2026-12-19: Akzeptanzkriterien Welle 3 ergänzt (Freigabe durch den PO am 2026-12-19, Stand `ready`).
+- 2026-12-19: Die Operationen aus Konzept 1a-15 (veraltet, verschieben, teilen, zusammenführen, archivieren) und die Tag-Pflege 1a-16 (`tag_synonym`, `tag_bereich`) sind jetzt TASK-125 und TASK-126 (Welle 4).

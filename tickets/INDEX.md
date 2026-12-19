@@ -126,14 +126,18 @@
 | TASK-122 | Stufe 1a: `MEMORY.md` als erzeugte Themenliste; getrennte Prompt-Budgets |
 | TASK-123 | Stufe 1a: Themenabruf im Dialog und lokale Aktion `gedaechtnis_zeigen` |
 | TASK-124 | Stufe 1a: Tag-Statistik (`tag_vorkommen`), Gruppenbildung, Auftrag `themenpflege` |
+| TASK-125 | Stufe 1a: Operationen Teil 2: veraltet, verschieben, teilen, zusammenführen, archivieren; Betriebsart `probe`/`auto` |
+| TASK-126 | Stufe 1a: Tag-Pflege: Synonyme, Hierarchie, `Tags.md` |
 | TASK-127 | Stufe 1a: Dateiausgabe PDF über Hilfsprozess; weitere Formate auf Wunsch |
 | TASK-128 | Stufe 1a: Datenklassen an der Prompt-Stelle kennzeichnen, Schalter je Klasse (Vorgabe nach DEC-005), Protokoll je Aufruf ohne Inhalt |
 | TASK-129 | Stufe 1a: Fehlerdeutung, Abkühlen, Tages- und Minutengrenzen, Eignungstest |
 | TASK-130 | Stufe 1a: Rücknahme (Befehl und Kommandozeile), Prüflauf nach dem Schreiben, Notbremse |
 | TASK-131 | Stufe 1a: Mensch ↔ KI: Prüfsummen, `gesperrt`, „Mensch gewinnt“, `.obsidian` unberührt; Obsidian-Prüfer |
+| TASK-132 | Stufe 1a: Suche: Themen und Tags im Index; „Vergiss …“ über Themendateien |
 | TASK-133 | Stufe 1a: Prozessaufsicht: Unit `jarvis-gedaechtnis`, Priorität, Dateirechte, getrennte Schlüssel, Startprüfung |
 | TASK-134 | Stufe 1a: Härtung Ausgabe: Verknüpfungen, Grenzen, fehlendes Laufwerk/Warteschlange, Sperrliste Endungen |
 | TASK-135 | Stufe 1a: Härtung Gedächtnis: Injektions-Testsatz erweitern, Auffälligkeitsfilter, Katalog als Fremdinhalt |
+| TASK-136 | Stufe 1a: Aufbewahrung (Versionen, Papierkorb, Wortlaut) als Auftrag; Sicherung nimmt Sperre, Ausnahmen |
 | TASK-137 | Stufe 1a: Dokumente nachziehen (Abschnitt 17), Threat Model, Rechtematrix; Sichtprüfung Obsidian durch den PO |
 | TASK-138 | Stufe 1a: SVG: Wert `svg` in der IPC reservieren, Sperrliste, Anforderung SIC-23 |
 | TASK-139  | Debug-Audio in den Projektordner (logs/debug) statt ~/.jarvis/debug |
