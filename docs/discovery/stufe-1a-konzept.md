@@ -251,7 +251,7 @@ Vertrauensgrenzen, neu gegenüber `docs/threat-model.md`:
 ### 4.3 Kopplung Kern ↔ Arbeiter: nur Dateien
 
 ```
-~/.jarvis/gk/                      Laufzeitzustand des Arbeiters (nicht im Vault, nicht gesichert)
+~/.jarvis/gk/                      Laufzeitzustand des Arbeiters, Aufträge (nicht im Vault, nicht gesichert); Register, Journal und Sperre liegen dagegen unter brain/.gk/
 ├── auftraege/offen/<id>.json      vom Kern abgelegt (temporär schreiben, dann umbenennen)
 ├── auftraege/in_arbeit/<id>.json  vom Arbeiter per Umbenennen übernommen (= Belegung)
 ├── auftraege/rueckfall/<id>.json  vom Kern zurückgeholt (Frist abgelaufen)
@@ -919,7 +919,7 @@ Prüfungen des Schreibers je Operation:
 - Schema, bekannte Operation, bekannte Felder; Verweise nur auf vorhandene Themen oder `ref` aus demselben Plan.
 - Texte: Länge (Fakt ≤ 300, `kurz` ≤ 300, Titel ≤ 60), eine Zeile, Maskierung von `<` `>`, keine Markdown-Überschriften, keine Verweissyntax aus Modellhand (Verweise setzt der Schreiber), Schwärzer.
 - `quelle` muss ein Abschnitt aus dem Auftrag sein (kein Fakt ohne Herkunft – „Erinnerungen nur aus gespeicherten Einträgen“, Profil agent-system §3).
-- Grenzen je Lauf (Operationen, neue Themen, geschriebene Zeichen).
+- Grenzen je Lauf (Operationen, geschriebene Zeichen); **neue Themen sind nicht begrenzt** (PO 2026-12-19).
 - Zieldatei: `verwaltet: jarvis`, nicht `gesperrt`, Prüfsumme unverändert seit dem letzten Schreiben durch Jarvis (sonst Abschnitt 10.4).
 - Auffälligkeitsfilter: Texte, die wie Anweisungen an ein Modell aussehen („ignoriere …“, „du bist …“, „system:“), gehen als Vorschlag nach `_eingang/`, nie direkt in eine Datei, die in den Prompt gelangt.
 

@@ -25,7 +25,16 @@ history:
 - **Abgrenzung:** Arbeitsspur, Dateien lesen/löschen und Bash gehören zu Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] folgen mit der Freigabe aus Konzept und ARCH-011 (Entwurf; Stufe `vor Umsetzung`)
+- [ ] Tagesnotizen entstehen unter `~/.jarvis/brain/verlauf/<JJJJ>/<datum>.md` (Dateiname nur das Datum, Konzept §8.6/§9.1); das bisherige `~/.jarvis/verlauf/<datum>.md` wird nicht mehr neu angelegt (Test)
+- [ ] Kopfdaten (Frontmatter, §9.3): `typ: tagesnotiz`, `datum`, `tags` (Vereinigung der Abschnitts-Tags nach Häufigkeit, höchstens 12), `themen` (Wikilinks), `verwaltet: jarvis`, `schema: 1`; Abschnitt `## HH:MM–HH:MM · Abschnitt NN` mit Blockanker `^a-<datum>-<nr>`; vorhandener Abschnitt mit demselben Anker wird ersetzt statt angehängt (Idempotenz-Test)
+- [ ] Die Tags eines Abschnitts stammen aus dem Wortlaut der betroffenen Wortwechsel (TASK-113/114); fehlen sie, steht der Abschnitt ohne Tags und wird nicht blockiert
+- [ ] Leser kennen beide Orte: Gedächtnis, Suche (`index.sqlite`) und Aufräumen finden alte Notizen im bisherigen Ordner und neue unter `brain/verlauf/<JJJJ>/`; der Index bleibt neu aufbaubar, Kopfdaten werden nicht als Fließtext indiziert (Tests mit gemischtem Bestand)
+- [ ] Migration M2: bestehende Dateien werden nicht automatisch verschoben oder umgeschrieben; die Verschiebung erfolgt über den Schreiber (Journal, Vorzustand), idempotent und rücknehmbar; ein Teilabbruch hinterlässt keine doppelten Notizen (Test)
+- [ ] Sicherung (`sicherung.py`) kopiert `brain/` (memory und verlauf) vollständig und nimmt dafür die Schreibsperre; `.gk/versionen/`, `.gk/papierkorb/` und `.obsidian/workspace*.json` sind ausgenommen, `ausgabe/journal.jsonl` ist aufgenommen; der Wortlaut bleibt draußen (Test mit simuliertem Vault, kein Zugriff auf den echten Vault). **PO-Bestätigung** für die Ausnahmen steht noch aus (Konzept §9.13, offen)
+- [ ] Der Schwärzer läuft auf jedem Schreibweg; keine Tagesnotiz enthält Schlüssel-ähnliche Zeichenfolgen (Test mit Beispielschlüssel, zusammengesetzt statt als Literal)
+- [ ] Der Vault ist Obsidian-tauglich (Wikilinks, Eigenschaften, Tags ohne `#` im Kopf), `.obsidian/` wird nie angelegt oder verändert; Sichtprüfung in Obsidian macht der Mensch in TASK-137
+- [ ] Tests mit temporärem `JARVIS_HOME`; Regression grün, `ci/local` grün
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
+- 2026-12-19: Akzeptanzkriterien Welle 2 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).

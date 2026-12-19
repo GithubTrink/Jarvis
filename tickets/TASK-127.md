@@ -25,7 +25,14 @@ history:
 - **Abgrenzung:** Arbeitsspur, Dateien lesen/löschen und Bash gehören zu Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] folgen mit der Freigabe aus Konzept und ARCH-011 (Entwurf; Stufe `vor Umsetzung`)
+- [ ] Die Aktion `datei_schreiben` und der Befehl akzeptieren `format = pdf` (Schema erlaubt es bereits, TASK-118); die Positivliste in `ausgabe.yaml` enthält danach `md` und `pdf` (Test)
+- [ ] PDF entsteht in einem **kurzlebigen Hilfsprozess** (Markdown → `QTextDocument` → `QPdfWriter`, Plattform `offscreen`, keine neue Abhängigkeit, E-5 Option P1, PO 2026-12-19 angenommen); der Hilfsprozess bekommt keine Schlüssel und keine Umgebung außer der Minimalumgebung (`sec/umgebung.py`), hat ein Zeitlimit und wird bei Zeitüberschreitung beendet (Tests mit Fake-Hilfsprozess)
+- [ ] Kein HTML aus dem Modell, keine Bilder, keine externen Verweise im PDF (gleiche Regeln wie in der Anzeige); aktive Inhalte sind ausgeschlossen (Test mit eingebettetem HTML/Link)
+- [ ] Layout nach den ersten Dateien bewerten (PO 2026-12-19): Versuch mit Tabellen, Umlauten, Code, Seitenumbruch; Bericht oder Notiz im Ticket mit Beispiel-PDF (synthetischer Inhalt) – ob das Schriftbild reicht, entscheidet der PO
+- [ ] Dieselben Regeln wie TASK-118 gelten unverändert für PDF: Namensbildung, nur neue Dateien (`O_EXCL`), Verknüpfungen abgelehnt, atomar, Schwärzer vor der Umwandlung, Journal ohne Inhalt, Erlaubnis „immer“; Fehler des Hilfsprozesses führen zu einer verständlichen Meldung und lassen keine Teildatei zurück (Test)
+- [ ] Weitere Formate (`txt`, `csv`, …) nur über die Positivliste in der Konfiguration; ausführbare und aktive Endungen (`sh, py, html, js, exe, svg`) bleiben gesperrt, auch bei geänderter Konfiguration (Test); SVG bleibt TASK-138
+- [ ] Tests ohne echten Ausgabeordner (nur `tmp_path`), die Qt-Tests laufen auf dem virtuellen Desktop (offscreen/xvfb); Regression grün, `ci/local` grün
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
+- 2026-12-19: Akzeptanzkriterien Welle 2 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).
