@@ -92,7 +92,7 @@ history:
 
 ## Akzeptanzkriterien
 - [ ] SWR-CORE-015: Mit Fake-Modell wird je Anfrage aus Tokenverbrauch und Preistabelle berechnet (Abweichung ≤ 1 % vom Sollwert) und als Schätzung markiert; in Stufe 1 ist kein Admin- oder Organisationsschlüssel nötig; Summen stimmen nach Tages- und Monatswechsel.
-- [ ] SWR-CORE-016: Bei 80 % genau eine Warnung je Monat; bei 10,01 USD Tageskosten genau eine Tageswarnung als Banner, weitere Aufrufe gehen durch; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab dem Stichtag wieder Claude.
+- [x] SWR-CORE-016: entfällt durch Entscheidung PO 2026-12-19 (DEC-007)
 
 ## Auswirkungsanalyse
 Teil von EPIC-002 (Stufe 1).

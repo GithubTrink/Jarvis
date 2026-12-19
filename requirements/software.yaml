@@ -245,9 +245,9 @@ requirements:
     source: [ORC-05, NFA-07, K-05, "PO 2026-12-16"]
   - id: SWR-CORE-016
     parent: SYS-REQ-COST-001
-    title: Warnung und Stopp beim Guthaben
-    text: Der Abrechnungsmonat beginnt am 11. (Konfiguration budget.stichtag). Bei 80 % des Monatsguthabens muss Jarvis einmal warnen. Übersteigen die Kosten eines Tages 10 USD (Konfiguration budget.tageswarnung_usd), zeigt die Anzeige einmal je Tag eine Warnung, ohne Modellaufrufe zu sperren (DEC-001). Bei 100 % muss er für Claude-Aufrufe bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang ausweichen (SWR-CORE-014) und den Wechsel ansagen; ist keiner konfiguriert (Stand Stufe 1), verweigert er Modellaufrufe. Befehle und Statusleiste laufen weiter.
-    acceptance: Bei 80 % genau eine Warnung je Monat; bei 10,01 USD Tageskosten genau eine Tageswarnung als Banner, weitere Aufrufe gehen durch; bei 100 % mit konfigurierter Alternative gehen Aufrufe an den Alternativ-Adapter (Fake) und die Statusleiste zeigt ihn; ohne Alternative zählt der Fake-Adapter 0 Aufrufe; Befehle funktionieren; ab dem Stichtag wieder Claude.
+    title: Warnung und Stopp beim Guthaben (ENTFALLEN, DEC-007)
+    text: ENTFALLEN durch Entscheidung PO 2026-12-19 (DEC-007). Keine Warnung, keine Sperre, kein Ausweichzugang bei Kosten; Kosten werden geschätzt, aufsummiert und angezeigt (SWR-CORE-015). Frühere Fassung - Der Abrechnungsmonat beginnt am 11. (Konfiguration budget.stichtag); Warnung bei 80 % des Monatsguthabens, Tageswarnung ab 10 USD (DEC-001), Ausweichzugang oder Sperre bei 100 %.
+    acceptance: Entfallen (DEC-007); kein Test erforderlich.
     verification: [unit]
     source: [ORC-05]
 

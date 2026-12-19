@@ -130,7 +130,7 @@ korrekturen: []             # Fremdverbrauch, z. B. { monat: "2026-12", usd: 3.2
 - Fehlt ein Preis für ein Modell, verweigert der Kern Aufrufe dieses Modells (lieber kein Aufruf als ungezählte Kosten).
 - Kategorien: `dialog`, `hintergrund`, `ausweich`, `korrektur`. Getrennte Summen (Profil §6). Tageslimits: keine (DEC-001); Obergrenze Hintergrundläufe vorgeschlagen (P-04).
 - Abgebrochene Anfragen: gebucht werden die gemeldeten Tokens; meldet der Anbieter beim Abbruch keine Nutzung, wird Eingabe vollständig + Ausgabe geschätzt gebucht (konservativ).
-- Warnung bei 80 % genau einmal je Monat; bei 100 % bis zum Stichtag Umschalten auf den Ausweichzugang mit Ansage, ohne Ausweichzugang Sperre; Befehle, Statusleiste, Anzeige laufen weiter (SWR-CORE-016). Ausweichkosten werden getrennt gebucht und zählen nicht gegen das Claude-Guthaben.
+- **Entfallen (DEC-007, 2026-12-19):** früher – Warnung bei 80 % genau einmal je Monat; bei 100 % bis zum Stichtag Umschalten auf den Ausweichzugang mit Ansage, ohne Ausweichzugang Sperre; Befehle, Statusleiste, Anzeige laufen weiter (SWR-CORE-016). Ausweichkosten werden getrennt gebucht und zählen nicht gegen das Claude-Guthaben.
 
 ### 4.2 Abschätzung Tageskosten (Größenordnung)
 

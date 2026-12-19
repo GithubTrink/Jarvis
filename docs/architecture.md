@@ -293,7 +293,7 @@ Alle 44 SWR aus `requirements/software.yaml`. Erstgenannte Komponente ist verant
 | SWR-CORE-013 | Gestufte Modellwahl | ARCH-015, ARCH-023 | Kriterien in `modelle.yaml` |
 | SWR-CORE-014 | Austauschbarer Modellzugang | ARCH-017 | ARCH-002; statische Importprüfung im CI |
 | SWR-CORE-015 | Kosten je Anfrage (Anbieter, sonst Schätzung) | ARCH-018, ARCH-017, ARCH-024 | Kostenabfrage braucht Admin-Zugang, Verzögerung – K-05, P-14 |
-| SWR-CORE-016 | Warnung, Ausweichzugang bzw. Stopp | ARCH-018, ARCH-015, ARCH-017, ARCH-026 | Ausweichzugang P-15 |
+| SWR-CORE-016 | **entfallen (DEC-007)** – Warnung, Ausweichzugang bzw. Stopp | ARCH-018, ARCH-015, ARCH-017, ARCH-026 | Ausweichzugang P-15 |
 | SWR-MEM-001 | Kurzzeitgedächtnis mit Verdichtung | ARCH-019, ARCH-016 | letzte 4 Beiträge wörtlich, `docs/model-setup.md` §3 |
 | SWR-MEM-002 | Langzeitgedächtnis + Profil (Markdown) | ARCH-019, ARCH-016 | ARCH-006 |
 | SWR-MEM-003 | Aufräumen nach 10 min | ARCH-019, ARCH-013, ARCH-028 | Hintergrundauftrag, Kosten Kategorie „hintergrund“ |
