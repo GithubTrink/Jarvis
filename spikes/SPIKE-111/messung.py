@@ -479,7 +479,7 @@ def teil_probe(lauf: Lauf, kand: list[dict], anzahl: int) -> list[dict]:
     nachricht = [{"role": "user", "content": "Antworte mit genau: OK"}]
     for m in kand[:anzahl]:
         r: dict = {"id": m["id"], "kontext": m.get("context_length")}
-        a = lauf.chat("probe", m["id"], nachricht, 20)
+        a = lauf.chat("probe", m["id"], nachricht, 300)  # Denkmodelle brauchen Luft für ihr Nachdenken
         r.update(
             status=a.status,
             erstes_ms=None if a.t_erstes is None else round(a.t_erstes * 1000),
@@ -487,7 +487,7 @@ def teil_probe(lauf: Lauf, kand: list[dict], anzahl: int) -> list[dict]:
             antwort_ok=a.text.strip().rstrip(".").upper() == "OK",
             deutung=lauf.sauber(deute(a.status, a.fehler)),
         )
-        d = lauf.chat("deny", m["id"], nachricht, 20, deny=True)
+        d = lauf.chat("deny", m["id"], nachricht, 300, deny=True)
         r.update(deny_status=d.status, deny_deutung=lauf.sauber(deute(d.status, d.fehler)))
         ergebnisse.append(r)
     return ergebnisse
@@ -501,7 +501,7 @@ def teil_plan(lauf: Lauf, modelle: list[str], faelle: int) -> list[dict]:
         for i in range(faelle):
             stichwort, prompt = fall_prompt(i)
             a = lauf.chat(
-                f"fall{i + 1}", mid, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}], 500
+                f"fall{i + 1}", mid, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}], 1500
             )
             streng, grund = pruefe_plan(a.text, False) if a.status == 200 else (False, deute(a.status))
             tolerant = pruefe_plan(a.text, True)[0] if a.status == 200 else False
@@ -706,7 +706,7 @@ def main() -> int:
                 felder = datenschutzfelder(transport.endpunkte(r["id"]))
                 endpunkte[r["id"]] = felder
         if "plan" in teile:
-            ok = [r["id"] for r in probe if r["status"] == 200 and r["antwort_ok"]] or [m["id"] for m in frei]
+            ok = [r["id"] for r in probe if r["status"] == 200] or [m["id"] for m in frei]
             plan = teil_plan(lauf, ok[: a.modelle], a.faelle)
     except Abbruch as e:
         print("ABBRUCH:", lauf.sauber(str(e)), file=sys.stderr)
