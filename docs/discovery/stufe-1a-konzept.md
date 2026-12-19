@@ -735,7 +735,7 @@ Später (Stufe 4, MEM-04) kann die Ähnlichkeit zusätzlich aus Vektoren kommen;
 ├── wortlaut/<datum>.jsonl              Wortlaut, 7 Tage, **außerhalb** des Vaults, nie gesichert
 ├── gk/                                 Laufzeit des Arbeiters (Abschnitt 4.3)
 ├── ausgabe/journal.jsonl               Ausgabejournal
-├── protokoll/, kosten.json, index.sqlite, modelle/, debug/   wie bisher
+├── protokoll/, kosten.json, index.sqlite, modelle/   wie bisher (Debug-Audio seit TASK-139 unter `logs/debug/` im Projektordner)
 ```
 
 Der PO sprach von Dateien `memory_….md`. Das Präfix bleibt; es macht die Namen im ganzen Vault eindeutig (wichtig für Verweise) und in der Suche erkennbar.

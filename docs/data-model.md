@@ -18,7 +18,7 @@
 │   ├── 2026-12-16.md                  Tageszusammenfassung + Themenliste (dauerhaft)
 │   └── wortlaut/2026-12-16.jsonl      Wortlaut je Beitrag (7 Tage)
 ├── protokoll/2026-12-16.jsonl         Anfrageprotokoll + technische Ereignisse (7 Tage)
-├── debug/audio/                       nur bei Debug an (Aufbewahrung P-08)
+(Debug-Audio liegt seit TASK-139 im Projektordner `logs/debug/audio/`, nicht mehr unter `~/.jarvis`; nur bei Debug an, Aufbewahrung P-08)
 ├── zustand.sqlite                     Kosten, Journal, Abschnitte, Schnappschuss         → Sicherung
 └── index.sqlite                       FTS5-Suchindex (neu aufbaubar, keine Sicherung)
 

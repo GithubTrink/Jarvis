@@ -136,3 +136,4 @@
 | TASK-135 | Stufe 1a: Härtung Gedächtnis: Injektions-Testsatz erweitern, Auffälligkeitsfilter, Katalog als Fremdinhalt |
 | TASK-137 | Stufe 1a: Dokumente nachziehen (Abschnitt 17), Threat Model, Rechtematrix; Sichtprüfung Obsidian durch den PO |
 | TASK-138 | Stufe 1a: SVG: Wert `svg` in der IPC reservieren, Sperrliste, Anforderung SIC-23 |
+| TASK-139  | Debug-Audio in den Projektordner (logs/debug) statt ~/.jarvis/debug |

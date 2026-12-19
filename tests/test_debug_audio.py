@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from jarvis.config.schema import Vad
+from jarvis.pfade import debug_verzeichnis
 from jarvis.voice.audio_in import Audioeingang, DateiQuelle
 from jarvis.voice.debug_audio import DebugMitschnitt, datenverzeichnis
 from jarvis.voice.vad import EnergieVad
@@ -25,7 +26,7 @@ KONFIG = Vad(nachlauf_s=0.3, block_s=0.032)
 
 
 def _daten() -> Path:
-    return Path(os.environ["JARVIS_HOME"])
+    return Path(os.environ["JARVIS_DEBUG_DIR"])
 
 
 def _alle_dateien() -> list[Path]:
@@ -65,7 +66,7 @@ def test_swr_voice_008_mit_debug_dateien_ausser_im_mute():
     assert [a.im_mute for a in aeusserungen] == [False] * 7 + [True] * 3
     dateien = _alle_dateien()
     assert len(dateien) == 7
-    verzeichnis = datenverzeichnis() / "debug" / "audio"
+    verzeichnis = debug_verzeichnis() / "audio"
     assert all(d.parent == verzeichnis and d.suffix == ".wav" for d in dateien)
     assert stat.S_IMODE(verzeichnis.stat().st_mode) == 0o700
     assert all(stat.S_IMODE(d.stat().st_mode) == 0o600 for d in dateien)

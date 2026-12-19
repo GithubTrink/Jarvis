@@ -1,6 +1,7 @@
 """Debug-Mitschnitt des Audioeingangs: nur bei Debug an, höchstens 24 h.
 
-Dateien liegen unter ``<Datenverzeichnis>/debug/audio/`` (Verzeichnis 0700, Dateien 0600). Der Zeitpunkt steht
+Dateien liegen unter ``<Projekt>/logs/debug/audio/`` (``debug_verzeichnis()``; Verzeichnis 0700,
+Dateien 0600). Der Zeitpunkt steht
 im Dateinamen (Zeit der ``Uhr``), damit die Löschung auch mit simulierter Uhr und nach einem Neustart greift:
 je Datei ein Zeitgeber über die Aufbewahrung, dazu ``aufraeumen()`` beim Start. „Debug aus“ löscht alles.
 Ob überhaupt gespeichert wird (Debug an, nicht im Mute), entscheidet der Audioeingang.
@@ -17,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from jarvis.core.uhr import Uhr, Zeitgeber
-from jarvis.pfade import jarvis_home
+from jarvis.pfade import debug_verzeichnis, jarvis_home
 
 AUFBEWAHRUNG_MAX = timedelta(hours=24)
 _FORMAT = "%Y%m%dT%H%M%S%f%z"
@@ -33,7 +34,7 @@ class DebugMitschnitt:
         if aufbewahrung > AUFBEWAHRUNG_MAX:
             raise ValueError("Debug-Audio wird höchstens 24 h aufbewahrt")
         self._uhr = uhr
-        self.verzeichnis = verzeichnis or datenverzeichnis() / "debug" / "audio"
+        self.verzeichnis = verzeichnis or debug_verzeichnis() / "audio"
         self._aufbewahrung = aufbewahrung
         self._zeitgeber: dict[Path, Zeitgeber] = {}
         self._sperre = threading.Lock()
