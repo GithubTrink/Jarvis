@@ -20,7 +20,7 @@ Vor Stufe 2 sind diese Teile wieder einzuführen, soweit Fremdinhalte oder Werkz
 - **Sperrliste innerhalb der Wurzel (PO 2026-12-19):** Für lesen, schreiben und löschen gesperrt, auch auf ausdrücklichen Wunsch im Dialog:
   - `~/.ssh/` und alle Schlüsseldateien (`id_*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.kdbx`, `*.gpg`)
   - `~/.gnupg/`, `~/.aws/`, `~/.kube/`, `~/.netrc`, `~/.git-credentials`
-  - `~/.config/jarvis/` (API-Schlüssel, Konfiguration)
+  - `~/.config/jarvis/` (API-Schlüssel, Konfiguration) und `~/.config/secrets/` (weitere Schlüsseldateien, z. B. OpenRouter)
   - alle `.env`-Dateien und Dateien mit Token- oder Passwort-Namen
   - Jarvis' Datenwurzel `~/.jarvis/` (nur über die eigenen Gedächtnis-Funktionen), Browser-Profile und Schlüsselbund-Daten
   - Die Liste ist eine Mindestliste: in der Konfiguration erweiterbar, nie abschwächbar (Test). Prüfung nach Auflösung von Symlinks und `..`.

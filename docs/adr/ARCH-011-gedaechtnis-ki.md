@@ -108,7 +108,7 @@ Nicht getestet und nicht belegt: aktuelle Grenzwerte und Datenschutzschalter von
 - **Dialog hat Vorrang** (Profil agent-system §3): kein Warten und keine Sperre im Dialogpfad.
 - **Harte Tagesgrenzen** für Anfragen, Läufe und Operationen (A4); DEC-002 gilt weiter.
 - **Journal** jeder ausgeführten Operation mit Zeit, Lauf, Modell, Vor- und Nachzustand (A5); Rücknahme möglich.
-- Der zweite Schlüssel liegt außerhalb des Repos (`~/.config/jarvis`), nie in Prompts, Protokollen, Dateien; beim Schwärzer registriert (S1, S13).
+- Der zweite Schlüssel liegt außerhalb des Repos (`~/.config/secrets/openrouter.env`, PO 2026-12-19), nie in Prompts, Protokollen, Dateien; beim Schwärzer registriert (S1, S13).
 - Tests ausschließlich mit Fake-Modell und Fake-Transport; echte Aufrufe nur im Spike mit synthetischen Daten.
 - Erinnerungen nur aus gespeicherten Einträgen: jeder Fakt trägt seine Quelle (Abschnitt der Tagesnotiz).
 - Der Wortlaut bleibt außerhalb des Vaults und außerhalb der Sicherung; die 7-Tage-Frist gilt unverändert.

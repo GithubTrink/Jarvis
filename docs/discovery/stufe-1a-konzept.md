@@ -467,7 +467,7 @@ Abbildung auf die bestehenden Fehlerarten des Ports: 401 → `auth`, 402/429/5xx
 
 ### 6.8 Schlüssel
 
-- Liegt außerhalb des Repos in `~/.config/jarvis/openrouter.env` (Rechte 0600, Startprüfung wie bei der bestehenden Schlüsseldatei), später KeePassXC (MEM-06).
+- Liegt außerhalb des Repos in `~/.config/secrets/openrouter.env` (PO 2026-12-19: Konto und Schlüssel vorhanden; Rechte 0600, Startprüfung wie bei der bestehenden Schlüsseldatei), später KeePassXC (MEM-06). Nur der Gedächtnis-Prozess liest die Datei; sie wird nie gelesen, ausgegeben oder committet. Der Pfad ist in der Konfiguration (`gedaechtnis_ki.yaml`) einstellbar.
 - **Nur der Arbeiter** lädt ihn; der Kern kennt ihn nicht. Umgekehrt bekommt der Arbeiter den Anthropic-Schlüssel nicht (Umgebung beim Start bereinigt).
 - Wird beim Schwärzer registriert; zusätzlich ein Muster für die Form von OpenRouter-Schlüsseln. Nie in Prompts, Protokoll, Journal, Anzeige, Ausnahmetexten.
 - Der Katalogabruf geht **ohne** Schlüssel hinaus.
@@ -1378,7 +1378,7 @@ Nicht testbar ohne Außenwelt und deshalb ausdrücklich offen: die tatsächliche
 | `docs/projekt-beschreibung.md` (+ PDF), `docs/projekt-status.md` | Stufe 1a |
 | `docs/stufe2/README.md` | Hinweis: Maskierung von Fremdinhalten und Injektionstests werden mit 1a teilweise schon wieder gebraucht (Gedächtnis als Eingang) |
 | `tests/fixtures/prompt_injection/cases.yaml` | neue Fälle (Abschnitt 16) |
-| `.env.example` bzw. Einrichtungsanleitung | Ort und Name des zweiten Schlüssels (`~/.config/jarvis/openrouter.env`), ohne Wert |
+| `.env.example` bzw. Einrichtungsanleitung | Ort und Name des zweiten Schlüssels (`~/.config/secrets/openrouter.env`), ohne Wert |
 | `PROJECT_CONTEXT.md` | erzeugt `msdp build` |
 
 ---
