@@ -37,7 +37,7 @@ Regeln:
 | **intern** | Anfrageprotokoll (ohne Inhalte), Kosten, Konfiguration | lokal | Kosten nein; Konfiguration nein | Schwärzung, keine Inhalte |
 | **öffentlich** | Code, Doku, Standardkonfiguration | Repo | ja (GitHub) | Secret-Scan |
 
-Personenbezogene Daten Dritter (Gespräche über Familie, Kollegen) können im Dialog vorkommen und gehen dann an Anthropic. Das berührt Invariante S13 – vom PO entschieden in DEC-003. Zweck, Speicherort, Aufbewahrung und Löschung: `docs/data-model.md` §5; Übermittlung an Dritte: nur Anthropic (Modellverarbeitung) und das eigene Netzlaufwerk.
+Personenbezogene Daten Dritter (Gespräche über Familie, Kollegen) können im Dialog vorkommen und gehen dann an Anthropic und (ab Stufe 1a, Gedächtnis-KI) an freie OpenRouter-Modelle; die Empfängerbeschränkung von DEC-003 ist am 2026-12-19 widerrufen (DEC-005, DEC-006). Das berührt Invariante S13 – vom PO entschieden in DEC-003. Zweck, Speicherort, Aufbewahrung und Löschung: `docs/data-model.md` §5; Übermittlung an Dritte: nur Anthropic (Modellverarbeitung) und das eigene Netzlaufwerk.
 
 ## 4 Authentisierungs- und Autorisierungskonzept
 

@@ -113,7 +113,7 @@ Betroffene: Creator und Personen, über die gesprochen wird oder die im Raum spr
 | Jede Stimme gilt als Creator (Fernseher, Gäste) | Stufe 1 ohne Aktionen; Folge nur Kosten/Unterhaltung; Mute | E-47 (konzept §14) |
 | Keine Tageslimits | Monatsbudget mit Sperre als harte Grenze; keine Werkzeuge | DEC-001, DEC-002 |
 | Admin-Schlüssel auf dem Laptop (Kostenabfrage) | entfällt in Stufe 1: Dauerbetrieb mit Schätzung; Admin-Schlüssel erst mit dem Abgleich in Stufe 2 | K-05, PO 2026-12-16 |
-| Persönliche Daten (auch Dritter) gehen an Anthropic | Kernfunktion; privater Haushalt | DEC-003 |
+| Persönliche Daten (auch Dritter) gehen an Anthropic und ab Stufe 1a an freie OpenRouter-Modelle (Gedächtnis-KI; können protokollieren oder trainieren) | Kernfunktion; privater Haushalt; Empfängerbeschränkung widerrufen 2026-12-19 | DEC-003, DEC-005, DEC-006, TASK-109 |
 | Sicherung unverschlüsselt auf dem Netzlaufwerk | Ziel `~/NetworkDrives/Projekte/Backup/Jarvis`: zweite interne Platte, kein Cloud-Mount; schützt gegen Ausfall der Systemplatte, nicht gegen Diebstahl/Brand; NTFS ohne wirksame Dateirechte (Einzelnutzer-Laptop) | Ziel PO 2026-12-16; kein Wortlaut in der Sicherung (PO 2026-12-16) |
 | Prozesse desselben Benutzers können den Socket nutzen und das Datenverzeichnis lesen | Betriebssystemgrenze ist der Benutzer; Entwicklungsagenten laufen unter demselben Benutzer (process/docs/06 OP-F10) | akzeptiert für Stufe 1 (R10 und PO 2026-12-16) unter Auflage A-1: Deny-Regeln für Agenten auf `.env*` und Datenverzeichnis, Tests nur mit temporären XDG-Pfaden |
 | Restecho löst VAD aus → Selbstunterbrechung | wird im Echo-Test gemessen | ARCH-001 Prüfpunkt 1a |

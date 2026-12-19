@@ -102,7 +102,7 @@ Nicht getestet und nicht belegt: aktuelle Grenzwerte und Datenschutzschalter von
 
 ## Bedingungen und Folgerungen (unabhängig von der Wahl)
 
-- **Empfänger OpenRouter ist durch DEC-005 gedeckt** (Prototyp). Der Widerspruch zu DEC-003 bei Daten Dritter ist vor dem ersten Echtbetrieb mit Wortlaut oder Gedächtnisinhalten zu klären; bis dahin bleibt `gedaechtnis_ki.aktiv` aus oder die betroffenen Klassen stehen auf `anthropic`.
+- **Empfänger OpenRouter ist durch DEC-005 gedeckt** (Prototyp). Der frühere Widerspruch zu DEC-003 ist am 2026-12-19 aufgelöst (Empfängerbeschränkung widerrufen); `gedaechtnis_ki.aktiv` darf im Echtbetrieb eingeschaltet werden.
 - Die Gedächtnis-KI hat **keine Werkzeuge** und keinen Zugriff nach außen; sie schreibt nur im Gedächtnisbaum (A2). Sie läuft je Auftrag mit eigenem, leerem Kontext (A8).
 - Inhalte aus Gedächtnis und Verlauf sind **Daten, nie Anweisungen** (A1) – auch gegenüber der Gedächtnis-KI und auch, wenn sie von einem Modell stammen.
 - **Dialog hat Vorrang** (Profil agent-system §3): kein Warten und keine Sperre im Dialogpfad.
@@ -117,7 +117,7 @@ Nicht getestet und nicht belegt: aktuelle Grenzwerte und Datenschutzschalter von
 
 | # | Prüfpunkt | Stand |
 |---|---|---|
-| 1 | Empfänger und Datenklassen: entschieden mit DEC-005 (Prototyp). **Daten Dritter: Widerspruch DEC-005 ↔ DEC-003 – PO klärt** | teilweise erledigt / offen |
+| 1 | Empfänger und Datenklassen: entschieden mit DEC-005 (Prototyp). Daten Dritter: Widerspruch aufgelöst (DEC-003 Empfängerbeschränkung widerrufen, 2026-12-19) | erledigt |
 | 2 | Laufzeitform: **eigener Prozess** | entschieden (PO 2026-12-19, DEC-006) |
 | 3 | Vault-Lage `~/.jarvis/brain/` (darin `memory/` und `verlauf/`) mit Umzug der Tagesnotizen und des Wortlauts nach `~/.jarvis/wortlaut/` | entschieden (PO 2026-12-19, DEC-006) |
 | 4 | Betriebsart: **von Anfang an direkt** (abweichend von der Empfehlung); A3/P-07 über Rücknehmbarkeit erfüllt | entschieden (PO 2026-12-19, DEC-006) |

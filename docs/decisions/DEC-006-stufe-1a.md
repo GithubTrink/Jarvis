@@ -12,5 +12,5 @@
 5. **Erste schreibende lokale Aktion:** Dateiausgabe nur neuer Dateien im Ausgabeordner `NetworkDrives/Data/Jarvis/out`, Standard Markdown und PDF.
 
 ## Vorbehalt
-- DEC-005 erlaubt freien Modellen Wortlaut und Gedächtnis, lässt DEC-003 für Daten Dritter aber maßgeblich. Dieser **Widerspruch ist vor dem Echtbetrieb der Gedächtnis-KI mit Wortlaut oder Gedächtnisinhalten zu klären** (Konzept F-1, TASK-109). Bis dahin bleibt `gedaechtnis_ki.aktiv` aus, oder die betroffenen Datenklassen stehen auf `anthropic`.
+- ~~Widerspruch DEC-005 ↔ DEC-003~~ **aufgelöst am 2026-12-19:** PO widerruft die Empfängerbeschränkung von DEC-003; Angaben über Dritte dürfen auch an freie Modelle (Konzept F-1 erledigt). Datenabfluss insgesamt bleibt Thema von TASK-109.
 - Alle Grenzwerte und Schalter von OpenRouter sind ungeprüft und im Spike zu belegen.
