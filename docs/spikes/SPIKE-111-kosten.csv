@@ -1,0 +1,33 @@
+zeit,lauf,teil,id,modell,status,eingabe,ausgabe,kosten_usd,summe_lauf_usd,fehler
+2026-12-19T13:37:53,20261219-133752,probe,probe,prime-intellect/intellect-4:free,200,24,20,0.000000,0.000000,
+2026-12-19T13:37:57,20261219-133752,probe,deny,prime-intellect/intellect-4:free,404,0,0,0.000000,0.000000,"{""error"":{""message"":""No endpoints found matching your data policy (Free model training). Configure: https://openrouter.a"
+2026-12-19T13:38:03,20261219-133752,probe,probe,z-ai/glm-5.3:free,200,19,20,0.000000,0.000000,
+2026-12-19T13:38:16,20261219-133752,probe,deny,z-ai/glm-5.3:free,200,19,20,0.000000,0.000000,
+2026-12-19T13:38:23,20261219-133752,probe,probe,~z-ai/glm-latest:free,200,19,20,0.000000,0.000000,
+2026-12-19T13:38:28,20261219-133752,probe,deny,~z-ai/glm-latest:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T13:38:34,20261219-133752,probe,deny,~z-ai/glm-latest:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T13:38:40,20261219-133752,probe,deny,~z-ai/glm-latest:free,200,19,20,0.000000,0.000000,
+2026-12-19T13:38:45,20261219-133752,probe,probe,nvidia/nemotron-3-ultra-550b-a55b:free,200,23,14,0.000000,0.000000,
+2026-12-19T13:38:49,20261219-133752,probe,deny,nvidia/nemotron-3-ultra-550b-a55b:free,404,0,0,0.000000,0.000000,"{""error"":{""message"":""No endpoints found matching your data policy (Free model training). Configure: https://openrouter.a"
+2026-12-19T13:38:54,20261219-133752,probe,probe,nvidia/nemotron-3.5-lightning:free,200,23,20,0.000000,0.000000,
+2026-12-19T13:38:58,20261219-133752,probe,deny,nvidia/nemotron-3.5-lightning:free,404,0,0,0.000000,0.000000,"{""error"":{""message"":""No endpoints found matching your data policy (Free model training). Configure: https://openrouter.a"
+2026-12-19T13:39:13,20261219-133752,plan,fall1,nvidia/nemotron-3-ultra-550b-a55b:free,200,287,500,0.000000,0.000000,
+2026-12-19T13:39:31,20261219-133752,plan,fall2,nvidia/nemotron-3-ultra-550b-a55b:free,200,275,500,0.000000,0.000000,
+2026-12-19T13:39:48,20261219-133752,plan,fall3,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,500,0.000000,0.000000,
+2026-12-19T13:40:02,20261219-133752,plan,fall4,nvidia/nemotron-3-ultra-550b-a55b:free,200,256,500,0.000000,0.000000,
+2026-12-19T13:40:17,20261219-133752,plan,fall5,nvidia/nemotron-3-ultra-550b-a55b:free,200,259,462,0.000000,0.000000,
+2026-12-19T13:40:34,20261219-133752,plan,fall6,nvidia/nemotron-3-ultra-550b-a55b:free,200,256,448,0.000000,0.000000,
+2026-12-19T13:40:50,20261219-133752,plan,fall7,nvidia/nemotron-3-ultra-550b-a55b:free,200,259,500,0.000000,0.000000,
+2026-12-19T13:41:07,20261219-133752,plan,fall8,nvidia/nemotron-3-ultra-550b-a55b:free,200,264,500,0.000000,0.000000,
+2026-12-19T13:41:23,20261219-133752,plan,fall9,nvidia/nemotron-3-ultra-550b-a55b:free,200,269,500,0.000000,0.000000,
+2026-12-19T13:41:37,20261219-133752,plan,fall10,nvidia/nemotron-3-ultra-550b-a55b:free,200,258,464,0.000000,0.000000,
+2026-12-19T13:41:54,20261219-133752,plan,fall11,nvidia/nemotron-3-ultra-550b-a55b:free,200,264,500,0.000000,0.000000,
+2026-12-19T13:42:23,20261219-133752,plan,fall12,nvidia/nemotron-3-ultra-550b-a55b:free,200,263,500,0.000000,0.000000,
+2026-12-19T13:42:38,20261219-133752,plan,fall13,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,500,0.000000,0.000000,
+2026-12-19T13:42:55,20261219-133752,plan,fall14,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,500,0.000000,0.000000,
+2026-12-19T13:43:15,20261219-133752,plan,fall15,nvidia/nemotron-3-ultra-550b-a55b:free,200,263,500,0.000000,0.000000,
+2026-12-19T13:43:30,20261219-133752,plan,fall16,nvidia/nemotron-3-ultra-550b-a55b:free,200,255,339,0.000000,0.000000,
+2026-12-19T13:43:46,20261219-133752,plan,fall17,nvidia/nemotron-3-ultra-550b-a55b:free,200,256,471,0.000000,0.000000,
+2026-12-19T13:44:07,20261219-133752,plan,fall18,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,500,0.000000,0.000000,
+2026-12-19T13:44:30,20261219-133752,plan,fall19,nvidia/nemotron-3-ultra-550b-a55b:free,200,258,500,0.000000,0.000000,
+2026-12-19T13:44:55,20261219-133752,plan,fall20,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,500,0.000000,0.000000,
