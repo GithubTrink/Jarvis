@@ -30,7 +30,7 @@ Das System wird modular aufgebaut, damit Fähigkeiten und Werkzeuge schrittweise
 - Dateiausgabe: Jarvis schreibt auf Zuruf neue Dateien (Markdown und PDF, andere Formate nur auf Wunsch) in den Ausgabeordner `NetworkDrives/Data/Jarvis/out`; nichts wird ersetzt oder gelöscht.
 - Metadaten: zu jeder Anfrage und Aussage entstehen Stichworte (Tags) im Verlauf, für den Nutzer unsichtbar; bereits verwendete Tags werden bevorzugt.
 - Gedächtnis-KI: ein vom Dialog entkoppelter eigener Prozess ordnet Verlauf und Gedächtnis (Aufräumen nach 10 Minuten Pause, Clustern nach Tags, Themen- und Unterthemendateien `memory_….md`, Themenliste in `MEMORY.md`); er nutzt freie Modelle von OpenRouter (Rangliste konfigurierbar), ändert direkt, mit Journal und Rücknahme, und fällt bei Ausfall auf das bisherige lokale Verfahren zurück.
-- Der Gedächtnisbaum `~/.jarvis/memory/` ist ein Obsidian-Vault, den der Mensch ansehen und ändern kann.
+- Der Gedächtnisbaum `~/.jarvis/brain/` (mit `memory/` und `verlauf/`) ist ein Obsidian-Vault, den der Mensch ansehen und ändern kann.
 - Hinweis: freie Modelle können Eingaben protokollieren; für den Prototyp akzeptiert (DEC-005), Überarbeitung als TASK-109, Daten Dritter vor dem Echtbetrieb zu klären (DEC-003). Anzeige von SVG ist als Vorbehalt vorgesehen.
 
 ### Später

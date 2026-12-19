@@ -18,7 +18,7 @@ history:
 ---
 
 ## Beschreibung
-- **Ziel:** Jarvis hinterlässt Ergebnisse als Dateien (Ausgabeordner `NetworkDrives/Data/Jarvis/out`), erzeugt Tags je Wortwechsel und ordnet sein Gedächtnis mit einer entkoppelten Gedächtnis-KI auf freien OpenRouter-Modellen (Obsidian-Vault `~/.jarvis/memory/`).
+- **Ziel:** Jarvis hinterlässt Ergebnisse als Dateien (Ausgabeordner `NetworkDrives/Data/Jarvis/out`), erzeugt Tags je Wortwechsel und ordnet sein Gedächtnis mit einer entkoppelten Gedächtnis-KI auf freien OpenRouter-Modellen (Obsidian-Vault `~/.jarvis/brain/`).
 - **Dokumente:** `docs/discovery/stufe-1a-konzept.md`, `docs/adr/ARCH-011-gedaechtnis-ki.md` (Entwurf), DEC-005, DEC-006, Anforderungen MEM-13–17, AUS-01–03, ORC-07, SIC-13–23.
 - **Kindtickets:** SPIKE-111 … TASK-138 (Zerlegung §18). Ablauf: Spikes → Metadaten und Schreiber → Dateiausgabe → Arbeiter und Modellzugang → Ausbau → Härtung.
 - **Vorbehalt:** Daten Dritter (DEC-005 ↔ DEC-003) vor dem Echtbetrieb klären (TASK-109); Stufe 2 und SPIKE-104 sind nicht Teil von 1a.

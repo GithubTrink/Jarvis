@@ -280,7 +280,7 @@ Fremde Server laufen abgeschottet und bekommen nur die Rechte, die ihre Aufgabe 
 
 Die Festlegung richtet sich nach der Performance.
 
-> **Ab Stufe 1a** (PO 2026-12-19, ARCH-011): `MEMORY.md` wird zur Themenliste, Details liegen in `memory_….md`-Themendateien, die die Gedächtnis-KI pflegt; Vault `~/.jarvis/memory/`; Tags je Wortwechsel. Siehe `docs/discovery/stufe-1a-konzept.md`.
+> **Ab Stufe 1a** (PO 2026-12-19, ARCH-011): `MEMORY.md` wird zur Themenliste, Details liegen in `memory_….md`-Themendateien, die die Gedächtnis-KI pflegt; Vault `~/.jarvis/brain/` (mit `memory/` und `verlauf/`); Tags je Wortwechsel. Siehe `docs/discovery/stufe-1a-konzept.md`.
 
 ### 8.1 Ablage
 

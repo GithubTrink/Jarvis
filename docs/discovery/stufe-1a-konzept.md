@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Entwurf, Entscheidungen des PO eingearbeitet (2026-12-19, DEC-006)**; G2-Freigabe steht aus. Entschieden: eigener Prozess, Vault `~/.jarvis/memory/`, Betriebsart „direkt“, OpenRouter und `httpx` freigegeben. Offen: Daten Dritter (F-1) vor dem Echtbetrieb |
+| Status | **Entwurf, Entscheidungen des PO eingearbeitet (2026-12-19, DEC-006)**; G2-Freigabe steht aus. Entschieden: eigener Prozess, Vault `~/.jarvis/brain/` (mit `memory/` und `verlauf/`), Betriebsart „direkt“, OpenRouter und `httpx` freigegeben. Offen: Daten Dritter (F-1) vor dem Echtbetrieb |
 | Stand | 2026-12-19 |
 | Auftrag | PO 2026-12-19: Stufe 1a zwischen Stufe 1 (Unterhaltung) und Stufe 2 (Arbeitsspur, E-Mail) |
 | Zugehörig | ADR-Entwurf `docs/adr/ARCH-011-gedaechtnis-ki.md` |
@@ -58,7 +58,7 @@ Stufe 1a macht aus dem reinen Gesprächspartner einen Assistenten, der **Ergebni
 | Gedächtnis | `memory/MEMORY.md`, `memory/users/<nutzer>.md`, `memory/journal.jsonl`; beide Markdown-Dateien gehen als **ein** Block bis `kontext_max_zeichen = 4000` in jeden Prompt, danach wird abgeschnitten | wächst `MEMORY.md`, fällt heute das Profil hinten heraus → getrennte Budgets nötig (Abschnitt 9.6) |
 | Aufräumen | `Gedaechtnis.aufraeumen()`: ein Haiku-Aufruf (Zusammenfassung + Zeilen `MERKEN:`), schreibt `verlauf/<datum>.md` (Abschnitt `## HH:MM`) und hängt Merkpunkte ans Profil; ersetzt den Dialogkontext durch die Zusammenfassung. Höchstens 30 Läufe je Tag, höchstens 5 Merkpunkte | wird in „Verdichten“ (Kern) und „Organisieren“ (Gedächtnis-KI) getrennt (Abschnitt 7.3) |
 | Auslöser | `App._pflege_schleife`: **eigener Thread**, alle 30 s `orchestrator.pflege()`; zusätzlich beim Beenden (Frist 20 s) | der „separate Thread“ existiert bereits; er trägt aber weder Absturz noch getrennte Schlüssel (E-2) |
-| Wortlaut | `verlauf/wortlaut/<datum>.jsonl`, Zeile `{ts, rolle, text}`, 7 Tage | bekommt `id`, `tags`, `zu`, `art`, `abschnitt` (Abschnitt 8.2) |
+| Wortlaut | `wortlaut/<datum>.jsonl`, Zeile `{ts, rolle, text}`, 7 Tage | bekommt `id`, `tags`, `zu`, `art`, `abschnitt` (Abschnitt 8.2) |
 | Suche | `index.sqlite`, FTS5 über Tageszusammenfassungen (`z`) und Wortlaut (`w`), Abgleich über Änderungszeit und Größe | wird um Themen und Tags erweitert (Abschnitt 9.9) |
 | Sicherung | `sicherung.py` kopiert `memory/` vollständig, `verlauf/*.md`, `kosten.json`; nie den Wortlaut; 14 Stände | kopiert den neuen Baum unter `memory/` automatisch mit (Abschnitt 9.10) |
 | Schwärzer | ersetzt registrierte Werte und Muster `sk-ant-…` | Muster für OpenRouter-Schlüssel und Registrierung des zweiten Schlüssels fehlen |
@@ -145,9 +145,9 @@ Rückfall, falls der PO den Aufwand scheut: Variante A als erste Ausbaustufe hin
 | Option | Vault | Vorteil | Nachteil |
 |---|---|---|---|
 | V1 | ganze Datenwurzel `~/.jarvis` | keine Verschiebung | Vault enthält `modelle/` (Gigabyte), `protokoll/`, `kosten.json`, Debug-Audio, Wortlaut; ein Sync- oder Git-Plugin in Obsidian würde das alles mitnehmen |
-| **V2** | **Teilbaum `~/.jarvis/memory/`**, Tagesnotizen ziehen hinein (`memory/verlauf/<JJJJ>/<datum>.md`) | Vault enthält genau das, was der Mensch sehen soll; Wortlaut bleibt draußen; Sicherung wird einfacher (`memory/` genügt) | einmalige Verschiebung der Tageszusammenfassungen, Pfade in `gedaechtnis.py`, `verlauf.py`, `sicherung.py` |
+| **V2** | **Teilbaum `~/.jarvis/brain/`** mit `brain/memory/` und `brain/verlauf/` (Tagesnotizen: `brain/verlauf/<JJJJ>/<datum>.md`) | Vault enthält genau das, was der Mensch sehen soll; Wortlaut bleibt draußen; Sicherung wird einfacher (`brain/` genügt) | einmalige Verschiebung der Tageszusammenfassungen, Pfade in `gedaechtnis.py`, `verlauf.py`, `sicherung.py` |
 | V3 | getrennter Export-Vault (Kopie, nur lesend) | keine Konflikte | Änderungen des Menschen wirken nicht zurück – widerspricht MEM-02 |
-| V4 | `memory/` plus Verknüpfung `memory/verlauf → ../verlauf` | keine Verschiebung | **gefährlich:** `copytree` der Sicherung folgt der Verknüpfung und würde den Wortlaut sichern |
+| V4 | `memory/` plus Verknüpfung auf `verlauf/` | keine Verschiebung | **gefährlich:** `copytree` der Sicherung folgt der Verknüpfung und würde den Wortlaut sichern |
 
 **Empfehlung: V2**, lesend **und** schreibend für den Menschen, mit der Regel „Mensch gewinnt“ (Abschnitt 10.4). `.obsidian/` gehört dem Menschen und wird von Jarvis nie angefasst.
 
@@ -221,12 +221,12 @@ flowchart LR
 
     DLG --> AUS --> PDF
     AUS -->|nur neue Dateien| OUT[("NetworkDrives/Data/Jarvis/out")]
-    DLG --> VERL --> WL[("verlauf/wortlaut/*.jsonl<br>7 Tage, nie im Vault")]
+    DLG --> VERL --> WL[("wortlaut/*.jsonl<br>7 Tage, nie im Vault")]
     DLG -->|Auftrag ablegen| AUF[("gk/auftraege")]
     AUF --> ARB
     ARB --> KAT
     ARB -->|Operationen| SCHR
-    SCHR -->|atomar + Journal| VAULT[("memory/ = Obsidian-Vault")]
+    SCHR -->|atomar + Journal| VAULT[("brain/ = Obsidian-Vault")]
     ARB -->|Ergebnis| ERG[("gk/ergebnisse")]
     ERG --> DLG
     VAULT --> PRM
@@ -268,7 +268,7 @@ Regeln:
 - **Genau ein Bearbeiter je Auftrag.** Übernahme und Rückholung sind Umbenennungen (atomar im selben Dateisystem); wer umbenennen konnte, besitzt den Auftrag. Ein Ergebnis zu einem Auftrag, der nicht mehr in `in_arbeit/` liegt, wird verworfen.
 - **Ausfall ist folgenlos.** Fehlt der Herzschlag länger als 90 s oder kommt bis zur Frist kein Ergebnis, arbeitet der Kern nach dem bisherigen Verfahren (Abschnitt 7.4).
 - **Der Kern schreibt nicht in den Vault**, solange der Arbeiter lebt – mit einer Ausnahme: „Merk dir …“ und „Vergiss …“ wirken sofort (heutiges Verhalten), und zwar über denselben Schreiber (ARCH-054) unter derselben Sperre.
-- **Eine Schreibsperre** für den Vault: `memory/.gk/sperre` (`flock`, nur während einer Operationsgruppe, Millisekunden). Der Dialog liest ohne Sperre – atomar ersetzte Dateien sind immer vollständig.
+- **Eine Schreibsperre** für den Vault: `brain/.gk/sperre` (`flock`, nur während einer Operationsgruppe, Millisekunden). Der Dialog liest ohne Sperre – atomar ersetzte Dateien sind immer vollständig.
 
 ---
 
@@ -495,7 +495,7 @@ Jeder Auftrag läuft **mit eigenem, leerem Kontext** (A8): Er bekommt nur seine 
 | Werkzeuge | **keine** | – |
 | Netz | – | nur der konfigurierte Modellzugang |
 | Lesen | nur, was der Arbeiter in den Prompt legt | Vault, Tag-Register, Auftragsordner; Wortlaut nur, wenn K3 freigegeben ist |
-| Schreiben | **nichts direkt**; liefert einen Plan | über den Schreiber (ARCH-054) nur unter `memory/`, nie `.obsidian/`, nie `users/` außer Anhängen von Merkpunkten |
+| Schreiben | **nichts direkt**; liefert einen Plan | über den Schreiber (ARCH-054) nur unter `brain/`, nie `.obsidian/`, nie `users/` außer Anhängen von Merkpunkten |
 | Löschen | nie | nur „in den Papierkorb verschieben“ mit Journal |
 | Ausgabeordner, Konfiguration, Schlüssel, Protokoll | nie | nie |
 
@@ -530,7 +530,7 @@ Offline (kein Netz, weder Anthropic noch OpenRouter): wie heute – kein Aufräu
 | Schritt | Inhalt | Verhalten nach außen |
 |---|---|---|
 | M1 | Schreiber (ARCH-054) einführen; `gedaechtnis.py` schreibt über ihn | unverändert |
-| M2 | Tagesnotizen nach `memory/verlauf/<JJJJ>/` verschieben; Leser kennen beide Orte | unverändert |
+| M2 | Tagesnotizen nach `brain/verlauf/<JJJJ>/` verschieben; Leser kennen beide Orte | unverändert |
 | M3 | Wortlaut bekommt `id`, `tags`, `zu` | unverändert (Anzeige blendet Tags aus) |
 | M4 | Arbeiter mit Fake-Modell und Auftragsordner; Kern legt Aufträge ab und hat den Rückfall | unverändert, solange `aktiv: false` |
 | M5 | freier Modellzugang, Datenklasse K1 | Tags und Themenliste ordnen sich |
@@ -605,7 +605,7 @@ Die Normalform entspricht den Regeln für Obsidian-Tags (ohne `#`, Schrägstrich
 
 ### 8.4 Tag-Register
 
-Maßgebliche Quelle: `memory/.gk/tags.json` (verborgen vor Obsidian, in der Sicherung). Daraus erzeugt: `memory/Tags.md` als lesbare Übersicht.
+Maßgebliche Quelle: `brain/.gk/tags.json` (verborgen vor Obsidian, in der Sicherung). Daraus erzeugt: `brain/memory/Tags.md` als lesbare Übersicht.
 
 ```json
 {
@@ -637,11 +637,11 @@ Maßgebliche Quelle: `memory/.gk/tags.json` (verborgen vor Obsidian, in der Sich
 | `ruhend` | nicht mehr im Vorrat, bleibt gültig | → `aktiv` bei Wiederverwendung |
 | `fest` | vom Menschen festgelegt (in `Tags.md` bzw. Konfiguration); die KI ändert ihn nicht | – |
 
-Wer schreibt: Der **Kern** erhöht Zähler und legt Kandidaten an (über einen Anhang `memory/.gk/tag-zugang.jsonl`, damit es keine Schreibkonflikte gibt). Der **Arbeiter** führt den Anhang ins Register zusammen und pflegt Synonyme und Hierarchie. Der Wortlaut wird dabei **nie** umgeschrieben; alte Tags werden beim Lesen über die Synonyme aufgelöst.
+Wer schreibt: Der **Kern** erhöht Zähler und legt Kandidaten an (über einen Anhang `brain/.gk/tag-zugang.jsonl`, damit es keine Schreibkonflikte gibt). Der **Arbeiter** führt den Anhang ins Register zusammen und pflegt Synonyme und Hierarchie. Der Wortlaut wird dabei **nie** umgeschrieben; alte Tags werden beim Lesen über die Synonyme aufgelöst.
 
 Startvorrat: eine kurze feste Liste von Bereichen (Vorschlag: `technik`, `haushalt`, `familie`, `gesundheit`, `arbeit`, `freizeit`, `finanzen`, `projekt`, `jarvis`) – der PO legt sie fest (offene Frage F-7).
 
-### 8.5 Ablage im Wortlaut `verlauf/wortlaut/<datum>.jsonl`
+### 8.5 Ablage im Wortlaut `wortlaut/<datum>.jsonl`
 
 Bestehende Felder bleiben; neue kommen dazu. Alte Zeilen ohne die neuen Felder bleiben lesbar.
 
@@ -659,7 +659,7 @@ Bestehende Felder bleiben; neue kommen dazu. Alte Zeilen ohne die neuen Felder b
 | `tags` | Normalform; `tags_quelle` ∈ `modell`, `lokal`, `befehl` |
 | Anzeige | `Verlauf.zeigen()` und die Suche geben `tags`, `id`, `zu` **nicht** aus |
 
-### 8.6 Ablage in der Tagesnotiz `memory/verlauf/<JJJJ>/<datum>.md`
+### 8.6 Ablage in der Tagesnotiz `brain/verlauf/<JJJJ>/<datum>.md`
 
 ```markdown
 ---
@@ -708,20 +708,21 @@ Später (Stufe 4, MEM-04) kann die Ähnlichkeit zusätzlich aus Vektoren kommen;
 
 ```
 ~/.jarvis/                              Datenwurzel (JARVIS_HOME), 0700
-├── memory/                             = Obsidian-Vault; wird vollständig gesichert
-│   ├── MEMORY.md                       Themenliste (Hub) – immer im Prompt, eigenes Budget
-│   ├── Tags.md                         erzeugte Übersicht der Tags
-│   ├── users/
-│   │   └── stefan.md                   Profil – immer im Prompt, eigenes Budget
-│   ├── themen/
-│   │   ├── memory_technik.md                   Bereich
-│   │   ├── memory_technik_linux.md             Thema
-│   │   └── memory_technik_linux_cronjob.md     Unterthema
-│   ├── verlauf/
-│   │   └── 2026/2026-12-19.md          Tagesnotiz (dauerhaft)
-│   ├── _eingang/                       Vorschläge, Unsortiertes, Konflikte
-│   ├── _archiv/                        archivierte Themen (nicht im Themenabruf)
-│   ├── journal.jsonl                   bestehendes Gedächtnisjournal (bleibt)
+├── brain/                              = Obsidian-Vault (PO 2026-12-19); wird vollständig gesichert
+│   ├── memory/                         Gedächtnis
+│   │   ├── MEMORY.md                   Themenliste (Hub) – immer im Prompt, eigenes Budget
+│   │   ├── Tags.md                     erzeugte Übersicht der Tags
+│   │   ├── users/
+│   │   │   └── stefan.md               Profil – immer im Prompt, eigenes Budget
+│   │   ├── themen/
+│   │   │   ├── memory_technik.md                   Bereich
+│   │   │   ├── memory_technik_linux.md             Thema
+│   │   │   └── memory_technik_linux_cronjob.md     Unterthema
+│   │   ├── _eingang/                   Vorschläge, Unsortiertes, Konflikte
+│   │   ├── _archiv/                    archivierte Themen (nicht im Themenabruf)
+│   │   └── journal.jsonl               bestehendes Gedächtnisjournal (bleibt)
+│   ├── verlauf/                        Tagesnotizen (dauerhaft)
+│   │   └── 2026/2026-12-19.md
 │   ├── .gk/                            Maschinenzustand, vor Obsidian verborgen
 │   │   ├── tags.json                   Tag-Register (maßgeblich)
 │   │   ├── tag-zugang.jsonl            Zählanhang des Kerns
@@ -729,9 +730,9 @@ Später (Stufe 4, MEM-04) kann die Ähnlichkeit zusätzlich aus Vektoren kommen;
 │   │   ├── journal/2026-12-19.jsonl    Rücknahme-Journal (jede Operation)
 │   │   ├── versionen/<lauf>/…          Vorzustände geänderter Dateien (30 Tage)
 │   │   ├── papierkorb/<lauf>/…         „gelöschte“ Dateien (30 Tage)
-│   │   └── sperre                      Schreibsperre
+│   │   └── sperre                      Schreibsperre (gilt für memory/ und verlauf/)
 │   └── .obsidian/                      gehört dem Menschen – Jarvis fasst es nie an
-├── verlauf/wortlaut/<datum>.jsonl      Wortlaut, 7 Tage, **außerhalb** des Vaults, nie gesichert
+├── wortlaut/<datum>.jsonl              Wortlaut, 7 Tage, **außerhalb** des Vaults, nie gesichert
 ├── gk/                                 Laufzeit des Arbeiters (Abschnitt 4.3)
 ├── ausgabe/journal.jsonl               Ausgabejournal
 ├── protokoll/, kosten.json, index.sqlite, modelle/, debug/   wie bisher
@@ -966,9 +967,9 @@ Prüfungen des Schreibers je Operation:
 
 **Sicherung (`sicherung.py`):**
 
-- `memory/` wird bereits vollständig kopiert → Themen, Tagesnotizen (neu darunter), Register, Journal, Versionen sind dabei. Der Wortlaut bleibt draußen, die 7-Tage-Frist gilt weiter auch für Sicherungen.
+- `brain/` (memory/ und verlauf/) wird vollständig kopiert → Themen, Tagesnotizen (neu darunter), Register, Journal, Versionen sind dabei. Der Wortlaut bleibt draußen, die 7-Tage-Frist gilt weiter auch für Sicherungen.
 - Anzupassen: Kopie von `verlauf/*.md` nur noch als Übergang; `ausgabe/journal.jsonl` aufnehmen; `.gk/versionen/` und `.gk/papierkorb/` von der Sicherung **ausnehmen** (sonst vervielfachen sich Stände) – vom PO zu bestätigen; `.obsidian/workspace*.json` ausnehmen (ändert sich ständig, kein Wert).
-- Die Sicherung nimmt die Schreibsperre für die Dauer der Kopie von `memory/` (Sekunden), damit kein halber Lauf gesichert wird. Der Dialog ist davon nicht betroffen.
+- Die Sicherung nimmt die Schreibsperre für die Dauer der Kopie von `brain/` (Sekunden), damit kein halber Lauf gesichert wird. Der Dialog ist davon nicht betroffen.
 - Achtung: Die Sicherung liegt unverschlüsselt auf einer Platte ohne wirksame Rechte. Mit den Themendateien wird ihr Inhalt reicher – Hinweis an den PO (offene Frage F-10).
 
 **Suche (`index.sqlite`, FTS5):**
@@ -993,7 +994,7 @@ Prüfungen des Schreibers je Operation:
 
 | Punkt | Festlegung |
 |---|---|
-| Vault | `~/.jarvis/memory/` (E-4, V2). Der PO öffnet diesen Ordner in Obsidian als Vault |
+| Vault | `~/.jarvis/brain/` (E-4, V2; darin `memory/` und `verlauf/`). Der PO öffnet diesen Ordner in Obsidian als Vault |
 | Zugriff des Menschen | lesen und schreiben (MEM-02) |
 | `.obsidian/` | gehört dem Menschen. Der Schreiber lehnt jeden Pfad ab, dessen Teil mit `.` beginnt, außer `.gk` |
 | Verweise | Wikilinks `[[datei]]`, `[[datei|Anzeigetext]]`, `[[datei#^anker]]`; Dateinamen im Vault eindeutig; keine Markdown-Verweise auf Pfade |
@@ -1075,7 +1076,7 @@ Wunsch an den Menschen (Dokumentation, kein Zwang): eigene Anmerkungen unter `##
 |---|---|---|---|---|
 | Orchestrator / Agent (Dialog) | Live-Dialog | `verlauf_zeigen`, `verlauf_suchen`, `gedaechtnis_zeigen` (lesend); `datei_schreiben` (nur neue Datei im Ausgabeordner, nach Regel SIC-08) | – | Anthropic |
 | Aufräumer (Kern, Rückfall) | nur der Abschnitt | keine | Tagesnotiz, Profil, `_eingang/` über den Schreiber | Anthropic |
-| **Gedächtnis-KI** (neu) | nur die Eingabe des Auftrags (A8) | **keine** | **nur Operationen** an den Schreiber, nur unter `memory/` | nur der konfigurierte Modellzugang |
+| **Gedächtnis-KI** (neu) | nur die Eingabe des Auftrags (A8) | **keine** | **nur Operationen** an den Schreiber, nur unter `brain/` | nur der konfigurierte Modellzugang |
 
 ### 11.4 Datenminimierung vor freien Modellen
 
@@ -1123,7 +1124,7 @@ sequenceDiagram
     participant W as Arbeiter
     participant M as Modellzugang (je Datenklasse)
     participant S as Schreiber
-    participant V as Vault memory/
+    participant V as Vault brain/
     Note over K: 10 min ohne Äußerung
     alt K3 steht auf anthropic
         K->>K: Abschnitt mit Haiku zusammenfassen (wie heute)
@@ -1362,7 +1363,7 @@ Nicht testbar ohne Außenwelt und deshalb ausdrücklich offen: die tatsächliche
 | `docs/architecture.md` | §1 Leitlinie zur Gedächtnis-KI; §2 „Externe Dienste“ (OpenRouter); §3 Komponenten ARCH-051 … -056; §4.1 Prozessbild; §4.4 Vertrauensgrenzen; §5.3 lokale Aktionen; §6 Zuordnung; §7 Budgets; ARCH-046 (`svg`) |
 | `docs/adr/ARCH-002-modellzugang-runtime.md` | Verweis: zweiter Adapter `openai_kompatibel`, nur Hintergrund |
 | `docs/adr/ARCH-003-antwortformat-streaming.md` | `meta.tags`, `meta.art`, `lokale_aktion.datei_schreiben`, `gedaechtnis_zeigen` |
-| `docs/adr/ARCH-006-persistenz-gedaechtnis.md` | Ergänzung durch ARCH-011: Jarvis pflegt `MEMORY.md` als Themenliste; Themenbaum; Tagesnotizen unter `memory/verlauf/` |
+| `docs/adr/ARCH-006-persistenz-gedaechtnis.md` | Ergänzung durch ARCH-011: Jarvis pflegt `MEMORY.md` als Themenliste; Themenbaum; Tagesnotizen unter `brain/verlauf/` |
 | `docs/adr/ARCH-007-prozessaufsicht.md` | zweite Unit `jarvis-gedaechtnis` (Priorität, Dateirechte, Neustart) |
 | `docs/adr/ARCH-008-konfiguration.md` | neue Datei `gedaechtnis_ki.yaml`, Abschnitt `ausgabe:`, `namen.yaml` |
 | `docs/data-model.md` | an den gebauten Stand angleichen (kein `zustand.sqlite`); Wortlautfelder; Vault-Struktur; Kopfschema; Journal; Aufbewahrung Versionen/Papierkorb |
@@ -1395,7 +1396,7 @@ Nicht testbar ohne Außenwelt und deshalb ausdrücklich offen: die tatsächliche
 | 1a-04 | Tag-Normalform und Tag-Register (lesen, zählen, Kandidaten) | A | 1a-03 | ARCH-055 |
 | 1a-05 | Antwortformat: `meta.tags`, `meta.art`; Prompt mit Tag-Vorrat; lokaler Rückfall | A | 1a-04 | ARCH-003 nachziehen |
 | 1a-06 | Gedächtnis-Schreiber: atomar, Sperre, Journal, Vorzustand; `gedaechtnis.py` schreibt darüber | A | – | ARCH-054, Verhalten unverändert |
-| 1a-07 | Tagesnotizen nach `memory/verlauf/<JJJJ>/` mit Kopfdaten; Leser kennen beide Orte; Sicherung angepasst | A | 1a-06 | Migration M2 |
+| 1a-07 | Tagesnotizen nach `brain/verlauf/<JJJJ>/` mit Kopfdaten; Leser kennen beide Orte; Sicherung angepasst | A | 1a-06 | Migration M2 |
 | 1a-08 | Dateiausgabe Markdown: lokale Aktion, Befehl „Schreib das als Datei“, Namensbildung, nur neu, Journal | A | – | ARCH-051, SIC-13/-14 |
 | 1a-09 | Arbeiter-Prozess mit Auftragsordner und Fake-Modell; Kern legt Aufträge ab, Frist und Rückfall | A | 1a-06, 1a-00 | ARCH-052; `aktiv: false` als Vorgabe |
 | 1a-10 | OpenAI-kompatibler Adapter und Katalog: Liste, Filter „frei“, Auswahl, Rangliste aus Konfiguration | A | 1a-01, 1a-09 | ARCH-053 |
@@ -1429,7 +1430,7 @@ Reihenfolge in Kürze: Entscheidungen und Spikes (00–02) → Metadaten (03–0
 | F-1 | **Daten Dritter:** DEC-005 erlaubt freien Modellen Wortlaut und Gedächtnis, lässt aber DEC-003 („Daten Dritter ausschließlich an Anthropic“) maßgeblich. Im Wortlaut sind Dritte nicht abtrennbar. Was gilt? | DEC-005 um einen Satz ergänzen: für den Prototyp sind Angaben über Dritte im Gesprächsinhalt mit erfasst – **oder** die Klassen Wortlaut/Zusammenfassung/Profil auf `anthropic` stellen (Option C). Ein Mittelweg ist technisch nicht haltbar | Echtbetrieb der Gedächtnis-KI mit K2–K4 |
 | F-2 | **OpenRouter-Konto:** Gibt es eines? Mit oder ohne Guthaben? Sind die Schalter zu Training/Veröffentlichung freier Endpunkte gesetzt? | Konto ohne Guthaben (dann kann nichts kosten); Schalter „ohne Training“; im Spike belegen, wie viele freie Modelle dann bleiben | Spike 1a-01 |
 | F-3 | **Thread oder Prozess?** (E-2) – **entschieden: eigener Prozess (PO 2026-12-19, DEC-006)** | eigener Prozess | – |
-| F-4 | **Vault-Lage:** `~/.jarvis/memory/` mit Umzug der Tagesnotizen? (E-4) – **entschieden: ja (PO 2026-12-19, DEC-006)** | ja | – |
+| F-4 | **Vault-Lage:** `~/.jarvis/brain/` (mit `memory/` und `verlauf/`) mit Umzug der Tagesnotizen? (E-4) – **entschieden: ja (PO 2026-12-19, DEC-006)** | ja | – |
 | F-5 | **Betriebsart:** Darf die Gedächtnis-KI strukturell umbauen, ohne zu fragen? (E-6) – **entschieden: ja, von Anfang an direkt (PO 2026-12-19, DEC-006)** | `auto`; `probe` bleibt als Schalter | – |
 | F-6 | **Dateiausgabe:** Genügt beim ersten Mal die Zustimmung per Stimme („immer erlauben“)? Sollen Monatsordner entstehen? Welche Grenzen (Vorschlag 50 Dateien/Tag, 1 GB)? | ja; ja; wie vorgeschlagen | Dateiausgabe |
 | F-7 | **Startvorrat der Bereiche** (oberste Tag-Ebene) | `technik, haushalt, familie, gesundheit, arbeit, freizeit, finanzen, projekt, jarvis` | Tag-Register |

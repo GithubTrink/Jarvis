@@ -51,9 +51,9 @@ Datenklassen: K0 nichts Privates (Katalog, Probe) · K1 Tags und Zählwerte · K
 ### 4 Vault
 
 **V1 – ganze Datenwurzel `~/.jarvis`.**
-**V2 – Teilbaum `~/.jarvis/memory/`**, Tagesnotizen ziehen dorthin; Wortlaut bleibt außerhalb.
+**V2 – Teilbaum `~/.jarvis/brain/`** mit `memory/` und `verlauf/` (Tagesnotizen); Wortlaut bleibt außerhalb (`~/.jarvis/wortlaut/`).
 **V3 – getrennte, nur lesbare Kopie.**
-**V4 – `memory/` mit Verknüpfung auf `verlauf/`.**
+**V4 – `memory/` mit Verknüpfung auf `verlauf/`** (entfällt mit `brain/`).
 
 ## Messergebnisse
 
@@ -86,7 +86,7 @@ Nicht getestet und nicht belegt: aktuelle Grenzwerte und Datenschutzschalter von
 3. **Freier Modellzugang als zweiter Adapter hinter dem bestehenden Port** (`openai_kompatibel`, OpenAI-kompatible Chat-Completions mit Datenstrom, Basis-URL konfigurierbar). Katalog per öffentlichem Abruf der Modellliste, Filter „frei“ (`:free` oder Preise 0) wie im Vorbild, Zwischenspeicher 24 h, Zustand je Modell (geeignet, bereit, abkühlen, ungeeignet, entfernt), Eignungstest mit synthetischen Daten, sparsame Probe, Fehlerdeutung 400/401/402/404/429/5xx, eigene Minuten- und Tagesgrenzen. Die **Rangliste bevorzugter Modelle steht in der Konfiguration** (`gedaechtnis_ki.yaml`) und ist ohne Codeänderung änderbar. Vor jedem Aufruf wird gegen den Katalog geprüft, dass das Modell frei ist.
 4. **Datenabfluss je Datenklasse schaltbar** (`frei_extern | anthropic | lokal | aus`). Voreinstellung nach DEC-005: alle Klassen `frei_extern`. Die Kennzeichnung der Klassen sitzt an der einen Stelle, die den Prompt zusammenstellt; damit sind 2B, 2C, 2D und 2E später Konfiguration (TASK-109), kein Umbau. In 1a vor jedem Aufruf: Schwärzer (Schlüssel), Mengenbegrenzung, Protokoll ohne Inhalt. Namensersatz und Anbieter-Schalter „ohne Training“ gehören zu TASK-109.
 5. **Operationen statt Dateien.** Das Modell liefert einen Plan (Thema anlegen, Fakt hinzufügen, Kurzfassung setzen, als veraltet kennzeichnen, teilen, zusammenführen, archivieren, Tag-Synonym …). Der Schreiber prüft Schema, Längen, Herkunft und Grenzen, bildet Dateinamen selbst, schreibt atomar, hält Vorzustand und Journal, löscht nie – „Entfernen“ ist Verschieben in einen Papierkorb mit Journal. Betriebsart nach DEC-006: **direkt** (`betriebsart: auto`); der Schalter `probe` (Vorschlag in `_eingang/`) bleibt als Rückfall. Schutz über Prüfung, Journal, Vorzustand, Rücknahme.
-6. **Vault = `~/.jarvis/memory/`**, für den Menschen les- und schreibbar. `MEMORY.md` wird zur aus den Themenköpfen erzeugten Themenliste; Themen liegen flach in `themen/` als `memory_<bereich>[_<thema>[_<unterthema>]].md` mit Kopfdaten, Wikilinks und Blockankern; Tagesnotizen unter `verlauf/<JJJJ>/<datum>.md`; Maschinenzustand in `.gk/` (vor Obsidian verborgen); `.obsidian/` wird nie berührt. Bei Konflikten gewinnt der Mensch (Prüfsummenvergleich, Eigenschaft `gesperrt`).
+6. **Vault = `~/.jarvis/brain/`** (darin `memory/` und `verlauf/`; PO 2026-12-19), für den Menschen les- und schreibbar. `MEMORY.md` wird zur aus den Themenköpfen erzeugten Themenliste; Themen liegen flach in `brain/memory/themen/` als `memory_<bereich>[_<thema>[_<unterthema>]].md` mit Kopfdaten, Wikilinks und Blockankern; Tagesnotizen unter `brain/verlauf/<JJJJ>/<datum>.md`; Maschinenzustand in `brain/.gk/` (vor Obsidian verborgen); `.obsidian/` wird nie berührt. Bei Konflikten gewinnt der Mensch (Prüfsummenvergleich, Eigenschaft `gesperrt`).
 7. **Tags entstehen im Dialogaufruf** (`meta.tags`, hinter Sprechtext und Anzeige, nicht verpflichtend), werden im Kern normalisiert und gegen ein Tag-Register abgeglichen; lokaler Rückfall ohne Modell. Die Gedächtnis-KI pflegt nur das Register.
 
 **Was dagegen spricht:**
@@ -119,7 +119,7 @@ Nicht getestet und nicht belegt: aktuelle Grenzwerte und Datenschutzschalter von
 |---|---|---|
 | 1 | Empfänger und Datenklassen: entschieden mit DEC-005 (Prototyp). **Daten Dritter: Widerspruch DEC-005 ↔ DEC-003 – PO klärt** | teilweise erledigt / offen |
 | 2 | Laufzeitform: **eigener Prozess** | entschieden (PO 2026-12-19, DEC-006) |
-| 3 | Vault-Lage `~/.jarvis/memory/` mit Umzug der Tagesnotizen | entschieden (PO 2026-12-19, DEC-006) |
+| 3 | Vault-Lage `~/.jarvis/brain/` (darin `memory/` und `verlauf/`) mit Umzug der Tagesnotizen und des Wortlauts nach `~/.jarvis/wortlaut/` | entschieden (PO 2026-12-19, DEC-006) |
 | 4 | Betriebsart: **von Anfang an direkt** (abweichend von der Empfehlung); A3/P-07 über Rücknehmbarkeit erfüllt | entschieden (PO 2026-12-19, DEC-006) |
 | 5 | Neuer Dienst OpenRouter und direkte Abhängigkeit `httpx`; Eintrag `docs/third-party.md` | freigegeben (PO 2026-12-19, DEC-006); Konto und Schlüssel bei F-2 |
 | 6 | Spike: Grenzwerte, Datenschutzschalter, Zahl verbleibender freier Modelle, Planqualität (N ≥ 20 synthetische Fälle je Modell) | offen |

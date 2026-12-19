@@ -7,7 +7,7 @@
 | Grundlage | `requirements/system.yaml`, `requirements/software.yaml` (Baseline Stufe 1, 46 SWR, **G1 freigegeben 2026-12-16**, Status approved) · **G2 freigegeben 2026-12-16**, `docs/discovery/konzept.md`, `docs/adr/ARCH-001-spracherkennung.md` |
 | Zugehörig | ADRs `docs/adr/ARCH-001` … `ARCH-010`, `docs/ipc-api.md`, `docs/schemas/`, `docs/threat-model.md`, `docs/security-decisions.md`, `docs/data-model.md`, `docs/model-setup.md`, `docs/third-party.md`, `tests/fixtures/prompt_injection/cases.yaml` |
 
-> **Stufe 1a (PO 2026-12-19, DEC-005/DEC-006, ARCH-011 Entwurf, `docs/discovery/stufe-1a-konzept.md`):** Dateiausgabe (ARCH-051), Gedächtnis-KI als eigener Prozess mit freien OpenRouter-Modellen (ARCH-052/053), Gedächtnis-Schreiber (ARCH-054), Tag-Register (ARCH-055), Themenabruf (ARCH-056), Themenbaum als Obsidian-Vault `~/.jarvis/memory/`. G2 für 1a steht aus. Stufe 2 erhält zusätzlich Datei-Aktionen unter `/home/stefantrinkert/` mit Sperrliste und Bash-Kommandos (SIC-24/-25, ARB-08/-09).
+> **Stufe 1a (PO 2026-12-19, DEC-005/DEC-006, ARCH-011 Entwurf, `docs/discovery/stufe-1a-konzept.md`):** Dateiausgabe (ARCH-051), Gedächtnis-KI als eigener Prozess mit freien OpenRouter-Modellen (ARCH-052/053), Gedächtnis-Schreiber (ARCH-054), Tag-Register (ARCH-055), Themenabruf (ARCH-056), Themenbaum als Obsidian-Vault `~/.jarvis/brain/` (mit `memory/` und `verlauf/`). G2 für 1a steht aus. Stufe 2 erhält zusätzlich Datei-Aktionen unter `/home/stefantrinkert/` mit Sperrliste und Bash-Kommandos (SIC-24/-25, ARB-08/-09).
 
 > Hinweis: Neu mit G1 sind SWR-UI-008 (Scrollen per Sprache) und SWR-UI-009 (Meldungsbanner), in die Zuordnungstabelle §6 eingetragen; SWR-CORE-015 ist reiner Schätzbetrieb.
 

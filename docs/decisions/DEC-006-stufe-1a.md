@@ -6,7 +6,7 @@
 
 ## Entscheidungen
 1. **Laufzeitform:** Die Gedächtnis-KI läuft als **eigener Prozess**, gekoppelt nur über Dateien (nicht als Thread). Der OpenRouter-Schlüssel liegt nur dort, der Anthropic-Schlüssel nur im Kern.
-2. **Vault:** `~/.jarvis/memory/` ist der Obsidian-Vault. Die Tagesnotizen des Verlaufs ziehen nach `memory/verlauf/<JJJJ>/`; der Wortlaut bleibt außerhalb. Der Mensch gewinnt bei gleichzeitiger Bearbeitung, `.obsidian/` fasst Jarvis nie an.
+2. **Vault:** `~/.jarvis/brain/` ist der Obsidian-Vault (Korrektur PO 2026-12-19: nicht `memory/` allein). Darin liegen `brain/memory/` (Gedächtnis) und `brain/verlauf/<JJJJ>/` (Tagesnotizen); der Wortlaut bleibt außerhalb unter `~/.jarvis/wortlaut/`. Maschinenzustand in `brain/.gk/`. Der Mensch gewinnt bei gleichzeitiger Bearbeitung, `.obsidian/` fasst Jarvis nie an.
 3. **Betriebsart:** Die Gedächtnis-KI darf Struktur (Themen anlegen, teilen, zusammenführen, archivieren) **von Anfang an direkt** umbauen, ohne vorher zu fragen. Das weicht von der Empfehlung des Architekten ab (erst Vorschlagsphase). Der Schalter `probe` bleibt als Rückfall. Schutz: prüfender Schreiber, Journal, Vorzustand, Rücknahme, nie Löschen.
 4. **Neue Abhängigkeit und Dienst:** OpenRouter (nur Hintergrund, freie Modelle) und `httpx` als direkte Abhängigkeit sind freigegeben. Konto und Schlüssel liegen außerhalb des Repos.
 5. **Erste schreibende lokale Aktion:** Dateiausgabe nur neuer Dateien im Ausgabeordner `NetworkDrives/Data/Jarvis/out`, Standard Markdown und PDF.
