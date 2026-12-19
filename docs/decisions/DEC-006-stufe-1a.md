@@ -20,3 +20,8 @@
 - Vorschläge angenommen: Startvorrat der Bereiche (`technik, haushalt, familie, gesundheit, arbeit, freizeit, finanzen, projekt, jarvis`); PDF über Qt, Layout nach den ersten Dateien neu bewerten; Rückfall bei Ausfall der freien Modelle auf Haiku wie heute; Sicherung ohne Versionen und Papierkorb, Ziel bleibt das Netzlaufwerk; Obsidian-Vault ohne Synchronisierung und ohne Git, eigener Vault.
 - Namensliste (`~/.config/jarvis/namen.yaml`, TASK-109): Jarvis darf sie selbst pflegen, der PO darf sie ebenfalls ändern.
 - Stufe 2: **E-Mails löscht Jarvis nur auf ausdrückliche Aufforderung des Nutzers**, nie von sich aus und nie aufgrund von Fremdinhalten (SIC-03). **Korrektur PO 2026-12-19:** Die ausdrückliche Aufforderung per Sprache genügt; eine zusätzliche Klick-Bestätigung nach SIC-12 entfällt für das Löschen von E-Mails. Senden und Bestellen bleiben kritisch.
+
+## Ergänzung 2026-12-19 (PO): neue Bereiche und Themen
+- **Variante B:** Die Gedächtnis-KI darf neue **Bereiche** (oberste Tag-Ebene) erkennen und per Operation `bereich_vorschlagen` vorschlagen; sie gehören erst nach Bestätigung des PO zum Register. Auch im Betrieb „auto“ ist das immer ein Vorschlag.
+- **Neue Themen** (Dateien `memory_<bereich>_<thema>.md`) legt sie direkt an, **ohne Obergrenze** je Lauf (bisher: höchstens 3).
+- Geändert: `docs/discovery/stufe-1a-konzept.md` (§8.4, Operationstabelle), `docs/requirements.md` MEM-14. Umsetzung in den Gedächtnis-Tickets (Schreiber ARCH-054, Tag-Register ARCH-055).

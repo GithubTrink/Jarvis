@@ -639,7 +639,7 @@ Maßgebliche Quelle: `brain/.gk/tags.json` (verborgen vor Obsidian, in der Siche
 
 Wer schreibt: Der **Kern** erhöht Zähler und legt Kandidaten an (über einen Anhang `brain/.gk/tag-zugang.jsonl`, damit es keine Schreibkonflikte gibt). Der **Arbeiter** führt den Anhang ins Register zusammen und pflegt Synonyme und Hierarchie. Der Wortlaut wird dabei **nie** umgeschrieben; alte Tags werden beim Lesen über die Synonyme aufgelöst.
 
-Startvorrat: eine kurze feste Liste von Bereichen (Vorschlag: `technik`, `haushalt`, `familie`, `gesundheit`, `arbeit`, `freizeit`, `finanzen`, `projekt`, `jarvis`) – der PO legt sie fest (offene Frage F-7).
+Startvorrat: eine kurze feste Liste von Bereichen (Vorschlag: `technik`, `haushalt`, `familie`, `gesundheit`, `arbeit`, `freizeit`, `finanzen`, `projekt`, `jarvis`) – vom PO angenommen (F-7). **Erweiterung (PO 2026-12-19, Variante B):** Erkennt die Gedächtnis-KI, dass Aussagen in keinen Bereich passen, schlägt sie mit `bereich_vorschlagen` einen neuen Bereich vor (Name, Begründung, Beispiele aus dem Verlauf, betroffene Themen). Der Vorschlag liegt in `_eingang/` und im Dashboard; erst die Bestätigung des PO nimmt ihn ins Register auf. Bis dahin ordnet sie dem nächstliegenden Bereich zu. Neue Themen (Dateien) dürfen dagegen ohne Obergrenze direkt angelegt werden.
 
 ### 8.5 Ablage im Wortlaut `wortlaut/<datum>.jsonl`
 
@@ -900,7 +900,8 @@ Das Modell liefert einen **Plan** aus einer geschlossenen Menge von Operationen.
 | Operation | Wirkung | Art | In der Probephase |
 |---|---|---|---|
 | `fakt_hinzufuegen` | Zeile unter `## Fakten` | hinzufügend | direkt |
-| `thema_anlegen` | neue Datei aus Vorlage, Eintrag im Oberthema | hinzufügend | direkt (höchstens 3 je Lauf) |
+| `thema_anlegen` | neue Datei aus Vorlage, Eintrag im Oberthema | hinzufügend | direkt (**keine Obergrenze** je Lauf, PO 2026-12-19) |
+| `bereich_vorschlagen` | neuer Bereich (oberste Tag-Ebene) mit Begründung und Beispielen; erst nach Bestätigung des PO im Register | strukturell | **immer Vorschlag** (PO 2026-12-19, Variante B), auch im Betrieb „auto“ |
 | `kurz_setzen` | Kopf `kurz`, Abschnitt Kurzfassung | ändernd | direkt, alter Stand im Journal |
 | `verweis_setzen` | Zeile unter `## Verwandt` | hinzufügend | direkt |
 | `widerspruch_melden` | Zeile unter `## Offen und Widersprüche` | hinzufügend | direkt |
