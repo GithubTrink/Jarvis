@@ -13,6 +13,9 @@
 # - Der Messprozess bekommt eine Minimalumgebung (env -i, Allowlist) – ohne geerbte ANTHROPIC_BASE_URL u. Ä. (SEC-F-03).
 # - Der Schlüssel wird nur für „messen“ gelesen: nur die Zeile ANTHROPIC_API_KEY, ohne die Datei auszuführen; er geht
 #   ausschließlich in die Umgebung des Messprozesses und wird nie ausgegeben.
+# - Ausnahme SPIKE-111 (freie OpenRouter-Modelle, SPIKE-111-Ticket): dort wird stattdessen nur die Zeile
+#   OPENROUTER_API_KEY aus ~/.config/jarvis/openrouter.env gelesen; alle übrigen Schutzmaßnahmen (SEC-F-01..08, env -i,
+#   Kostengrenze) gelten unverändert. Der Claude-Schlüssel erreicht diesen Spike nicht.
 set -euo pipefail
 set +x
 # SEC-F-07: feste Programme statt der Umgebung des Aufrufers; keine fremden Git-Verzeichnisse (SEC-F-08).
@@ -68,11 +71,22 @@ if grep -qE '(^|[^A-Za-z_])grenze[^=]*=[[:space:]]*[0-9.]|\*\*[[:space:]]*[{][^}
   fehler "$SPIKE: Grenzwert überschreibende oder dynamische Konstrukte im Messskript"
 fi
 
-# 3. Schlüssel lesen (nur die eine Zeile, ohne Ausführung).
-SCHLUESSELDATEI="$WURZEL/.env"
-[ -f "$SCHLUESSELDATEI" ] || fehler "Schlüsseldatei im Projektstamm fehlt"
-ZEILE="$(grep -E '^[[:space:]]*(export[[:space:]]+)?ANTHROPIC_API_KEY=' "$SCHLUESSELDATEI" | tail -n 1 || true)"
-[ -n "$ZEILE" ] || fehler "ANTHROPIC_API_KEY nicht in der Schlüsseldatei"
+# 3. Schlüssel lesen (nur die eine Zeile, ohne Ausführung). Spikes mit freien OpenRouter-Modellen (feste Liste,
+#    SPIKE-111) bekommen ausschließlich OPENROUTER_API_KEY aus ~/.config/jarvis/openrouter.env, nie den Claude-Schlüssel;
+#    alle anderen Spikes wie bisher nur ANTHROPIC_API_KEY.
+case "$SPIKE" in
+  SPIKE-111)
+    SCHLUESSEL_NAME="OPENROUTER_API_KEY"
+    SCHLUESSELDATEI="${XDG_CONFIG_HOME:-$HOME/.config}/jarvis/openrouter.env"
+    ;;
+  *)
+    SCHLUESSEL_NAME="ANTHROPIC_API_KEY"
+    SCHLUESSELDATEI="$WURZEL/.env"
+    ;;
+esac
+[ -f "$SCHLUESSELDATEI" ] || fehler "Schlüsseldatei für $SCHLUESSEL_NAME fehlt"
+ZEILE="$(grep -E "^[[:space:]]*(export[[:space:]]+)?${SCHLUESSEL_NAME}=" "$SCHLUESSELDATEI" | tail -n 1 || true)"
+[ -n "$ZEILE" ] || fehler "$SCHLUESSEL_NAME nicht in der Schlüsseldatei"
 WERT="${ZEILE#*=}"
 WERT="${WERT%$'\r'}"
 WERT="${WERT%%[[:space:]]#*}"            # Kommentar am Zeilenende
@@ -80,7 +94,7 @@ WERT="${WERT%"${WERT##*[![:space:]]}"}"  # Leerraum am Ende
 WERT="${WERT#\"}"; WERT="${WERT%\"}"
 WERT="${WERT#\'}"; WERT="${WERT%\'}"
 unset ZEILE
-[ -n "$WERT" ] || fehler "ANTHROPIC_API_KEY ist leer"
+[ -n "$WERT" ] || fehler "$SCHLUESSEL_NAME ist leer"
 
 echo "echt-messen: $SPIKE $* · Kostengrenze $GRENZE USD (Kostenprotokoll im Messskript)" >&2
 cd "$WURZEL"
@@ -90,5 +104,5 @@ for name in LANG LC_ALL XDG_CONFIG_HOME XDG_DATA_HOME XDG_RUNTIME_DIR JARVIS_SPI
 done
 # -E/-s/-B und frisches pycache_prefix: keine veralteten oder untergeschobenen Bytecode-Dateien (SEC-F-08).
 PYCACHE="$(mktemp -d)"
-exec env -i PATH="/usr/bin:/bin" HOME="$HOME" "${ALLOW[@]}" ANTHROPIC_API_KEY="$WERT" \
+exec env -i PATH="/usr/bin:/bin" HOME="$HOME" "${ALLOW[@]}" "$SCHLUESSEL_NAME=$WERT" \
   "$PY_PROJEKT" -E -s -B -X "pycache_prefix=$PYCACHE" "$SKRIPT" "$@"
