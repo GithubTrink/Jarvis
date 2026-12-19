@@ -94,3 +94,4 @@ history:
 - 2026-12-19 PO: Sperrliste aufgenommen; Bash-Kommandos: kritische nur nach Erlaubnis (zweiter Kanal), einfache selbstständig; Einstufung legt der Entwurf fest, im Zweifel kritisch.
 - 2026-12-19 PO: Kritisch bei Bash nur sudo, shutdown, reboot; alles andere erlaubt. Löschen von Dateien und Ordnern ist überall erlaubt (Dateiwerkzeuge und Bash). SIC-12 bleibt für Mails, Senden, Bestellen.
 - 2026-12-19 PO: E-Mails löscht Jarvis nur auf ausdrückliche Aufforderung des Nutzers; SIC-12 (Klick) bleibt für Mails bestehen, bis der PO es aufhebt.
+- 2026-12-19 PO: E-Mail-Löschen nach Aufforderung per Sprache genügt, keine Klick-Bestätigung. Das Kriterium „kritische Aktion nur mit Klick (SIC-12)“ gilt nur noch für Senden und Bestellen und ist bei der Freigabe von STORY-108 anzupassen.

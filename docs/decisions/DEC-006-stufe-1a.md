@@ -19,4 +19,4 @@
 ## Ergänzung 2026-12-19 (PO): kleine Entscheidungen
 - Vorschläge angenommen: Startvorrat der Bereiche (`technik, haushalt, familie, gesundheit, arbeit, freizeit, finanzen, projekt, jarvis`); PDF über Qt, Layout nach den ersten Dateien neu bewerten; Rückfall bei Ausfall der freien Modelle auf Haiku wie heute; Sicherung ohne Versionen und Papierkorb, Ziel bleibt das Netzlaufwerk; Obsidian-Vault ohne Synchronisierung und ohne Git, eigener Vault.
 - Namensliste (`~/.config/jarvis/namen.yaml`, TASK-109): Jarvis darf sie selbst pflegen, der PO darf sie ebenfalls ändern.
-- Stufe 2: **E-Mails löscht Jarvis nur auf ausdrückliche Aufforderung des Nutzers**, nie von sich aus und nie aufgrund von Fremdinhalten (SIC-03). Die zusätzliche Bestätigung per Klick nach SIC-12 bleibt unverändert, bis der PO sie ausdrücklich aufhebt.
+- Stufe 2: **E-Mails löscht Jarvis nur auf ausdrückliche Aufforderung des Nutzers**, nie von sich aus und nie aufgrund von Fremdinhalten (SIC-03). **Korrektur PO 2026-12-19:** Die ausdrückliche Aufforderung per Sprache genügt; eine zusätzliche Klick-Bestätigung nach SIC-12 entfällt für das Löschen von E-Mails. Senden und Bestellen bleiben kritisch.
