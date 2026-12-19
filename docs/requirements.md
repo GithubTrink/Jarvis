@@ -48,7 +48,7 @@ Jarvis ist ein privater, persönlicher Assistent, den man über Sprache bedient.
 | RB-04 | Gestufte Modellwahl: Claude Haiku orchestriert. Größere Modelle kommen nur bei komplexen Aufgaben zum Einsatz. | F-10 |
 | RB-05 | Vorhandenes wird wiederverwendet statt neu gebaut. Bevor ein Werkzeug neu entsteht, wird nach einem vorhandenen MCP-Server gesucht. | F-46 |
 | RB-06 | Jarvis läuft auf dem Linux-Arbeitsrechner, einem Laptop (Intel i7-8565U, 31 GB) ohne leistungsfähige GPU. Die Spracherkennung läuft daher auf der CPU oder als Cloud-Dienst. | F-05 |
-| RB-07 | Stufe 1 enthält keine Werkzeuge: Jarvis kann sich nur unterhalten. Werkzeuge kommen ab Stufe 2, zuerst am Beispiel E-Mail. | F-03 |
+| RB-07 | Stufe 1 und 1a enthalten keine Werkzeuge der Arbeitsspur: Jarvis unterhält sich und hinterlässt Ergebnisse über lokale Aktionen des Kerns (Dateiausgabe, Verlauf zeigen). Werkzeuge kommen ab Stufe 2, zuerst am Beispiel E-Mail. | F-03, DEC-006 |
 | RB-08 | Kern und Anzeige werden in Python entwickelt, die Anzeige mit PySide6. Vorgehen nach MSDP, Stufe M. | F-19, F-43 |
 
 ## 4 Funktionale Anforderungen
@@ -112,6 +112,7 @@ Befehle werden lokal und ohne Sprachmodell erkannt und sofort ausgeführt.
 | ORC-04 | Lange Aufgaben laufen im Hintergrund. Jarvis bleibt ansprechbar und meldet, wenn eine Aufgabe fertig ist. | S | 4 | – |
 | ORC-05 | Die Kosten jeder Anfrage werden sofort aus dem Tokenverbrauch berechnet, als Schätzung gekennzeichnet und angezeigt (ANZ-01); ab Stufe 2 werden sie mit den Kostenangaben des Anbieters abgeglichen. Der Abrechnungsmonat beginnt am 11. Ab 80 % des Monatsguthabens warnt Jarvis einmal. Ist das Guthaben von 100 $ aufgebraucht, weicht er bis zum Monatswechsel auf einen konfigurierten alternativen Modellzugang aus (NFA-12); ohne Alternative stoppt er die Modellaufrufe. Claude-Guthaben wird nicht zugekauft (keine automatische Aufladung). Befehle und Statusleiste funktionieren weiter. | M | 1 | F-09 |
 | ORC-06 | Jede Antwort eines Modells besteht aus zwei Teilen: dem Sprechtext passend zum Antwortmodus und der aufbereiteten Langfassung für die Anzeige. | M | 1 | – |
+| ORC-07 | **Freier Modellzugang für Hintergrundaufgaben:** Die Gedächtnis-KI nutzt freie Modelle von OpenRouter. Katalog der freien Modelle, Verfügbarkeitsprüfung, Auswahl nach einer konfigurierbaren Rangliste (ohne Codeänderung), Rückfall bei Ausfall, Fehlerdeutung (400/401/402/404/429/5xx), Tages- und Minutengrenzen. Der Dialog nutzt diesen Zugang nicht. | M | 1a | DEC-005, DEC-006, ARCH-011 |
 
 ### 4.5 Fähigkeiten (FAE)
 
@@ -133,6 +134,8 @@ Entscheidung PO 2026-12-18 (DEC-004, ARCH-010): Werkzeuge laufen in einer Arbeit
 | ARB-04 | „Stopp“ bricht die laufende Arbeit sauber ab. | M | 2 | SWR-CORE-009 |
 | ARB-05 | Jeder Werkzeugaufruf der Arbeitsspur läuft über Jarvis' Rechteprüfung (Rückruf); Verweigern-Regeln gelten immer; Fragen an den User gehen per Stimme oder Klick (SIC-04, SIC-08, SIC-12). | M | 2 | ARCH-010 |
 | ARB-07 | Der Kern führt ein Auftragsbuch (Ziel, Prüfkriterium, Stand, Ergebnis), prüft Ergebnisse, erteilt bei Bedarf höchstens zwei Folgeaufträge und meldet „erledigt“ erst nach bestandener Prüfung; offene Aufträge überstehen einen Neustart. | M | 2 | ARCH-010 |
+| ARB-08 | **Dateien und Ordner:** Die Arbeitsspur kann Dateien und Ordner lesen, schreiben und löschen, nur unter dem Wurzelordner und außerhalb der Sperrliste (SIC-24); Löschen über Papierkorb/Journal und nur nach Erlaubnis (SIC-25). | M | 2 | PO 2026-12-19 |
+| ARB-09 | **Systemadministration per Bash:** Die Arbeitsspur führt Bash-Kommandos aus, um das System zu administrieren; Einstufung einfach/kritisch nach SIC-25, jedes Kommando durch die Rechteprüfung (SIC-04). | M | 2 | PO 2026-12-19 |
 | ARB-06 | Die Kosten der Arbeitsspur werden erfasst und in der Statusleiste mit den Dialogkosten gezeigt; die Art der Abrechnung (Abo oder API-Guthaben) wird vor dem Einbau geklärt. | M | 2 | ARCH-010 |
 
 ### 4.6 Werkzeuge (WZ)
@@ -177,6 +180,19 @@ Stufe 1 hat keine Werkzeuge (RB-07). Erstes Werkzeug ist E-Mail in Stufe 2.
 | MEM-10 | **Aufräumen:** Nach 10 Minuten Pause fasst Jarvis den Abschnitt seit dem letzten Aufräumen zusammen, übernimmt Wichtiges ins Langzeitgedächtnis und verkleinert den Kontext. Der Dialog läuft danach nahtlos weiter. | M | 1 | – |
 | MEM-11 | **Verlauf:** Die Zusammenfassungen ergeben je Tag eine dauerhafte Tageszusammenfassung mit Themenliste. Der Wortlaut wird nur 7 Tage aufbewahrt, danach bleibt die Zusammenfassung. | M | 1 | F-18, F-39 |
 | MEM-12 | Gedächtnis und Verlauf werden nächtlich auf das Netzlaufwerk gesichert. | S | 1 | F-33 |
+| MEM-13 | **Tags (Metadaten):** Zu jeder Anfrage und jeder Aussage von Jarvis entstehen Stichworte zum Thema. Sie stehen im Verlauf, nicht in der Anzeige. Bereits verwendete Tags werden bevorzugt, neue dürfen ergänzt werden; Normalform und Tag-Register liegen im Kern. Ohne Modell greift ein lokaler Rückfall. | M | 1a | PO 2026-12-19, ARCH-011 |
+| MEM-14 | **Themenbaum:** Das Gedächtnis (`MEMORY.md`) listet die Themen; Details und Unterthemen liegen in weiteren `memory_….md`-Dateien, die die Gedächtnis-KI anlegt, teilt, zusammenführt und archiviert. Nichts wird ohne Journal entfernt. | M | 1a | PO 2026-12-19, DEC-006 |
+| MEM-15 | **Gedächtnis-KI:** Ein vom Dialog entkoppelter eigener Prozess ordnet Verlauf und Gedächtnis (Aufräumen nach 10 Minuten Pause, Clustern nach Tags, Themendateien). Sie blockiert den Dialog nie; bei Ausfall greift das bisherige lokale Verfahren (MEM-10) folgenlos. Strukturelle Umbauten erfolgen direkt (DEC-006). | M | 1a | DEC-006 |
+| MEM-16 | **Obsidian-tauglich:** Der Gedächtnisbaum `~/.jarvis/memory/` ist ein Obsidian-Vault (Eigenschaften, Tags, Wikilinks). Der Mensch kann ihn ansehen und ändern; bei Konflikten gewinnt der Mensch; `.obsidian/` verändert Jarvis nie. | M | 1a | PO 2026-12-19, DEC-006 |
+| MEM-17 | **Themenabruf:** „Was weißt du über …?“ liest die passende Themendatei; der Prompt enthält die Themenliste statt des ganzen Gedächtnisses. | S | 1a | ARCH-011 |
+
+### 4.7a Dateiausgabe (AUS)
+
+| ID | Anforderung | Prio | Stufe | Bezug |
+|---|---|---|---|---|
+| AUS-01 | Auf Zuruf („Schreib das als Datei“) legt Jarvis eine neue Datei im Ausgabeordner `NetworkDrives/Data/Jarvis/out` ab. Standardformate sind Markdown und PDF, andere Formate nur auf Wunsch. Inhalt ist die Langfassung; das Modell liefert nur Titel und Format, nie einen Pfad. | M | 1a | PO 2026-12-19 |
+| AUS-02 | Jede Ausgabe steht in einem Ausgabejournal (Zeit, Name, Format, Größe) ohne Inhalt; die Anzeige meldet „Datei gespeichert“. | S | 1a | ARCH-011 |
+| AUS-03 | Die Anzeige kann später SVG-Dateien darstellen (Wert `svg` im Anzeigeformat reserviert, nur ohne Skripte und externe Verweise). | K | 3 | PO 2026-12-19, SIC-23 |
 
 ### 4.8 Administration (ADM)
 
@@ -242,7 +258,20 @@ Die Zahlen sind Vorschläge. Sie werden mit dem ersten Prototyp überprüft.
 | SIC-08 | **Einmal fragen, dann merken:** Tritt eine Aktion zum ersten Mal auf, fragt Jarvis, wie künftig zu verfahren ist (immer erlauben, jedes Mal fragen, nie). Die Entscheidung wird gespeichert und gilt ab dann. Auch kritische Aktionen dürfen auf „immer erlauben“ stehen. Regeln können an Bedingungen hängen (z. B. Absender, Empfänger, Ordner, Betrag). Creator, Admin und User speichern eigene Entscheidungen, Gäste nicht. Gespeicherte Entscheidungen lassen sich anzeigen, ändern und widerrufen. | M | 2 | F-37 |
 | SIC-09 | Bis zur Sprechererkennung (Stufe 6) kann Jarvis Personen nicht unterscheiden; jede Stimme gilt als Creator. Das ist bewusst akzeptiert; sprechen andere Personen im Raum, hilft Mute. | M | 2 | – |
 | SIC-10 | **Handeln im Internet:** Anmelden und Bestellen sind kritische Aktionen. Zugangsdaten holt das Werkzeug aus KeePassXC; das Modell sieht sie nicht. Eine Webseite kann keine Aktion auslösen, die der User nicht beauftragt hat. | M | 3 | F-32 |
-| SIC-12 | **Zweiter Kanal für kritische Aktionen:** Senden, Löschen, Bestellen und Shell/Programmstart bestätigt der User per Klick oder Taste auf der Anzeige, nicht per Stimme – solange jede Stimme als Creator gilt (SIC-09). Das gilt auch, wenn die gespeicherte Regel „immer erlauben“ lautet, bis die Sprechererkennung (Stufe 6) vorliegt oder der PO die Ausnahme festlegt. | M | 2 | BEWERTUNG-2026-12-18 5.6, DEC-004 |
+| SIC-12 | **Zweiter Kanal für kritische Aktionen:** Senden, Löschen, Bestellen und **kritische** Shell-Kommandos/Programmstart (einfache, rein lesende Kommandos nicht, SIC-25) bestätigt der User per Klick oder Taste auf der Anzeige, nicht per Stimme – solange jede Stimme als Creator gilt (SIC-09). Das gilt auch, wenn die gespeicherte Regel „immer erlauben“ lautet, bis die Sprechererkennung (Stufe 6) vorliegt oder der PO die Ausnahme festlegt. | M | 2 | BEWERTUNG-2026-12-18 5.6, DEC-004 |
+| SIC-13 | **Ausgabeordner:** Jarvis schreibt Nutzerdateien nur in den konfigurierten Ausgabeordner. Dateinamen bildet der Kern; ein Modell kann weder Pfad noch Endung frei bestimmen. Verknüpfungen werden nicht verfolgt. | M | 1a | ARCH-011 |
+| SIC-14 | **Nichts ersetzen, nichts löschen (Stufe 1a):** Im Ausgabeordner entstehen nur neue Dateien. Ersetzen und Löschen kommen erst in Stufe 2 mit dem zweiten Kanal (SIC-12). | M | 1a | ARCH-011 |
+| SIC-15 | **Grenzen der Ausgabe:** Größe je Datei, Anzahl je Tag und Gesamtgröße des Ordners sind begrenzt und konfigurierbar; nur Formate einer Positivliste, keine ausführbaren oder aktiven Formate. | M | 1a | ARCH-011 |
+| SIC-16 | **Gedächtnis-KI ohne Werkzeuge:** Sie hat keine Werkzeuge und keinen Zugriff nach außen; sie verändert das Gedächtnis nur über geprüfte Operationen im Gedächtnisbaum. | M | 1a | ARCH-011 |
+| SIC-17 | **Empfänger je Datenklasse:** Welche Datenklasse (Tags, Zusammenfassung, Wortlaut, Profil/Themen) an welchen Modellzugang geht, ist konfiguriert. Voreinstellung nach DEC-005: freie Modelle dürfen alles sehen; Geheimnisse gehen nie hinaus (Schwärzer). Daten Dritter: Vorbehalt DEC-003 vor dem Echtbetrieb (TASK-109). | M | 1a | DEC-003, DEC-005 |
+| SIC-18 | **Getrennte Schlüssel:** Der Schlüssel des freien Modellzugangs liegt außerhalb des Repos, nur im Gedächtnis-Prozess, nie in Prompts, Protokollen oder Dateien. Der Kern kennt ihn nicht, der Gedächtnis-Prozess den Claude-Schlüssel nicht. | M | 1a | ARCH-011 |
+| SIC-19 | **Rücknehmbarkeit:** Jede Änderung der Gedächtnis-KI steht mit Vorzustand in einem Journal und ist rücknehmbar; Inhalte werden nie ohne Journal entfernt, Entferntes bleibt 30 Tage wiederherstellbar. | M | 1a | DEC-006 |
+| SIC-20 | **Gedächtnisinhalt ist Daten:** Was aus dem Gedächtnis in einen Prompt gelangt, ist als Daten gekennzeichnet; von Modellen erzeugte Einträge werden vor dem Schreiben geprüft (Länge, Form, Auffälligkeit). | M | 1a | ARCH-011 |
+| SIC-21 | **Harte Tagesgrenzen im Hintergrund:** Anfragen, Läufe und Operationen der Gedächtnis-KI sind je Tag begrenzt; danach ruht sie. Ein nicht (mehr) freies Modell wird nie aufgerufen. | M | 1a | DEC-002 |
+| SIC-22 | **Mensch hat Vorrang:** Vom Menschen geänderte oder gesperrte Gedächtnisdateien überschreibt Jarvis nicht; `.obsidian/` verändert er nie. | M | 1a | DEC-006 |
+| SIC-23 | **Aktive Bildformate:** SVG nur ohne Skripte, ohne externe Verweise und ohne eingebettete Fremdinhalte. | M | 3 | PO 2026-12-19 |
+| SIC-24 | **Wurzelordner und Sperrliste (Stufe 2):** Datei-Aktionen der Arbeitsspur bleiben unter `/home/stefantrinkert/`. Gesperrt für lesen, schreiben, löschen sind `~/.ssh/`, Schlüsseldateien (`id_*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.kdbx`, `*.gpg`), `~/.gnupg/`, `~/.aws/`, `~/.kube/`, `~/.netrc`, `~/.git-credentials`, `~/.config/jarvis/`, alle `.env`-Dateien, Dateien mit Token-/Passwort-Namen, `~/.jarvis/`, Browser-Profile und Schlüsselbund-Daten. Mindestliste: erweiterbar, nie abschwächbar; Prüfung nach Auflösung von Symlinks und `..`. | M | 2 | PO 2026-12-19 |
+| SIC-25 | **Einstufung von Kommandos und Dateiaktionen (Stufe 2):** Einfache, rein lesende Kommandos führt Jarvis selbstständig aus; kritische (ändernd, zerstörend, Rechteerhöhung, Installation, Netz) und alles Löschen oder Überschreiben nur nach Erlaubnis über den zweiten Kanal (SIC-12). Im Zweifel gilt „kritisch“. Zeitlimit, Ausgabegrenze, vollständiges Protokoll; Ausgaben und Dateiinhalte sind Daten (SIC-03). | M | 2 | PO 2026-12-19 |
 | SIC-11 | **Automatisch ausgelöste Aufgaben** (WF-03, WF-04) führen nur Aktionen aus, deren gespeicherte Regel „immer erlauben“ lautet (SIC-08). Alles andere führt Jarvis nicht aus und nennt es in der Rückmeldung als nicht erledigt, mit Grund. Inhalte, die eine automatische Aufgabe liest, bleiben Daten (SIC-03) und können keine neuen Auslöser oder Regeln anlegen. | M | 3 | PO 2026-12-17 |
 
 ## 7 Nicht im Umfang
@@ -258,8 +287,9 @@ Die Zahlen sind Vorschläge. Sie werden mit dem ersten Prototyp überprüft.
 | Stufe | Ziel | Wesentliche Anforderungen |
 |---|---|---|
 | 1 – Unterhaltung (MVP) | Jarvis kann sich unterhalten, noch ohne Werkzeuge: kurze gesprochene Antworten, ausführliche aufbereitet auf der Anzeige, Verlauf abrufbar | SPR-*, BEF-01, BEF-03–04, BEF-06–07, ANZ-01–02, ANZ-09, ANZ-11–13, ORC-01–03, ORC-05–06, FAE-01, MEM-01–03, MEM-10–12 |
-| 2 – Arbeitsspur und erstes Werkzeug: E-Mail | Arbeitsspur (Agent SDK, ARCH-010), Rechteprüfung und Arbeitsansicht am Beispiel E-Mail (über MCP-Server) | ARB-01–06, WZ-03–04, WZ-17, ANZ-06–07, EXT-01–02, MEM-06, SIC-01, SIC-03–04, SIC-06, SIC-08–09, SIC-12 |
-| 3 – Alltagswerkzeuge | Kalender, Todos, Briefing, Obsidian, Internet, Dokumente, Jarvis-Postfach, Automatisierung (Auslöser, Aufträge per Mail, Aufgabenübersicht), Ansichten für Dokumente, Bilder und 3D | WZ-01–02, WZ-05–07, WZ-18, WF-01–05, ANZ-03–05, ANZ-10, BEF-05, EXT-03, SIC-07, SIC-10–11 |
+| 1a – Ergebnisse und Gedächtnis-KI | Dateiausgabe (Markdown/PDF) im Ausgabeordner, Tags je Wortwechsel, Gedächtnis-KI als eigener Prozess mit freien OpenRouter-Modellen, Themenbaum als Obsidian-Vault | AUS-01–02, MEM-13–17, ORC-07, SIC-13–22 |
+| 2 – Arbeitsspur und erstes Werkzeug: E-Mail | Arbeitsspur (Agent SDK, ARCH-010), Rechteprüfung und Arbeitsansicht am Beispiel E-Mail (über MCP-Server); Dateien lesen/schreiben/löschen und Bash-Kommandos (ARB-08–09) | ARB-01–09, SIC-24–25, WZ-03–04, WZ-17, ANZ-06–07, EXT-01–02, MEM-06, SIC-01, SIC-03–04, SIC-06, SIC-08–09, SIC-12 |
+| 3 – Alltagswerkzeuge | Kalender, Todos, Briefing, Obsidian, Internet, Dokumente, Jarvis-Postfach, Automatisierung (Auslöser, Aufträge per Mail, Aufgabenübersicht), Ansichten für Dokumente, Bilder und 3D | WZ-01–02, WZ-05–07, WZ-18, WF-01–05, ANZ-03–05, ANZ-10, BEF-05, EXT-03, AUS-03, SIC-07, SIC-10–11, SIC-23 |
 | 4 – Werkzeugausbau und Gedächtnis | SW-Factory, Handy, Aktenmanagement, Programme, MCP-Suche, Suche nach Bedeutung, offene Aufgaben | WZ-08–14, WZ-16, MEM-04–05, MEM-07–08, ORC-04, SIC-02 |
 | 5 – Kamera und mobil | Kamera, Gesten, AR, Handy-App von unterwegs | ANZ-08, FAE-02–03, WZ-15, SIC-05 |
 | 6 – Mehrere User und Erkennung | Familie als User, Erkennung an Stimme und Gesicht, getrenntes Gedächtnis | ADM-01–03, ADM-05–06, MEM-09 |

@@ -13,3 +13,26 @@ Prototyp zurückgebaut (Entscheidung PO 2026-12-18). Was dort stand, ist nicht v
 - Bedrohungsmodell und Sicherheitsentscheidungen: `docs/` (unverändert).
 
 Vor Stufe 2 sind diese Teile wieder einzuführen, soweit Fremdinhalte oder Werkzeuge hinzukommen.
+
+## Ergänzung 2026-12-19 (PO): Dateien und Ordner über Claude
+- Stufe 2 bindet Claude (Arbeitsspur) so an, dass Jarvis Dateien und Ordner **lesen, schreiben und löschen** kann (über das Dateisystem hinaus, das Stufe 1a nur für den Ausgabeordner `NetworkDrives/Data/Jarvis` vorsieht).
+- **Wurzelordner (PO 2026-12-19): `/home/stefantrinkert/`** (Home-Verzeichnis). Alle Datei-Aktionen der Arbeitsspur bleiben darunter; Pfade außerhalb sind ausgeschlossen (Auflösung von Symlinks und `..` vor der Prüfung).
+- **Sperrliste innerhalb der Wurzel (PO 2026-12-19):** Für lesen, schreiben und löschen gesperrt, auch auf ausdrücklichen Wunsch im Dialog:
+  - `~/.ssh/` und alle Schlüsseldateien (`id_*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.kdbx`, `*.gpg`)
+  - `~/.gnupg/`, `~/.aws/`, `~/.kube/`, `~/.netrc`, `~/.git-credentials`
+  - `~/.config/jarvis/` (API-Schlüssel, Konfiguration)
+  - alle `.env`-Dateien und Dateien mit Token- oder Passwort-Namen
+  - Jarvis' Datenwurzel `~/.jarvis/` (nur über die eigenen Gedächtnis-Funktionen), Browser-Profile und Schlüsselbund-Daten
+  - Die Liste ist eine Mindestliste: in der Konfiguration erweiterbar, nie abschwächbar (Test). Prüfung nach Auflösung von Symlinks und `..`.
+- **Löschen und Überschreiben:** kritisch, nur nach Erlaubnis des Nutzers über den zweiten Kanal (SIC-12); Papierkorb/Journal statt hartem Löschen.
+- Offen für den Entwurf: weitere Sperrpfade, Größen- und Pfadgrenzen, Protokoll. Fremde Dateiinhalte sind Daten, nie Anweisungen.
+- Vorgänger: Dateiausgabe in Stufe 1a (nur Ausgabeordner, Markdown/PDF).
+
+## Ergänzung 2026-12-19 (PO): Bash-Kommandos zur Systemadministration
+- Stufe 2: Jarvis kann über die Arbeitsspur Bash-Kommandos ausführen, um das System zu administrieren.
+- Vorbehalte für den Entwurf (nicht entschieden): Ausführung nur in der Arbeitsspur, nie im schnellen Kern; Rechteprüfung als Rückruf im Kern (SIC-04, SIC-08) je Kommando; Einstufung nach Wirkung (nur lesend / ändernd / zerstörend / Rechteerhöhung wie `sudo`), kritische nur mit zweitem Kanal (SIC-12); Sperrliste und Wurzelordner gelten auch für Kommandos; Zeitlimit, Ausgabegrenze und vollständiges Protokoll; Ausgaben und Dateiinhalte sind Daten, nie Anweisungen (Prompt-Injection); kein stilles `sudo`, Passwörter nie durch Jarvis.
+- **Entscheidung PO 2026-12-19 (Grundsatz):** Bei **kritischen** Kommandos holt Jarvis die Erlaubnis des Nutzers ein (zweiter Kanal, SIC-12); **einfache** Kommandos führt er selbstständig aus. Wo die Grenze verläuft (Einstufung einfach/kritisch), legt der Entwurf fest und der PO bestätigt ihn. Im Zweifel gilt „kritisch“.
+- Zu klären mit dem PO: Einstufungsliste (einfach = z. B. rein lesend wie Status, Listen, Logs; kritisch = ändernd, zerstörend, Rechteerhöhung, Netz/Installation), ob `sudo` überhaupt zulässig ist, Rückfall bei Fehlern, Protokollort.
+
+## Hinweis Stufe 1a
+Stufe 1a (DEC-006, `docs/discovery/stufe-1a-konzept.md`) nutzt das Gedächtnis als Eingang für Modelle: Maskierung von Fremdinhalten und Injektionstests (siehe oben, `tests/fixtures/prompt_injection/cases.yaml`) werden dafür teilweise schon wieder gebraucht (Ticket 1a Härtung Gedächtnis).

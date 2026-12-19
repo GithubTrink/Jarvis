@@ -1,4 +1,4 @@
-# Architektur – Jarvis, Ausbaustufe 1
+# Architektur – Jarvis, Ausbaustufe 1 und 1a
 
 | | |
 |---|---|
@@ -6,6 +6,8 @@
 | Stand | 2026-12-16 |
 | Grundlage | `requirements/system.yaml`, `requirements/software.yaml` (Baseline Stufe 1, 46 SWR, **G1 freigegeben 2026-12-16**, Status approved) · **G2 freigegeben 2026-12-16**, `docs/discovery/konzept.md`, `docs/adr/ARCH-001-spracherkennung.md` |
 | Zugehörig | ADRs `docs/adr/ARCH-001` … `ARCH-010`, `docs/ipc-api.md`, `docs/schemas/`, `docs/threat-model.md`, `docs/security-decisions.md`, `docs/data-model.md`, `docs/model-setup.md`, `docs/third-party.md`, `tests/fixtures/prompt_injection/cases.yaml` |
+
+> **Stufe 1a (PO 2026-12-19, DEC-005/DEC-006, ARCH-011 Entwurf, `docs/discovery/stufe-1a-konzept.md`):** Dateiausgabe (ARCH-051), Gedächtnis-KI als eigener Prozess mit freien OpenRouter-Modellen (ARCH-052/053), Gedächtnis-Schreiber (ARCH-054), Tag-Register (ARCH-055), Themenabruf (ARCH-056), Themenbaum als Obsidian-Vault `~/.jarvis/memory/`. G2 für 1a steht aus. Stufe 2 erhält zusätzlich Datei-Aktionen unter `/home/stefantrinkert/` mit Sperrliste und Bash-Kommandos (SIC-24/-25, ARB-08/-09).
 
 > Hinweis: Neu mit G1 sind SWR-UI-008 (Scrollen per Sprache) und SWR-UI-009 (Meldungsbanner), in die Zuordnungstabelle §6 eingetragen; SWR-CORE-015 ist reiner Schätzbetrieb.
 
@@ -18,6 +20,7 @@
 5. **Testbar ohne Außenwelt**: Fake-Modell, aufgezeichnete Audiodateien, simulierte Uhr, virtueller Desktop (xvfb).
 6. **Billig zuerst**: Befehl (lokal) vor Haiku vor Sonnet/Opus.
 7. **Zwei Spuren** (ARCH-010, DEC-004, PO 2026-12-18): Die schnelle Spur (Kern, Haiku, Messages-API) bleibt für Dialog, Gedächtnis und Anzeige. Alles mit Werkzeugen läuft in einer **Arbeitsspur** (Agent SDK als eigener Hintergrundprozess, eigene Konfiguration); Rechteprüfung und Fragen per Stimme/Klick bleiben im Kern als Rückruf. Die Übergabestelle ist der Port `Arbeitsspur` (ARCH-050).
+8. **Gedächtnis-KI getrennt** (Stufe 1a, ARCH-011, DEC-006): Ordnen von Verlauf und Gedächtnis übernimmt ein eigener Hintergrundprozess, gekoppelt nur über Dateien, mit freien Modellen (nur Hintergrund) und eigenem Schlüssel; der Dialog wartet nie darauf, der Kern behält das bisherige Verfahren als Rückfall. Änderungen am Gedächtnis laufen nur über den prüfenden Schreiber mit Journal und Rücknahme.
 
 ## 2 Kontext und Zielumgebung
 
@@ -27,7 +30,7 @@
 | System (geprüft 2026-12-16) | Zorin OS (GNOME) mit **X11**-Sitzung, Python 3.12.3, SQLite 3.45.1 (FTS5 vorhanden), PipeWire 1.0.5, systemd 255, drei Monitore (HDMI-1, DVI-I-1-1, DVI-I-2-2) |
 | Audio | Raummikrofon → PipeWire `module-echo-cancel` (WebRTC) → Jarvis; Ausgabe über Monitorlautsprecher als Referenz der Echo-Unterdrückung (ARCH-001) |
 | Zielplattform | nur dieser Rechner (Linux x86_64). Keine Verteilung, kein Installer, kein Auto-Update in Stufe 1 (Desktop-Profil G9-Punkte Signing/Updater entfallen bis auf Weiteres; siehe §9) |
-| Externe Dienste | nur die Anthropic-API über HTTPS (Modell-Gateway). Keine weiteren Netzverbindungen zur Laufzeit; Modelldateien liegen lokal (Hugging-Face-Zugriff zur Laufzeit gesperrt, ARCH-006/threat-model) |
+| Externe Dienste | Anthropic-API über HTTPS (Modell-Gateway, Dialog). **Ab Stufe 1a zusätzlich OpenRouter** (freie Modelle, nur Gedächtnis-Prozess, nur Hintergrund; DEC-005/DEC-006, eigener Schlüssel). Keine weiteren Netzverbindungen zur Laufzeit; Modelldateien liegen lokal (Hugging-Face-Zugriff zur Laufzeit gesperrt, ARCH-006/threat-model) |
 
 ## 3 Komponenten
 
@@ -39,6 +42,12 @@ Kennungen: **ARCH-001 … ARCH-009 sind ADRs**, **ARCH-010 … ARCH-039 Komponen
 | ARCH-011 | Spracherkennung | `jarvis.voice.stt` | INT | Port `Erkenner.erkenne(audio) → Text`; Adapter Parakeet TDT 0.6B v3 int8 mit Vorab-Erkennung an Sprechpausen und Steuerwort-Abgleich (ARCH-001, Nachtrag 2026-12-17); Adapter Vosk klein mit fester Wortliste nur im Mute | Parakeet ≤ 0,8 s nach Sprechende (gemessen 0,47–0,50 s Median) / ≤ 1,5 GB; Vosk ≤ 0,1 s / ≤ 300 MB |
 | ARCH-012 | Sprachausgabe | `jarvis.voice.tts` | INT | Port `Sprecher`; Adapter Piper `de_DE-thorsten-medium`; satzweise Synthese, Wiedergabe mit kleinem Puffer, Lautstärke, Pegelwerte für die Anzeige, sofortiges Abbrechen | erster Satz synthetisiert ≤ 0,3 s (zu messen); Abbruch ≤ 0,1 s; Ausgabepuffer ≤ 100 ms / ≤ 150 MB |
 | ARCH-050 | Arbeitsspur (ab Stufe 2) | `jarvis.arbeit` (`port.py`, `agent_sdk_adapter.py`, `fake.py`) | INT (mit SEC) | Port `Arbeitsspur`: Auftrag hinein (Text, Kontext, Rechteprofil); Fortschritt, Rechte-Rückfrage, Ergebnis, Fehler heraus; Abbruch per „Stopp“. Adapter startet die Claude-Code-Laufzeit als Unterprozess mit eigener Konfiguration (nichts aus `~/.claude`), Version festgenagelt; Serverliste und Rechte-Regeln erzeugt der Modul-Loader. Fake für Tests. Anbieter-SDK `claude-agent-sdk` nur im Adapter | Antwort der schnellen Spur auf „Ich kümmere mich darum“ < 2 s; Arbeitszeit annehmbar, weil angesagt und angezeigt (SPIKE-104 misst) |
+| ARCH-051 | Dateiausgabe (Stufe 1a) | `jarvis.core.ausgabe` | BE (mit SEC) | lokale Aktion `datei_schreiben` im Kern: Name bilden, Grenzen prüfen, nur neue Dateien, atomar schreiben, Journal; PDF über kurzlebigen Hilfsprozess; Ausgabeordner `NetworkDrives/Data/Jarvis/out` (SIC-13–15) | Markdown < 50 ms; PDF ≤ 5 s außerhalb des Dialogpfads |
+| ARCH-052 | Gedächtnis-Arbeiter (Stufe 1a) | `jarvis.gk` (`python -m jarvis.gk`) | BE | eigener Prozess; nimmt Aufträge aus dem Auftragsordner, plant mit dem Modell, übergibt Operationen an den Schreiber; Tagesgrenzen (SIC-21) | ≤ 150 MB; kein Einfluss auf die Antwortzeit |
+| ARCH-053 | Freier Modellzugang (Stufe 1a) | `jarvis.model.openai_kompatibel_adapter`, `jarvis.gk.katalog` | INT | zweiter Adapter hinter dem Port: Modellliste, Filter „frei“, Verfügbarkeit, Auswahl nach Rangliste (`gedaechtnis_ki.yaml`), Rückfall, Grenzwerte, Fehlerdeutung | Verbindung 10 s, Antwort 60 s |
+| ARCH-054 | Gedächtnis-Schreiber (Stufe 1a) | `jarvis.core.gedaechtnis_schreiber` | BE (mit SEC) | einzige Schreibstelle im Gedächtnisbaum: prüft Operationen, bildet Dateinamen, atomar, Journal, Vorzustand, Rücknahme (SIC-19, SIC-22) | je Operation < 50 ms |
+| ARCH-055 | Tag-Register (Stufe 1a) | `jarvis.core.tags` | BE | Normalform, Synonyme, Hierarchie, Zähler; Tag-Vorrat für den Prompt (MEM-13) | Normalisieren < 1 ms |
+| ARCH-056 | Themenabruf (Stufe 1a) | `jarvis.core.themen` | BE | wählt zu einer Äußerung passende Themendateien über Tags; Kurzfassung in den veränderlichen Prompt-Teil (MEM-17) | < 20 ms ohne Modell |
 | ARCH-013 | Dialogsteuerung | `jarvis.core.dialog` | BE | Zustandsautomat (§4), Antwortmodi, Schrittführung, Zwischenmeldung nach 3 s (nur Anzeige, „Ich denke …“, nicht gesprochen), Unterbrechen, Moduswechsel-Ansage, Pausen-Timer für das Aufräumen | Zustandswechsel < 10 ms |
 | ARCH-014 | Befehlserkennung | `jarvis.core.befehle` | BE | erkennt Befehle aus erkanntem Text (Normalisierung, Befehlsliste aus Konfiguration, Varianten), ohne Modell | < 10 ms je Text |
 | ARCH-015 | Orchestrator | `jarvis.core.orchestrator` | BE | ordnet jede Eingabe Befehl oder Modell zu; Modellwahl Haiku → Sonnet/Opus nach konfigurierbaren Kriterien und Unsicherheitsmarke; prüft Antwort gegen Schema (ARCH-003), fordert einmal neu an; Offline-Meldung; bei 100 % Monatsguthaben Umschalten auf den konfigurierten Ausweichzugang mit Ansage, ohne Ausweichzugang Sperre | eigene Logik < 20 ms (ohne Modell) |
@@ -67,7 +76,7 @@ Kennungen: **ARCH-001 … ARCH-009 sind ADRs**, **ARCH-010 … ARCH-039 Komponen
 | ARCH-043 | Auftragseingang / Trigger mit Sperre | Dialogsteuerung hat schon die Vorrangregel „Dialog vor Hintergrund“ (Aufräumen). Stufe 3: Trigger (Mail an `jarvis@…`) laufen mit leerem Kontext (A8), eigenem Budget und Tageslimit (Wiedervorlage DEC-001) | 3 |
 | ARCH-044 | Personen und Rollen | Alle Daten tragen schon das Feld `person` (Stufe 1 fest `stefan`, Rolle `creator`) | 6 |
 | ARCH-045 | Semantische Suche | `zustand`/`index.sqlite` ist so angelegt, dass eine `sqlite-vec`-Tabelle ergänzt werden kann (ARCH-006) | 4 |
-| ARCH-046 | Weitere Anzeigeinhalte (PDF, Bild, STL, Arbeitsansicht) | IPC-Nachricht `fenster_oeffnen` hat ein Feld `art`; Stufe 1 kennt nur `verlauf` und `hilfe` | 2–3 |
+| ARCH-046 | Weitere Anzeigeinhalte (PDF, Bild, STL, Arbeitsansicht) | IPC-Nachricht `fenster_oeffnen` hat ein Feld `art`; Stufe 1 kennt nur `verlauf` und `hilfe`; Wert `svg` wird reserviert (AUS-03, SIC-23) | 2–3 |
 
 ## 4 Prozess- und Datenfluss
 
@@ -241,6 +250,8 @@ stateDiagram-v2
 - „kurz“: Sprechtext > `kurz.max_saetze` (Start 3) wird an der Satzgrenze gekürzt und das Protokoll vermerkt es (SWR-CORE-003). „Gespräch“: Sprechtext > `gespraech.max_sekunden` (30 s, geschätzt über Wörter ÷ Sprechrate) wird an Satzgrenzen in Beiträge geteilt; nach jedem Beitrag kurze Pause zum Einhaken (SWR-CORE-005).
 
 ### 5.3 Lokale Aktionen in Stufe 1
+
+> **Stufe 1a:** Hinzu kommen `datei_schreiben{titel,format}` (erste schreibende lokale Aktion, ARCH-051; nur neue Dateien im Ausgabeordner, beim ersten Mal Frage nach SIC-08) und `gedaechtnis_zeigen{thema}` (ARCH-056). Das Antwortformat bekommt `meta.tags` (ARCH-003, MEM-13).
 
 Stufe 1 hat keine Werkzeuge. Für „Was haben wir heute besprochen?“ (SWR-UI-006) und „gestern“ (SWR-MEM-004) darf das Modell eine **lokale Aktion** anfordern (Feld `lokale_aktion` im Antwortformat, ARCH-003): `verlauf_zeigen{zeitraum}` und `verlauf_suchen{zeitraum|suchtext}` – beide nur lesend, ausgeführt im Kern, über die Rechteprüfung ARCH-041 (Allowlist). Einfache Formulierungen erkennt schon die Befehlserkennung (Muster in der Konfiguration), dann ohne Modell.
 

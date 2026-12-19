@@ -14,6 +14,7 @@ Lizenzangaben sind nach bestem Wissen aus den Paketangaben bzw. SPIKE-003 übern
 | Komponente | Zweck | Version | Lizenz | Privat ok | Hinweis | geprüft |
 |---|---|---|---|---|---|---|
 | Python | Laufzeit | 3.12.3 (System) | PSF-2.0 | ja | | System |
+| httpx | HTTP-Client für den freien Modellzugang (OpenRouter, nur Gedächtnis-Prozess, ab Stufe 1a) | festlegen | BSD-3-Clause | ja | direkte Abhängigkeit freigegeben durch PO 2026-12-19 (DEC-006); bisher nur transitiv; Version und Lizenz vor dem Festschreiben prüfen | offen |
 | `anthropic` | Modell-Adapter (ARCH-002) | >=2.22,<3 (2.22.0) | MIT | ja | nur in `jarvis.model.anthropic_adapter` | PO 2026-12-17 |
 | `httpx` (+ Abhängigkeiten des SDK) | HTTP | über SDK | BSD-3-Clause | ja | | offen |
 | PySide6 (Qt 6: QtCore, QtGui, QtQuick, QtQml, QtQuick.Shapes, QtNetwork) | Anzeige (ARCH-004) | festlegen | LGPL-3.0 (alternativ GPL/kommerziell) | ja | dynamisch gelinkt; bei Weitergabe LGPL-Pflichten | offen |
@@ -62,6 +63,13 @@ Ausweichzugang (SWR-CORE-016, P-15): Bibliothek und Lizenz werden mit der eigene
 | pytest-cov (mit coverage.py, Apache-2.0) | Abdeckungsbericht `reports/coverage/cobertura.xml` (TASK-015) | MIT | Entwicklung |
 | gitleaks | Secret-Scan | MIT | Entwicklung/CI |
 | Xvfb | virtueller Desktop für UI-Tests | MIT/X11 | Entwicklung |
+
+## 3a Externe Dienste
+
+| Dienst | Zweck | Daten | Entscheidung |
+|---|---|---|---|
+| Anthropic-API | Dialog, Rückfall der Gedächtnispflege | Prompts ohne Geheimnisse | DEC-003 |
+| OpenRouter (freie Modelle) | Gedächtnis-KI im Hintergrund (ab Stufe 1a) | Gesprächs- und Gedächtnisinhalte ohne Geheimnisse; freie Modelle können protokollieren oder trainieren | DEC-005, DEC-006 (Prototyp); Überarbeitung TASK-109; Daten Dritter: Vorbehalt DEC-003 |
 
 ## 4 Nicht verwendet (bewusst)
 

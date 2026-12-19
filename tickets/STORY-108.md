@@ -88,3 +88,7 @@ history:
 ## Akzeptanzkriterien
 - [ ] „Was ist heute an Mails gekommen?“ liefert eine kurze Zusammenfassung über die Arbeitsspur
 - [ ] Beim ersten Löschen fragt Jarvis nach der Regel (auch mit Bedingung); kritische Aktion nur mit Klick (SIC-12)
+- 2026-12-19 PO: Stufe 2 umfasst zusätzlich Dateien/Ordner lesen, schreiben, löschen über die Claude-Anbindung (siehe docs/stufe2/README.md, Ergänzung). Löschen nur mit zweitem Kanal (SIC-12). Akzeptanzkriterien und Zerlegung folgen mit der Dokumentenaktualisierung für Stufe 1a/2.
+- 2026-12-19 PO: Wurzelordner für Datei-Aktionen ist /home/stefantrinkert/ (Sperrliste für Schlüssel/Konfiguration/Datenwurzel im Entwurf nötig).
+- 2026-12-19 PO: Stufe 2 umfasst zusätzlich Bash-Kommandos zur Systemadministration (siehe docs/stufe2/README.md); Rechte und Einstufung offen.
+- 2026-12-19 PO: Sperrliste aufgenommen; Bash-Kommandos: kritische nur nach Erlaubnis (zweiter Kanal), einfache selbstständig; Einstufung legt der Entwurf fest, im Zweifel kritisch.

@@ -6,7 +6,7 @@ category: PRG_DesktopTools
 # Projekt-Status
 
 **Kurzbeschreibung:**
-Privater Sprachassistent für den Arbeitsplatz: Dialog ohne Aktivierungswort, kurze gesprochene Antworten, Ausführliches in einer eigenen Anzeige, Werkzeuge als Module.
+Privater Sprachassistent für den Arbeitsplatz: Dialog ohne Aktivierungswort, kurze gesprochene Antworten, Ausführliches in einer eigenen Anzeige, Werkzeuge als Module. Geplant als Stufe 1a: Dateiausgabe, Tags und eine Gedächtnis-KI auf freien OpenRouter-Modellen (Obsidian-Vault).
 
 **Status:** 🟠 WIP
 

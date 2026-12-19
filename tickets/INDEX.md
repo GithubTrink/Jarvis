@@ -110,3 +110,29 @@
 | TASK-106  | Port Arbeitsspur (ARCH-050) mit Fake: Auftrag, Fortschritt, Rückfrage, Ergebnis, Abbruch |
 | TASK-107  | Arbeitsspur: Rechte-Rückruf an die Rechteprüfung (SIC-04, SIC-08) und Modul-Loader |
 | STORY-108  | Stufe 2: Arbeitsspur und E-Mail über MCP (Weg C) |
+| TASK-109  | Datenschutz Gedächtnis-KI: Abfluss an freie Modelle überarbeiten (DEC-005) |
+| EPIC-110 | Ausbaustufe 1a – Ergebnisse und Gedächtnis-KI |
+| SPIKE-111 | Stufe 1a: Spike: freie Modelle – Katalog, Verfügbarkeit, Grenzwerte, Planqualität mit synthetischen Daten; Datenschutzschalter belegen |
+| SPIKE-112 | Stufe 1a: Spike: Tags im selben Aufruf – Wiederverwendungsquote, Zusatzlatenz, Kosten |
+| TASK-113 | Stufe 1a: Wortlaut: Felder `id`, `zu`, `abschnitt`, `tags`, `art`; Anzeige und Suche blenden sie aus |
+| TASK-114 | Stufe 1a: Tag-Normalform und Tag-Register (lesen, zählen, Kandidaten) |
+| TASK-115 | Stufe 1a: Antwortformat: `meta.tags`, `meta.art`; Prompt mit Tag-Vorrat; lokaler Rückfall |
+| TASK-116 | Stufe 1a: Gedächtnis-Schreiber: atomar, Sperre, Journal, Vorzustand; `gedaechtnis.py` schreibt darüber |
+| TASK-117 | Stufe 1a: Tagesnotizen nach `memory/verlauf/<JJJJ>/` mit Kopfdaten; Leser kennen beide Orte; Sicherung angepasst |
+| TASK-118 | Stufe 1a: Dateiausgabe Markdown: lokale Aktion, Befehl „Schreib das als Datei“, Namensbildung, nur neu, Journal |
+| TASK-119 | Stufe 1a: Arbeiter-Prozess mit Auftragsordner und Fake-Modell; Kern legt Aufträge ab, Frist und Rückfall |
+| TASK-120 | Stufe 1a: OpenAI-kompatibler Adapter und Katalog: Liste, Filter „frei“, Auswahl, Rangliste aus Konfiguration |
+| TASK-121 | Stufe 1a: Operationen Teil 1: Themen anlegen, Fakt hinzufügen, Kurzfassung; Themendatei-Vorlage, Kopfschema |
+| TASK-122 | Stufe 1a: `MEMORY.md` als erzeugte Themenliste; getrennte Prompt-Budgets |
+| TASK-123 | Stufe 1a: Themenabruf im Dialog und lokale Aktion `gedaechtnis_zeigen` |
+| TASK-124 | Stufe 1a: Tag-Statistik (`tag_vorkommen`), Gruppenbildung, Auftrag `themenpflege` |
+| TASK-127 | Stufe 1a: Dateiausgabe PDF über Hilfsprozess; weitere Formate auf Wunsch |
+| TASK-128 | Stufe 1a: Datenklassen an der Prompt-Stelle kennzeichnen, Schalter je Klasse (Vorgabe nach DEC-005), Protokoll je Aufruf ohne Inhalt |
+| TASK-129 | Stufe 1a: Fehlerdeutung, Abkühlen, Tages- und Minutengrenzen, Eignungstest |
+| TASK-130 | Stufe 1a: Rücknahme (Befehl und Kommandozeile), Prüflauf nach dem Schreiben, Notbremse |
+| TASK-131 | Stufe 1a: Mensch ↔ KI: Prüfsummen, `gesperrt`, „Mensch gewinnt“, `.obsidian` unberührt; Obsidian-Prüfer |
+| TASK-133 | Stufe 1a: Prozessaufsicht: Unit `jarvis-gedaechtnis`, Priorität, Dateirechte, getrennte Schlüssel, Startprüfung |
+| TASK-134 | Stufe 1a: Härtung Ausgabe: Verknüpfungen, Grenzen, fehlendes Laufwerk/Warteschlange, Sperrliste Endungen |
+| TASK-135 | Stufe 1a: Härtung Gedächtnis: Injektions-Testsatz erweitern, Auffälligkeitsfilter, Katalog als Fremdinhalt |
+| TASK-137 | Stufe 1a: Dokumente nachziehen (Abschnitt 17), Threat Model, Rechtematrix; Sichtprüfung Obsidian durch den PO |
+| TASK-138 | Stufe 1a: SVG: Wert `svg` in der IPC reservieren, Sperrliste, Anforderung SIC-23 |
