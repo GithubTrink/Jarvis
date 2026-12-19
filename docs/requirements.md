@@ -190,7 +190,7 @@ Stufe 1 hat keine Werkzeuge (RB-07). Erstes Werkzeug ist E-Mail in Stufe 2.
 
 | ID | Anforderung | Prio | Stufe | Bezug |
 |---|---|---|---|---|
-| AUS-01 | Auf Zuruf („Schreib das als Datei“) legt Jarvis eine neue Datei im Ausgabeordner `NetworkDrives/Data/Jarvis/out` ab. Standardformate sind Markdown und PDF, andere Formate nur auf Wunsch. Inhalt ist die Langfassung; das Modell liefert nur Titel und Format, nie einen Pfad. | M | 1a | PO 2026-12-19 |
+| AUS-01 | Auf Zuruf („Schreib das als Datei“) legt Jarvis eine neue Datei im Ausgabeordner `NetworkDrives/Data/JarvisOut` ab. Standardformate sind Markdown und PDF, andere Formate nur auf Wunsch. Inhalt ist die Langfassung; das Modell liefert nur Titel und Format, nie einen Pfad. | M | 1a | PO 2026-12-19 |
 | AUS-02 | Jede Ausgabe steht in einem Ausgabejournal (Zeit, Name, Format, Größe) ohne Inhalt; die Anzeige meldet „Datei gespeichert“. | S | 1a | ARCH-011 |
 | AUS-03 | Die Anzeige kann später SVG-Dateien darstellen (Wert `svg` im Anzeigeformat reserviert, nur ohne Skripte und externe Verweise). | K | 3 | PO 2026-12-19, SIC-23 |
 
@@ -261,7 +261,7 @@ Die Zahlen sind Vorschläge. Sie werden mit dem ersten Prototyp überprüft.
 | SIC-12 | **Zweiter Kanal für kritische Aktionen:** Senden, Löschen, Bestellen und **kritische** Shell-Kommandos/Programmstart (einfache, rein lesende Kommandos nicht, SIC-25) bestätigt der User per Klick oder Taste auf der Anzeige, nicht per Stimme – solange jede Stimme als Creator gilt (SIC-09). Das gilt auch, wenn die gespeicherte Regel „immer erlauben“ lautet, bis die Sprechererkennung (Stufe 6) vorliegt oder der PO die Ausnahme festlegt. | M | 2 | BEWERTUNG-2026-12-18 5.6, DEC-004 |
 | SIC-13 | **Ausgabeordner:** Jarvis schreibt Nutzerdateien nur in den konfigurierten Ausgabeordner. Dateinamen bildet der Kern; ein Modell kann weder Pfad noch Endung frei bestimmen. Verknüpfungen werden nicht verfolgt. | M | 1a | ARCH-011 |
 | SIC-14 | **Nichts ersetzen, nichts löschen (Stufe 1a):** Im Ausgabeordner entstehen nur neue Dateien. Ersetzen und Löschen kommen erst in Stufe 2 mit dem zweiten Kanal (SIC-12). | M | 1a | ARCH-011 |
-| SIC-15 | **Grenzen der Ausgabe:** Größe je Datei, Anzahl je Tag und Gesamtgröße des Ordners sind begrenzt und konfigurierbar; nur Formate einer Positivliste, keine ausführbaren oder aktiven Formate. | M | 1a | ARCH-011 |
+| SIC-15 | **Grenzen der Ausgabe:** Größe je Datei, Anzahl je Tag und Gesamtgröße des Ordners sind konfigurierbar; **Voreinstellung: keine Grenzen** (PO 2026-12-19). Nur Formate einer Positivliste, keine ausführbaren oder aktiven Formate. | M | 1a | ARCH-011 |
 | SIC-16 | **Gedächtnis-KI ohne Werkzeuge:** Sie hat keine Werkzeuge und keinen Zugriff nach außen; sie verändert das Gedächtnis nur über geprüfte Operationen im Gedächtnisbaum. | M | 1a | ARCH-011 |
 | SIC-17 | **Empfänger je Datenklasse:** Welche Datenklasse (Tags, Zusammenfassung, Wortlaut, Profil/Themen) an welchen Modellzugang geht, ist konfiguriert. Voreinstellung nach DEC-005: freie Modelle dürfen alles sehen; Geheimnisse gehen nie hinaus (Schwärzer). Daten Dritter: Vorbehalt DEC-003 vor dem Echtbetrieb (TASK-109). | M | 1a | DEC-003, DEC-005 |
 | SIC-18 | **Getrennte Schlüssel:** Der Schlüssel des freien Modellzugangs liegt außerhalb des Repos, nur im Gedächtnis-Prozess, nie in Prompts, Protokollen oder Dateien. Der Kern kennt ihn nicht, der Gedächtnis-Prozess den Claude-Schlüssel nicht. | M | 1a | ARCH-011 |

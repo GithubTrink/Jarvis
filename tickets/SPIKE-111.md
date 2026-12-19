@@ -29,3 +29,4 @@ history:
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
+- 2026-12-19 PO: OpenRouter-Konto und Schlüssel vorhanden (`~/.config/jarvis/openrouter.env`). Der Datenschutz-Schalter im Konto bleibt offen; im Spike messen, wie viele freie Modelle bei „ohne Training“ blieben.

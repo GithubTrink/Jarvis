@@ -220,7 +220,7 @@ flowchart LR
     end
 
     DLG --> AUS --> PDF
-    AUS -->|nur neue Dateien| OUT[("NetworkDrives/Data/Jarvis/out")]
+    AUS -->|nur neue Dateien| OUT[("NetworkDrives/Data/JarvisOut")]
     DLG --> VERL --> WL[("wortlaut/*.jsonl<br>7 Tage, nie im Vault")]
     DLG -->|Auftrag ablegen| AUF[("gk/auftraege")]
     AUF --> ARB
@@ -304,14 +304,14 @@ Regeln:
 
 | Aspekt | Regel | Durchsetzung |
 |---|---|---|
-| Ort | genau ein Wurzelordner aus der Konfiguration (`ausgabe.ordner`, Vorgabe `~/NetworkDrives/Data/Jarvis/out`); darunter legt nur der Kern Monatsordner an (`2026-12/`) | Wurzel wird beim Start aufgelöst (`realpath`); Schreiben über Verzeichnis-Dateideskriptor; Zielpfad muss nach Auflösung unter der Wurzel liegen |
+| Ort | genau ein Wurzelordner aus der Konfiguration (`ausgabe.ordner`, Vorgabe `~/NetworkDrives/Data/JarvisOut`); darunter legt nur der Kern Monatsordner an (`2026-12/`) | Wurzel wird beim Start aufgelöst (`realpath`); Schreiben über Verzeichnis-Dateideskriptor; Zielpfad muss nach Auflösung unter der Wurzel liegen |
 | Pfad-Traversal | das Modell liefert keinen Pfad; der Titel wird auf einen Namen reduziert | erlaubte Zeichen `a–z 0–9 ä ö ü ß -`, alles andere wird zu `-`; keine Punkte, kein `/`, kein `\`, kein führendes `-`; 1–60 Zeichen; leer → `notiz` |
 | Dateiname | `<JJJJ-MM-TT>_<HHMM>_<name>.<endung>`; Datum und Uhrzeit aus der Uhr des Kerns | nur der Kern bildet den Namen |
 | Endung | aus fester Zuordnung Format → Endung; **nie** ausführbare oder aktive Formate (`sh, py, desktop, html, htm, js, exe, bat, jar, svg` u. a. gesperrt; `svg` erst mit eigener Entscheidung) | Positivliste; Sperrliste zusätzlich als Test |
 | Verknüpfungen | weder Wurzel noch Monatsordner noch Ziel dürfen symbolische Verknüpfungen sein | `O_NOFOLLOW`, Prüfung mit `lstat` |
 | Überschreiben | **gibt es nicht.** Existiert der Name, wird `-2`, `-3` … angehängt | Anlegen mit `O_CREAT | O_EXCL` |
 | Ändern, Löschen | **nicht Teil von 1a.** Löschen ist nach SIC-12 kritisch und braucht den zweiten Kanal (TASK-105, Stufe 2) | keine Aktion vorhanden; Positivliste der Rechteprüfung |
-| Größe | Markdown/Text ≤ 1 MB je Datei; PDF ≤ 20 MB; höchstens 50 Dateien je Tag; Ordner insgesamt ≤ 1 GB (alles Konfiguration) | Prüfung vor dem Schreiben; bei Überschreitung Absage mit Ansage |
+| Größe | **Voreinstellung: keine Grenzen** (PO 2026-12-19). Grenzen je Datei, je Tag und für den Ordner bleiben als Konfiguration möglich (Vorschlag früher: Markdown ≤ 1 MB, PDF ≤ 20 MB, 50 Dateien/Tag, Ordner ≤ 1 GB) | Prüfung vor dem Schreiben nur, wenn eine Grenze gesetzt ist; sonst nur die freie Plattenkapazität |
 | Inhalt | läuft durch den Schwärzer; Markdown bekommt einen Kopf mit Herkunft | wie alles Geschriebene (A-9) |
 | Atomar | temporäre Datei im Zielordner (`.teil-…`), `fsync`, dann Umbenennen | kein halb geschriebenes Dokument |
 | Laufwerk fehlt | Wurzel wird **nicht** angelegt, wenn der Elternordner `NetworkDrives/Data` fehlt (sonst entstünde bei nicht eingebundenem Laufwerk ein lokaler Schattenordner). Datei geht in `~/.jarvis/ausgabe-warteschlange/` und wird nachgereicht; Jarvis sagt das | Prüfung beim Schreiben |
@@ -1432,7 +1432,7 @@ Reihenfolge in Kürze: Entscheidungen und Spikes (00–02) → Metadaten (03–0
 | F-3 | **Thread oder Prozess?** (E-2) – **entschieden: eigener Prozess (PO 2026-12-19, DEC-006)** | eigener Prozess | – |
 | F-4 | **Vault-Lage:** `~/.jarvis/brain/` (mit `memory/` und `verlauf/`) mit Umzug der Tagesnotizen? (E-4) – **entschieden: ja (PO 2026-12-19, DEC-006)** | ja | – |
 | F-5 | **Betriebsart:** Darf die Gedächtnis-KI strukturell umbauen, ohne zu fragen? (E-6) – **entschieden: ja, von Anfang an direkt (PO 2026-12-19, DEC-006)** | `auto`; `probe` bleibt als Schalter | – |
-| F-6 | **Dateiausgabe:** Genügt beim ersten Mal die Zustimmung per Stimme („immer erlauben“)? Sollen Monatsordner entstehen? Welche Grenzen (Vorschlag 50 Dateien/Tag, 1 GB)? | ja; ja; wie vorgeschlagen | Dateiausgabe |
+| F-6 | **ERLEDIGT 2026-12-19 (PO):** „immer erlauben“ für den Ausgabeordner per Stimme; Monatsordner ja; **keine Grenzen**. | – | – |
 | F-7 | **Startvorrat der Bereiche** (oberste Tag-Ebene) | `technik, haushalt, familie, gesundheit, arbeit, freizeit, finanzen, projekt, jarvis` | Tag-Register |
 | F-8 | **PDF:** Reicht das einfache Schriftbild aus Qt (E-5), oder ist besseres Layout wichtig? | Qt; neu bewerten nach den ersten Dateien | PDF-Ticket |
 | F-9 | **Obsidian:** Wird in diesem Vault eine Sync- oder Git-Erweiterung benutzt? Soll der Vault zusätzlich in den bestehenden Vault `~/Dokumente/Obsidian` eingehängt werden? | vorerst keine Synchronisation; eigener Vault | – |
@@ -1440,7 +1440,7 @@ Reihenfolge in Kürze: Entscheidungen und Spikes (00–02) → Metadaten (03–0
 | F-11 | **Bevorzugte Modelle** (später, wie angekündigt) | Rangliste in `gedaechtnis_ki.yaml`; Vorschlag nach dem Spike | – |
 | F-12 | **Namensliste** für den Namensersatz (erst mit TASK-109): Pflegt der PO sie von Hand? | ja, `~/.config/jarvis/namen.yaml` | TASK-109 |
 | F-13 | **Rückfall-Kosten:** Der Rückfall nutzt Haiku wie heute. In Ordnung, oder soll bei Ausfall der freien Modelle gar nicht aufgeräumt werden? | Rückfall auf Haiku (Kontext soll nie überlaufen) | – |
-| F-14 | **Ausgabeordner anlegen:** Legt der PO `NetworkDrives/Data/Jarvis/out` einmal selbst an, oder darf Jarvis das beim ersten Schreiben tun (nur wenn `NetworkDrives/Data` vorhanden ist)? | Jarvis legt an, mit der genannten Prüfung | Dateiausgabe |
+| F-14 | **ERLEDIGT 2026-12-19 (PO):** Der Ausgabeordner ist vom PO angelegt: `~/NetworkDrives/Data/JarvisOut`. Jarvis legt darin nur Monatsordner an, nie den Ordner selbst. | – | – |
 | F-15 | **Kennungen:** ADR `ARCH-011` trägt dieselbe Nummer wie die Komponente „Spracherkennung“ (ebenso schon ARCH-010). Stört das, oder sollen ADRs künftig einen eigenen Nummernkreis bekommen? | hinnehmen bis zur nächsten Überarbeitung von `architecture.md` | – |
 
 ### Prüfpunkte, die vor der Umsetzung zu belegen sind (nicht durch den PO, sondern im Spike)

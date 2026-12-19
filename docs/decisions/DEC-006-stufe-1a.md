@@ -9,7 +9,8 @@
 2. **Vault:** `~/.jarvis/brain/` ist der Obsidian-Vault (Korrektur PO 2026-12-19: nicht `memory/` allein). Darin liegen `brain/memory/` (Gedächtnis) und `brain/verlauf/<JJJJ>/` (Tagesnotizen); der Wortlaut bleibt außerhalb unter `~/.jarvis/wortlaut/`. Maschinenzustand in `brain/.gk/`. Der Mensch gewinnt bei gleichzeitiger Bearbeitung, `.obsidian/` fasst Jarvis nie an.
 3. **Betriebsart:** Die Gedächtnis-KI darf Struktur (Themen anlegen, teilen, zusammenführen, archivieren) **von Anfang an direkt** umbauen, ohne vorher zu fragen. Das weicht von der Empfehlung des Architekten ab (erst Vorschlagsphase). Der Schalter `probe` bleibt als Rückfall. Schutz: prüfender Schreiber, Journal, Vorzustand, Rücknahme, nie Löschen.
 4. **Neue Abhängigkeit und Dienst:** OpenRouter (nur Hintergrund, freie Modelle) und `httpx` als direkte Abhängigkeit sind freigegeben. Konto und Schlüssel liegen außerhalb des Repos.
-5. **Erste schreibende lokale Aktion:** Dateiausgabe nur neuer Dateien im Ausgabeordner `NetworkDrives/Data/Jarvis/out`, Standard Markdown und PDF.
+5. **Ausgabeordner (PO 2026-12-19):** `~/NetworkDrives/Data/JarvisOut`, vom PO angelegt; Jarvis darf dort immer schreiben (einmalige Erlaubnis „immer“), legt Monatsordner an (`2026-12/`), **keine Grenzen** für Größe, Anzahl und Ordnergröße (Konfiguration möglich). Nur Positivliste der Formate, nur neue Dateien.
+6. **Erste schreibende lokale Aktion (Ergänzung):** Dateiausgabe nur neuer Dateien im Ausgabeordner `NetworkDrives/Data/JarvisOut`, Standard Markdown und PDF.
 
 ## Vorbehalt
 - ~~Widerspruch DEC-005 ↔ DEC-003~~ **aufgelöst am 2026-12-19:** PO widerruft die Empfängerbeschränkung von DEC-003; Angaben über Dritte dürfen auch an freie Modelle (Konzept F-1 erledigt). Datenabfluss insgesamt bleibt Thema von TASK-109.

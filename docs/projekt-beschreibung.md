@@ -27,7 +27,7 @@ Das System wird modular aufgebaut, damit Fähigkeiten und Werkzeuge schrittweise
 - Gedächtnis: Kurzzeitgedächtnis des Dialogs, Langzeitgedächtnis in lesbaren Markdown-Dateien (`MEMORY.md`) und Nutzerprofil; nach 10 Minuten Pause wird aufgeräumt und Wichtiges übernommen; dauerhafte Tageszusammenfassung; Verlauf abrufbar („Was haben wir heute/gestern besprochen?“); nächtliche Sicherung auf das Netzlaufwerk.
 
 ### Ausbaustufe 1a – Ergebnisse und Gedächtnis-KI (Entscheidung PO 2026-12-19)
-- Dateiausgabe: Jarvis schreibt auf Zuruf neue Dateien (Markdown und PDF, andere Formate nur auf Wunsch) in den Ausgabeordner `NetworkDrives/Data/Jarvis/out`; nichts wird ersetzt oder gelöscht.
+- Dateiausgabe: Jarvis schreibt auf Zuruf neue Dateien (Markdown und PDF, andere Formate nur auf Wunsch) in den Ausgabeordner `NetworkDrives/Data/JarvisOut`; nichts wird ersetzt oder gelöscht.
 - Metadaten: zu jeder Anfrage und Aussage entstehen Stichworte (Tags) im Verlauf, für den Nutzer unsichtbar; bereits verwendete Tags werden bevorzugt.
 - Gedächtnis-KI: ein vom Dialog entkoppelter eigener Prozess ordnet Verlauf und Gedächtnis (Aufräumen nach 10 Minuten Pause, Clustern nach Tags, Themen- und Unterthemendateien `memory_….md`, Themenliste in `MEMORY.md`); er nutzt freie Modelle von OpenRouter (Rangliste konfigurierbar), ändert direkt, mit Journal und Rücknahme, und fällt bei Ausfall auf das bisherige lokale Verfahren zurück.
 - Der Gedächtnisbaum `~/.jarvis/brain/` (mit `memory/` und `verlauf/`) ist ein Obsidian-Vault, den der Mensch ansehen und ändern kann.

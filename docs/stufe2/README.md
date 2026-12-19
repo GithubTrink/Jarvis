@@ -15,7 +15,7 @@ Prototyp zurückgebaut (Entscheidung PO 2026-12-18). Was dort stand, ist nicht v
 Vor Stufe 2 sind diese Teile wieder einzuführen, soweit Fremdinhalte oder Werkzeuge hinzukommen.
 
 ## Ergänzung 2026-12-19 (PO): Dateien und Ordner über Claude
-- Stufe 2 bindet Claude (Arbeitsspur) so an, dass Jarvis Dateien und Ordner **lesen, schreiben und löschen** kann (über das Dateisystem hinaus, das Stufe 1a nur für den Ausgabeordner `NetworkDrives/Data/Jarvis` vorsieht).
+- Stufe 2 bindet Claude (Arbeitsspur) so an, dass Jarvis Dateien und Ordner **lesen, schreiben und löschen** kann (über das Dateisystem hinaus, das Stufe 1a nur für den Ausgabeordner `NetworkDrives/Data/JarvisOut` vorsieht).
 - **Wurzelordner (PO 2026-12-19): `/home/stefantrinkert/`** (Home-Verzeichnis). Alle Datei-Aktionen der Arbeitsspur bleiben darunter; Pfade außerhalb sind ausgeschlossen (Auflösung von Symlinks und `..` vor der Prüfung).
 - **Sperrliste innerhalb der Wurzel (PO 2026-12-19):** Für lesen, schreiben und löschen gesperrt, auch auf ausdrücklichen Wunsch im Dialog:
   - `~/.ssh/` und alle Schlüsseldateien (`id_*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.kdbx`, `*.gpg`)
