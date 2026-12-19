@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: []
 sprint: null
 release: "0.1.0"
-status: backlog
+status: ready
 owner: R4-BE
 change:
   reason: new_feature
