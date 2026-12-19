@@ -11,7 +11,7 @@ release: "0.1.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────
-status: blocked (Sinnprüfung: Code zurückgebaut, PO entscheidet)
+status: cancelled
 owner: R4-BE
 priority: null
 estimate: null
@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-18T15:00:00Z, by: R4, event: created, to: backlog, note: "Restfunde aus TASK-050" }
   - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Bewertung der offenen Tickets durch PO 2026-12-18: nur installiere()/behandle_loop() am Einstiegspunkt prüfen und anbinden; übrige Punkte entfallen" }
+  - { ts: 2026-12-19T00:00:00Z, by: PO, event: status, from: blocked, to: cancelled, note: "PO verwirft: Code (sec/absicherung.py) mit TASK-089 zurückgebaut, Ticket gegenstandslos" }
 ---
 
 ## Beschreibung
@@ -107,3 +108,4 @@ history:
 - 2026-12-18: angelegt aus Prüfbefunden, wartet auf Freigabe PO.
 - 2026-12-18 PO: ready – Bewertung der offenen Tickets durch PO 2026-12-18: nur installiere()/behandle_loop() am Einstiegspunkt prüfen und anbinden; übrige Punkte entfallen
 - 2026-12-19 Sinnprüfung: `sec/absicherung.py` mit `installiere()`/`behandle_loop()` wurde mit TASK-089 zurückgebaut; der Prototyp schwärzt über `ProtokollFilter` an allen Log-Handlern (`app.py`, `lauf`) und den schwärzenden Modell-Port. Das Ticket ist in dieser Form gegenstandslos – Vorschlag an den PO: `cancelled` (Entscheidung beim PO, nicht umgesetzt).
+- 2026-12-19 PO: cancelled – gegenstandslos, da absicherung.py mit TASK-089 zurückgebaut wurde; Schwärzung läuft über ProtokollFilter.
