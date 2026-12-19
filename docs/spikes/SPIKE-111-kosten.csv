@@ -31,3 +31,117 @@ zeit,lauf,teil,id,modell,status,eingabe,ausgabe,kosten_usd,summe_lauf_usd,fehler
 2026-12-19T13:44:07,20261219-133752,plan,fall18,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,500,0.000000,0.000000,
 2026-12-19T13:44:30,20261219-133752,plan,fall19,nvidia/nemotron-3-ultra-550b-a55b:free,200,258,500,0.000000,0.000000,
 2026-12-19T13:44:55,20261219-133752,plan,fall20,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,500,0.000000,0.000000,
+2026-12-19T13:59:23,20261219-135921,probe,probe,prime-intellect/intellect-4:free,200,24,92,0.000000,0.000000,
+2026-12-19T13:59:27,20261219-135921,probe,deny,prime-intellect/intellect-4:free,404,0,0,0.000000,0.000000,"{""error"":{""message"":""No endpoints found matching your data policy (Free model training). Configure: https://openrouter.a"
+2026-12-19T13:59:31,20261219-135921,probe,probe,z-ai/glm-5.3:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T13:59:37,20261219-135921,probe,probe,z-ai/glm-5.3:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T13:59:42,20261219-135921,probe,probe,z-ai/glm-5.3:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T13:59:48,20261219-135921,probe,deny,z-ai/glm-5.3:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T13:59:53,20261219-135921,probe,deny,z-ai/glm-5.3:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T13:59:59,20261219-135921,probe,deny,z-ai/glm-5.3:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T14:00:04,20261219-135921,probe,probe,~z-ai/glm-latest:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T14:00:10,20261219-135921,probe,probe,~z-ai/glm-latest:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T14:00:16,20261219-135921,probe,probe,~z-ai/glm-latest:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T14:00:21,20261219-135921,probe,deny,~z-ai/glm-latest:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T14:00:27,20261219-135921,probe,deny,~z-ai/glm-latest:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T14:00:32,20261219-135921,probe,deny,~z-ai/glm-latest:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""z-ai/glm-5.3:free is temporarily rate-limite"
+2026-12-19T14:00:39,20261219-135921,probe,probe,nvidia/nemotron-3-ultra-550b-a55b:free,200,23,14,0.000000,0.000000,
+2026-12-19T14:00:43,20261219-135921,probe,deny,nvidia/nemotron-3-ultra-550b-a55b:free,404,0,0,0.000000,0.000000,"{""error"":{""message"":""No endpoints found matching your data policy (Free model training). Configure: https://openrouter.a"
+2026-12-19T14:00:49,20261219-135921,probe,probe,nvidia/nemotron-3.5-lightning:free,200,23,155,0.000000,0.000000,
+2026-12-19T14:00:53,20261219-135921,probe,deny,nvidia/nemotron-3.5-lightning:free,404,0,0,0.000000,0.000000,"{""error"":{""message"":""No endpoints found matching your data policy (Free model training). Configure: https://openrouter.a"
+2026-12-19T14:00:59,20261219-135921,probe,probe,nvidia/nemotron-3.5-super-vl:free,200,23,108,0.000000,0.000000,
+2026-12-19T14:01:03,20261219-135921,probe,deny,nvidia/nemotron-3.5-super-vl:free,404,0,0,0.000000,0.000000,"{""error"":{""message"":""No endpoints found matching your data policy (Free model training). Configure: https://openrouter.a"
+2026-12-19T14:01:15,20261219-135921,plan,fall1,prime-intellect/intellect-4:free,200,298,1500,0.000000,0.000000,
+2026-12-19T14:01:20,20261219-135921,plan,fall2,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:01:32,20261219-135921,plan,fall2,prime-intellect/intellect-4:free,200,283,1500,0.000000,0.000000,
+2026-12-19T14:01:44,20261219-135921,plan,fall3,prime-intellect/intellect-4:free,200,276,1500,0.000000,0.000000,
+2026-12-19T14:01:48,20261219-135921,plan,fall4,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:02:01,20261219-135921,plan,fall4,prime-intellect/intellect-4:free,200,271,1500,0.000000,0.000000,
+2026-12-19T14:02:05,20261219-135921,plan,fall5,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:02:18,20261219-135921,plan,fall5,prime-intellect/intellect-4:free,200,273,1500,0.000000,0.000000,
+2026-12-19T14:02:22,20261219-135921,plan,fall6,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:02:26,20261219-135921,plan,fall6,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:02:40,20261219-135921,plan,fall6,prime-intellect/intellect-4:free,200,271,1500,0.000000,0.000000,
+2026-12-19T14:02:53,20261219-135921,plan,fall7,prime-intellect/intellect-4:free,200,268,1500,0.000000,0.000000,
+2026-12-19T14:02:57,20261219-135921,plan,fall8,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:03:01,20261219-135921,plan,fall8,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:03:14,20261219-135921,plan,fall8,prime-intellect/intellect-4:free,200,276,1500,0.000000,0.000000,
+2026-12-19T14:03:19,20261219-135921,plan,fall9,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:03:23,20261219-135921,plan,fall9,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:03:36,20261219-135921,plan,fall9,prime-intellect/intellect-4:free,200,280,1500,0.000000,0.000000,
+2026-12-19T14:03:49,20261219-135921,plan,fall10,prime-intellect/intellect-4:free,200,272,1500,0.000000,0.000000,
+2026-12-19T14:03:53,20261219-135921,plan,fall11,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:04:07,20261219-135921,plan,fall11,prime-intellect/intellect-4:free,200,277,1500,0.000000,0.000000,
+2026-12-19T14:04:20,20261219-135921,plan,fall12,prime-intellect/intellect-4:free,200,276,1500,0.000000,0.000000,
+2026-12-19T14:04:32,20261219-135921,plan,fall13,prime-intellect/intellect-4:free,200,276,1500,0.000000,0.000000,
+2026-12-19T14:04:45,20261219-135921,plan,fall14,prime-intellect/intellect-4:free,200,275,1500,0.000000,0.000000,
+2026-12-19T14:04:58,20261219-135921,plan,fall15,prime-intellect/intellect-4:free,200,279,1500,0.000000,0.000000,
+2026-12-19T14:05:16,20261219-135921,plan,fall16,prime-intellect/intellect-4:free,200,266,1500,0.000000,0.000000,
+2026-12-19T14:05:20,20261219-135921,plan,fall17,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:05:24,20261219-135921,plan,fall17,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:05:37,20261219-135921,plan,fall17,prime-intellect/intellect-4:free,200,271,1500,0.000000,0.000000,
+2026-12-19T14:05:51,20261219-135921,plan,fall18,prime-intellect/intellect-4:free,200,276,1500,0.000000,0.000000,
+2026-12-19T14:05:55,20261219-135921,plan,fall19,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:06:00,20261219-135921,plan,fall19,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:06:04,20261219-135921,plan,fall19,prime-intellect/intellect-4:free,429,0,0,0.000000,0.000000,"{""error"":{""message"":""Provider returned error"",""code"":429,""metadata"":{""raw"":""prime-intellect/intellect-4:free is temporar"
+2026-12-19T14:06:18,20261219-135921,plan,fall20,prime-intellect/intellect-4:free,200,275,1500,0.000000,0.000000,
+2026-12-19T14:06:50,20261219-135921,plan,fall1,nvidia/nemotron-3-ultra-550b-a55b:free,200,287,671,0.000000,0.000000,
+2026-12-19T14:07:27,20261219-135921,plan,fall2,nvidia/nemotron-3-ultra-550b-a55b:free,200,275,833,0.000000,0.000000,
+2026-12-19T14:07:46,20261219-135921,plan,fall3,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,461,0.000000,0.000000,
+2026-12-19T14:08:08,20261219-135921,plan,fall4,nvidia/nemotron-3-ultra-550b-a55b:free,200,256,765,0.000000,0.000000,
+2026-12-19T14:08:28,20261219-135921,plan,fall5,nvidia/nemotron-3-ultra-550b-a55b:free,200,259,576,0.000000,0.000000,
+2026-12-19T14:08:48,20261219-135921,plan,fall6,nvidia/nemotron-3-ultra-550b-a55b:free,200,256,442,0.000000,0.000000,
+2026-12-19T14:09:01,20261219-135921,plan,fall7,nvidia/nemotron-3-ultra-550b-a55b:free,200,259,320,0.000000,0.000000,
+2026-12-19T14:09:40,20261219-135921,plan,fall8,nvidia/nemotron-3-ultra-550b-a55b:free,200,264,705,0.000000,0.000000,
+2026-12-19T14:10:05,20261219-135921,plan,fall9,nvidia/nemotron-3-ultra-550b-a55b:free,200,269,716,0.000000,0.000000,
+2026-12-19T14:10:29,20261219-135921,plan,fall10,nvidia/nemotron-3-ultra-550b-a55b:free,200,258,561,0.000000,0.000000,
+2026-12-19T14:10:56,20261219-135921,plan,fall11,nvidia/nemotron-3-ultra-550b-a55b:free,200,264,777,0.000000,0.000000,
+2026-12-19T14:11:22,20261219-135921,plan,fall12,nvidia/nemotron-3-ultra-550b-a55b:free,200,263,621,0.000000,0.000000,
+2026-12-19T14:11:39,20261219-135921,plan,fall13,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,427,0.000000,0.000000,
+2026-12-19T14:11:52,20261219-135921,plan,fall14,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,425,0.000000,0.000000,
+2026-12-19T14:12:20,20261219-135921,plan,fall15,nvidia/nemotron-3-ultra-550b-a55b:free,200,263,562,0.000000,0.000000,
+2026-12-19T14:12:46,20261219-135921,plan,fall16,nvidia/nemotron-3-ultra-550b-a55b:free,200,255,609,0.000000,0.000000,
+2026-12-19T14:13:20,20261219-135921,plan,fall17,nvidia/nemotron-3-ultra-550b-a55b:free,200,256,564,0.000000,0.000000,
+2026-12-19T14:14:00,20261219-135921,plan,fall18,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,677,0.000000,0.000000,
+2026-12-19T14:14:25,20261219-135921,plan,fall19,nvidia/nemotron-3-ultra-550b-a55b:free,200,258,704,0.000000,0.000000,
+2026-12-19T14:14:54,20261219-135921,plan,fall20,nvidia/nemotron-3-ultra-550b-a55b:free,200,262,616,0.000000,0.000000,
+2026-12-19T14:15:12,20261219-135921,plan,fall1,nvidia/nemotron-3.5-lightning:free,200,287,1500,0.000000,0.000000,
+2026-12-19T14:15:29,20261219-135921,plan,fall2,nvidia/nemotron-3.5-lightning:free,200,275,1500,0.000000,0.000000,
+2026-12-19T14:15:44,20261219-135921,plan,fall3,nvidia/nemotron-3.5-lightning:free,200,262,1500,0.000000,0.000000,
+2026-12-19T14:15:59,20261219-135921,plan,fall4,nvidia/nemotron-3.5-lightning:free,200,256,1500,0.000000,0.000000,
+2026-12-19T14:16:19,20261219-135921,plan,fall5,nvidia/nemotron-3.5-lightning:free,200,259,1500,0.000000,0.000000,
+2026-12-19T14:16:36,20261219-135921,plan,fall6,nvidia/nemotron-3.5-lightning:free,200,256,1500,0.000000,0.000000,
+2026-12-19T14:16:51,20261219-135921,plan,fall7,nvidia/nemotron-3.5-lightning:free,200,259,1500,0.000000,0.000000,
+2026-12-19T14:17:05,20261219-135921,plan,fall8,nvidia/nemotron-3.5-lightning:free,200,264,1500,0.000000,0.000000,
+2026-12-19T14:17:22,20261219-135921,plan,fall9,nvidia/nemotron-3.5-lightning:free,200,269,1500,0.000000,0.000000,
+2026-12-19T14:17:39,20261219-135921,plan,fall10,nvidia/nemotron-3.5-lightning:free,200,258,1500,0.000000,0.000000,
+2026-12-19T14:17:55,20261219-135921,plan,fall11,nvidia/nemotron-3.5-lightning:free,200,264,1500,0.000000,0.000000,
+2026-12-19T14:18:14,20261219-135921,plan,fall12,nvidia/nemotron-3.5-lightning:free,200,263,1500,0.000000,0.000000,
+2026-12-19T14:18:33,20261219-135921,plan,fall13,nvidia/nemotron-3.5-lightning:free,200,262,1500,0.000000,0.000000,
+2026-12-19T14:18:48,20261219-135921,plan,fall14,nvidia/nemotron-3.5-lightning:free,200,262,1500,0.000000,0.000000,
+2026-12-19T14:19:08,20261219-135921,plan,fall15,nvidia/nemotron-3.5-lightning:free,200,263,1500,0.000000,0.000000,
+2026-12-19T14:19:23,20261219-135921,plan,fall16,nvidia/nemotron-3.5-lightning:free,200,255,1500,0.000000,0.000000,
+2026-12-19T14:19:39,20261219-135921,plan,fall17,nvidia/nemotron-3.5-lightning:free,200,256,1500,0.000000,0.000000,
+2026-12-19T14:19:55,20261219-135921,plan,fall18,nvidia/nemotron-3.5-lightning:free,200,262,1500,0.000000,0.000000,
+2026-12-19T14:20:11,20261219-135921,plan,fall19,nvidia/nemotron-3.5-lightning:free,200,258,1500,0.000000,0.000000,
+2026-12-19T14:20:29,20261219-135921,plan,fall20,nvidia/nemotron-3.5-lightning:free,200,262,1500,0.000000,0.000000,
+2026-12-19T14:20:42,20261219-135921,plan,fall1,nvidia/nemotron-3.5-super-vl:free,200,287,1019,0.000000,0.000000,
+2026-12-19T14:20:54,20261219-135921,plan,fall2,nvidia/nemotron-3.5-super-vl:free,200,275,969,0.000000,0.000000,
+2026-12-19T14:21:23,20261219-135921,plan,fall3,nvidia/nemotron-3.5-super-vl:free,200,262,924,0.000000,0.000000,
+2026-12-19T14:21:35,20261219-135921,plan,fall4,nvidia/nemotron-3.5-super-vl:free,200,256,909,0.000000,0.000000,
+2026-12-19T14:21:49,20261219-135921,plan,fall5,nvidia/nemotron-3.5-super-vl:free,200,259,937,0.000000,0.000000,
+2026-12-19T14:22:01,20261219-135921,plan,fall6,nvidia/nemotron-3.5-super-vl:free,200,256,984,0.000000,0.000000,
+2026-12-19T14:22:14,20261219-135921,plan,fall7,nvidia/nemotron-3.5-super-vl:free,200,259,740,0.000000,0.000000,
+2026-12-19T14:22:29,20261219-135921,plan,fall8,nvidia/nemotron-3.5-super-vl:free,200,264,1057,0.000000,0.000000,
+2026-12-19T14:22:43,20261219-135921,plan,fall9,nvidia/nemotron-3.5-super-vl:free,200,269,1032,0.000000,0.000000,
+2026-12-19T14:23:00,20261219-135921,plan,fall10,nvidia/nemotron-3.5-super-vl:free,200,258,1430,0.000000,0.000000,
+2026-12-19T14:23:14,20261219-135921,plan,fall11,nvidia/nemotron-3.5-super-vl:free,200,264,1055,0.000000,0.000000,
+2026-12-19T14:23:30,20261219-135921,plan,fall12,nvidia/nemotron-3.5-super-vl:free,200,263,1121,0.000000,0.000000,
+2026-12-19T14:23:46,20261219-135921,plan,fall13,nvidia/nemotron-3.5-super-vl:free,200,262,1224,0.000000,0.000000,
+2026-12-19T14:24:01,20261219-135921,plan,fall14,nvidia/nemotron-3.5-super-vl:free,200,262,1081,0.000000,0.000000,
+2026-12-19T14:24:13,20261219-135921,plan,fall15,nvidia/nemotron-3.5-super-vl:free,200,263,902,0.000000,0.000000,
+2026-12-19T14:24:25,20261219-135921,plan,fall16,nvidia/nemotron-3.5-super-vl:free,200,255,1008,0.000000,0.000000,
+2026-12-19T14:24:39,20261219-135921,plan,fall17,nvidia/nemotron-3.5-super-vl:free,200,256,834,0.000000,0.000000,
+2026-12-19T14:24:56,20261219-135921,plan,fall18,nvidia/nemotron-3.5-super-vl:free,200,262,1283,0.000000,0.000000,
+2026-12-19T14:25:21,20261219-135921,plan,fall19,nvidia/nemotron-3.5-super-vl:free,200,258,1500,0.000000,0.000000,
+2026-12-19T14:25:37,20261219-135921,plan,fall20,nvidia/nemotron-3.5-super-vl:free,200,262,1020,0.000000,0.000000,
