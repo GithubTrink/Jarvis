@@ -11,6 +11,7 @@ from __future__ import annotations
 import dataclasses
 import math
 import os
+import re
 import types
 import typing
 from collections.abc import Mapping
@@ -20,6 +21,7 @@ from pathlib import Path
 import yaml
 
 from jarvis.config.schema import DATEIEN, Konfiguration
+from jarvis.sec.schluesseldatei import standard_pfad
 
 GEHEIM_SCHLUESSEL = {
     "api_key", "apikey", "token", "access_token", "passwort", "password", "secret", "client_secret", "private_key",
@@ -233,6 +235,47 @@ def _pruefe_inhalt(datei: str, wert) -> None:
         for feld in ("frist_s", "herzschlag_ablauf_s"):
             if not math.isfinite(getattr(wert, feld)) or getattr(wert, feld) <= 0:
                 raise _Ungueltig(feld, "Zahl > 0 erwartet")
+        _pruefe_ki(wert)
+
+
+BETRIEBSARTEN = frozenset({"probe", "auto"})
+EMPFAENGER = frozenset({"frei_extern", "anthropic", "lokal", "aus"})
+_LOKAL = re.compile(r"^http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(/|$)")
+_SCHLUESSELNAME = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
+
+
+def _pruefe_ki(ki) -> None:
+    """Wertprüfungen des freien Modellzugangs (TASK-120)."""
+    if ki.betriebsart not in BETRIEBSARTEN:
+        raise _Ungueltig("betriebsart", f"erlaubt: {', '.join(sorted(BETRIEBSARTEN))}")
+    url = ki.zugang.basis_url
+    if not (url.startswith("https://") or _LOKAL.match(url)):
+        raise _Ungueltig("zugang.basis_url", "nur https:// (oder ein lokaler Dienst über http://localhost) erlaubt")
+    if not _SCHLUESSELNAME.match(ki.zugang.schluessel_name):
+        raise _Ungueltig("zugang.schluessel_name", "Name einer Variable in Großbuchstaben erwartet")
+    if ki.zugang.schluessel_name.startswith("ANTHROPIC"):
+        raise _Ungueltig("zugang.schluessel_name", "der Anthropic-Schlüssel darf nie an den freien Zugang gehen")
+    if not ki.zugang.schluessel_datei.strip():
+        raise _Ungueltig("zugang.schluessel_datei", "Pfad nötig")
+    try:  # nur Pfade vergleichen, die Datei wird nie geöffnet
+        gleich = Path(ki.zugang.schluessel_datei).expanduser().resolve() == standard_pfad().resolve()
+    except (OSError, RuntimeError, ValueError):
+        gleich = False
+    if gleich:
+        raise _Ungueltig("zugang.schluessel_datei", "darf nicht auf die Anthropic-Schlüsseldatei zeigen")
+    if ki.modelle.kontext_min < 0:
+        raise _Ungueltig("modelle.kontext_min", "ganze Zahl ≥ 0 erwartet")
+    for feld in ("erneuern_h", "probe_gueltig_h"):
+        if not math.isfinite(getattr(ki.katalog, feld)) or getattr(ki.katalog, feld) <= 0:
+            raise _Ungueltig(f"katalog.{feld}", "Zahl > 0 erwartet")
+    for feld in ("tags", "zusammenfassung", "wortlaut", "profil_themen"):
+        if getattr(ki.datenklassen, feld) not in EMPFAENGER:
+            raise _Ungueltig(f"datenklassen.{feld}", f"erlaubt: {', '.join(sorted(EMPFAENGER))}")
+    if ki.namensersatz is not False:
+        raise _Ungueltig("namensersatz", "nur false zulässig (Namensersatz gehört zu TASK-109)")
+    for feld in ("anfragen_je_tag", "anfragen_je_minute", "laeufe_je_tag", "operationen_je_lauf"):
+        if getattr(ki.grenzen, feld) < 1:
+            raise _Ungueltig(f"grenzen.{feld}", "ganze Zahl ≥ 1 erwartet")
 
 
 def _pruefe_betrag(schluessel: str, wert: float | None, maximum: float | None = None) -> None:

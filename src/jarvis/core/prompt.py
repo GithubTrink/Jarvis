@@ -1,7 +1,8 @@
 """Prompt-Aufbau: fester Systemtext, Dialogverlauf als Nachrichtenfolge, Steuerblock mit Zeit und Modus.
 
 Der feste Teil (Systemtext) wird vom Adapter für Prompt-Caching markiert; der variable Teil ist der Steuerblock.
-Das Langzeitgedächtnis (``core/gedaechtnis.py``) kommt als Datenblock im variablen Teil mit.
+Das Langzeitgedächtnis (``core/gedaechtnis.py``) kommt als Datenblock mit: Themenliste und Profil im festen Teil (ändern
+sich selten), der Themenauszug zur Äußerung im variablen Teil.
 """
 
 from __future__ import annotations
@@ -31,7 +32,8 @@ class Eingabe:
     schritt: int | None = None
     schritte_gesamt: int | None = None
     dialog: Sequence[Beitrag] = ()  # alt → neu
-    gedaechtnis: str = ""  # Datenblock aus dem Langzeitgedächtnis (leer ohne Dateien)
+    gedaechtnis: str = ""  # fester Datenblock: Themenliste + Profil (leer ohne Dateien) → fester Teil des Prompts
+    themenauszug: str = ""  # veränderlicher Datenblock: Themen zur Äußerung (TASK-123) → variabler Teil
 
 
 @dataclass(frozen=True)
@@ -55,7 +57,9 @@ mit allen Schritten.
 - lokale_aktion ist null oder {"name": "verlauf_zeigen", "argumente": {"zeitraum": "heute|gestern|woche"}} \
 bzw. {"name": "verlauf_suchen", "argumente": {"suchtext": "…"}} bzw. {"name": "datei_schreiben", \
 "argumente": {"titel": "kurzer Titel", "format": "md"}} (nur wenn der Nutzer ausdrücklich eine Datei will; \
-gespeichert wird deine Langfassung aus der Anzeige, Pfad und Name bestimmt das System). Andere Aktionen gibt es nicht.
+gespeichert wird deine Langfassung aus der Anzeige, Pfad und Name bestimmt das System) bzw. \
+{"name": "gedaechtnis_zeigen", "argumente": {"thema": "Name des Themas"}} (wenn der Nutzer wissen will, was du zu \
+einem Thema gespeichert hast). Andere Aktionen gibt es nicht.
 
 - tags: 1 bis 5 Stichworte zum Thema dieses Wortwechsels. Nimm zuerst passende Stichworte aus der Liste unter \
 „Stichworte“; nur wenn keines passt, bilde ein neues: Deutsch, klein, Einzahl, Wörter mit Bindestrich, höchstens eine \
@@ -106,11 +110,17 @@ class PromptBauer:
         while nachrichten and nachrichten[0].rolle != "user":
             nachrichten.pop(0)  # der Verlauf beginnt mit einer Nutzernachricht (Anbieterregel)
         nachrichten = _anhaengen(nachrichten, Nachricht("user", e.aeusserung))
-        return Ergebnis(Prompt(fest=self._fest(), nachrichten=tuple(nachrichten), variabel=self._steuerung(e)))
+        return Ergebnis(Prompt(fest=self._fest(e), nachrichten=tuple(nachrichten), variabel=self._steuerung(e)))
 
-    def _fest(self) -> str:
+    def _fest(self, e: Eingabe) -> str:
+        """Systemtext, Gedächtnis (Themenliste, Profil: ändert sich selten) und Tag-Vorrat; zwischengespeichert."""
         vorrat = self._tags() if self._tags is not None else ""
-        return f"{self.system}\n\n## Stichworte (Liste)\n{vorrat}" if vorrat else self.system
+        teile = [self.system]
+        if e.gedaechtnis:
+            teile.append(e.gedaechtnis)
+        if vorrat:
+            teile.append(f"## Stichworte (Liste)\n{vorrat}")
+        return "\n\n".join(teile)
 
     def _steuerung(self, e: Eingabe) -> str:
         jetzt = self._uhr.jetzt()
@@ -123,7 +133,7 @@ class PromptBauer:
         if e.schritt is not None:
             zeilen.append(f"Schritt {e.schritt} von {e.schritte_gesamt}")
         block = "<steuerung>\n" + "\n".join(zeilen) + "\n</steuerung>"
-        return f"{block}\n\n{e.gedaechtnis}" if e.gedaechtnis else block
+        return f"{block}\n\n{e.themenauszug}" if e.themenauszug else block
 
 
 _ZONENKUERZEL = {"CET": "MEZ", "CEST": "MESZ"}

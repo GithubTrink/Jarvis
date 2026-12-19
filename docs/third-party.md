@@ -14,7 +14,7 @@ Lizenzangaben sind nach bestem Wissen aus den Paketangaben bzw. SPIKE-003 übern
 | Komponente | Zweck | Version | Lizenz | Privat ok | Hinweis | geprüft |
 |---|---|---|---|---|---|---|
 | Python | Laufzeit | 3.12.3 (System) | PSF-2.0 | ja | | System |
-| httpx | HTTP-Client für den freien Modellzugang (OpenRouter, nur Gedächtnis-Prozess, ab Stufe 1a) | festlegen | BSD-3-Clause | ja | direkte Abhängigkeit freigegeben durch PO 2026-12-19 (DEC-006); bisher nur transitiv; Version und Lizenz vor dem Festschreiben prüfen | offen |
+| httpx2 | HTTP-Client für den freien Modellzugang (OpenRouter, nur Gedächtnis-Prozess, ab Stufe 1a) | 2.18.1 (gepinnt in `ci/requirements-ci.txt`, `pyproject.toml`: `>=2.18,<3`) | BSD-3-Clause | ja | direkte Abhängigkeit freigegeben durch PO 2026-12-19 (DEC-006, `httpx2` statt `httpx` vom PO am selben Tag akzeptiert); bisher nur transitiv über `anthropic`; Lizenz und Version geprüft (pip-audit ohne Fund für diese Abhängigkeit) | freigegeben |
 | `anthropic` | Modell-Adapter (ARCH-002) | >=2.22,<3 (2.22.0) | MIT | ja | nur in `jarvis.model.anthropic_adapter` | PO 2026-12-17 |
 | `httpx` (+ Abhängigkeiten des SDK) | HTTP | über SDK | BSD-3-Clause | ja | | offen |
 | PySide6 (Qt 6: QtCore, QtGui, QtQuick, QtQml, QtQuick.Shapes, QtNetwork) | Anzeige (ARCH-004) | festlegen | LGPL-3.0 (alternativ GPL/kommerziell) | ja | dynamisch gelinkt; bei Weitergabe LGPL-Pflichten | offen |

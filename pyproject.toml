@@ -11,6 +11,7 @@ dependencies = [
     "PyYAML>=6,<7",            # Konfiguration (ARCH-008)
     "jsonschema>=4.26,<5",     # Schemaprüfung Modell-Antwort und IPC (ARCH-003, ARCH-005; PO 2026-12-17)
     "anthropic>=2.22,<3",      # Modell-Adapter, nur jarvis.model.anthropic_adapter (ARCH-002)
+    "httpx2>=2.18,<3",         # freier Modellzugang, OpenAI-kompatibel (ARCH-053, DEC-006); schon Abhängigkeit von anthropic
     "sounddevice>=0.5.6,<0.6", # Audio-E/A (ARCH-009)
     "numpy>=2.5,<3",
     "onnxruntime==1.32.0",     # Parakeet TDT (ARCH-001 Nachtrag 2026-12-17)

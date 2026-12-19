@@ -12,7 +12,7 @@ import threading
 
 MARKE = "[GESCHWÄRZT]"
 MIN_LAENGE = 8
-_MUSTER = re.compile(r"sk-ant-[A-Za-z0-9_-]{10,}")
+_MUSTER = re.compile(r"sk-(?:ant|or)-[A-Za-z0-9_-]{10,}")  # Anthropic- und OpenRouter-Schlüssel
 
 
 class Schwaerzer:

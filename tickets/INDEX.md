@@ -146,3 +146,6 @@
 | TASK-142 | Stufe 1a: Härtung Auftragsordner des Arbeiters: ID-Prüfung, Rückfälle, defekte Aufträge, Aufbewahrung |
 | TASK-143 | Stufe 1a: Aufbewahrung „Verlauf gelöscht“: Papierkorb 30 Tage, Erststand, ehrliche Antwort |
 | TASK-144 | Stufe 1a: Härtung Dateiausgabe: Verzeichnis-Deskriptor, Antworterkennung, PDF-Fehlerersatz, Speichergrenze |
+| TASK-145 | Stufe 1a: Härtung Planer: Operationen je Auftragsart, Auffälligkeitsfilter, Gedächtnisblock abgrenzen |
+| TASK-146 | Stufe 1a: Härtung Modellzugang: Größengrenzen, Preisfelder, Probe, Proxy, Schlüsselablage, Zähler-Sperre |
+| TASK-147 | Stufe 1a: Härtung Gedächtnis Welle 3: Sperre für stand.json, Vorschläge entdoppeln, Aufbewahrung der Pläne, Randfälle |

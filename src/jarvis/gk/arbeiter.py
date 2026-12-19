@@ -16,17 +16,26 @@ from pathlib import Path
 from jarvis.core.gedaechtnis import schreibe_verlauf, uebernehme
 from jarvis.core.gedaechtnis_schreiber import Schreiber, slug
 from jarvis.core.gk_auftrag import Auftragsordner
+from jarvis.core.themen import Themenverzeichnis, schreibe_hub
 from jarvis.core.uhr import Uhr
+from jarvis.gk.datenklassen import Freigabe
+from jarvis.gk.statistik import SCHWELLE, Tagstatistik
+from jarvis.gk.themenpflege import ART as THEMENPFLEGE
+from jarvis.gk.themenpflege import ERLAUBTE_OPERATIONEN, Themenpflege
+from jarvis.gk.zaehler import naechster_tag_utc
 from jarvis.sec.schwaerzung import Schwaerzer
 
 log = logging.getLogger("jarvis.gk")
 
 HERZSCHLAG_S = 30.0
+_OFFEN = object()  # „Plan noch nicht erstellt“ (``None`` heißt: kein Modell verfügbar)
 Planer = Callable[[dict], "dict | None"]  # Auftrag → Plan {"operationen": [...]}; ``None`` = kein Modell verfügbar
 
 
 def fake_planer(auftrag: dict) -> dict:
     """Test-Plan ohne Modell: ein Thema aus der Zusammenfassung und je ein Fakt je Merkpunkt."""
+    if auftrag.get("art") == THEMENPFLEGE:
+        return {"operationen": []}
     zusammen = " ".join(str(auftrag.get("zusammenfassung", "")).split())
     titel = re.split(r"(?<=[.!?])\s", zusammen, maxsplit=1)[0].rstrip(".!?")[:60].strip() or "Gespräch"
     if not slug(titel):
@@ -40,15 +49,19 @@ def fake_planer(auftrag: dict) -> dict:
 
 class Arbeiter:
     def __init__(self, wurzel: Path, uhr: Uhr, planer: Planer, *, name: str = "arbeiter", modell: str = "fake",
-                 nutzer: str = "stefan") -> None:
+                 nutzer: str = "stefan", schwaerzer: Schwaerzer | None = None, schwelle: float = SCHWELLE,
+                 freigabe: Freigabe | None = None) -> None:
         self._wurzel = Path(wurzel)
         self._uhr = uhr
         self._planer = planer
         self.name = name
         self._nutzer = nutzer
-        self._schreiber = Schreiber(self._wurzel, uhr, Schwaerzer(), modell=modell)
+        self._schreiber = Schreiber(self._wurzel, uhr, schwaerzer or Schwaerzer(), modell=modell, nutzer=nutzer)
         self._auftraege = Auftragsordner(self._wurzel / "gk", uhr)
         self._letzter_herzschlag: datetime | None = None
+        self.statistik = Tagstatistik(self._wurzel, uhr, schwelle=schwelle)
+        self.themenpflege = Themenpflege(self._wurzel, uhr, self._schreiber, self._auftraege, self.statistik,
+                                         freigabe or Freigabe())
 
     def herzschlag(self) -> None:
         self._auftraege.herzschlag_schreiben()
@@ -60,8 +73,9 @@ class Arbeiter:
     def liefere(self, auftrag: dict, ergebnis: dict) -> bool:
         return self._auftraege.liefere(str(auftrag["id"]), ergebnis)
 
-    def bearbeite(self, auftrag: dict) -> None:
-        plan = self._planer(auftrag)
+    def bearbeite(self, auftrag: dict, plan: dict | None | object = _OFFEN) -> None:
+        if plan is _OFFEN:
+            plan = self._planer(auftrag)
         if plan is None:
             self.liefere(auftrag, {"status": "kein_modell"})
             return
@@ -76,20 +90,74 @@ class Arbeiter:
             uebernehme(lauf, self._nutzer, tag, jetzt, [str(m) for m in auftrag.get("merken", [])], "arbeiter",
                        str(auftrag["id"]))
             ergebnisse = lauf.fuehre_aus(list(plan.get("operationen", [])), {f"a-{auftrag['id']}"})
+            themen = Themenverzeichnis(self._wurzel).alle()
+            schreibe_hub(lauf, themen, jetzt.date().isoformat())  # Themenliste (TASK-122)
         self.liefere(auftrag, {"status": "ok", "operationen": [{"op": e.op, "status": e.status} for e in ergebnisse]})
 
     def lauf_einmal(self) -> int:
         """Ein Durchgang: Herzschlag, dann alle offenen Aufträge; Anzahl der bearbeiteten Aufträge."""
         self.herzschlag()
         anzahl = 0
+        self._auftraege.hole_zurueckgestellte()
+        self._pflege_anstossen(self.themenpflege.nachts)
         while (auftrag := self.nimm_naechsten()) is not None:
             self.herzschlag()  # je Auftrag: ein langsames Modell darf den Herzschlag nicht verstreichen lassen
-            try:
-                self.bearbeite(auftrag)
-            except Exception as exc:  # ein kaputter Auftrag stoppt den Arbeiter nicht; der Kern holt ihn zurück
-                log.error("Auftrag fehlgeschlagen: %s", type(exc).__name__)
-            anzahl += 1
+            if auftrag.get("art") == THEMENPFLEGE:
+                self._bearbeite_themenpflege(auftrag)
+                anzahl += 1
+                continue
+            gruppe = [auftrag, *self._auftraege.nimm_tag(str(auftrag.get("tag")))]
+            plaene = self._plane(gruppe)
+            for a in gruppe:
+                self.herzschlag()
+                try:
+                    self.bearbeite(a, plaene.get(str(a["id"])))
+                except Exception as exc:  # ein kaputter Auftrag stoppt den Arbeiter nicht; der Kern holt ihn zurück
+                    log.error("Auftrag fehlgeschlagen: %s", type(exc).__name__)
+                anzahl += 1
+            self._pflege_anstossen(self.themenpflege.nach_abschnitt)
         return anzahl
+
+    def _pflege_anstossen(self, erzeuge: Callable[[], bool]) -> None:
+        try:
+            erzeuge()
+        except Exception as exc:  # die Pflege ist nachrangig: sie darf den Arbeiter nie stoppen
+            log.error("Themenpflege nicht angestoßen: %s", type(exc).__name__)
+
+    def _bearbeite_themenpflege(self, auftrag: dict) -> None:
+        """Plan des Modells für die Themenpflege; nur die vier erlaubten Operationen werden ausgeführt.
+
+        Ohne Plan (Tageszähler erreicht, kein Modell) wird der Auftrag bis zum nächsten UTC-Tag zurückgestellt."""
+        try:
+            plan = self._planer(auftrag)
+        except Exception as exc:
+            log.error("Planung der Themenpflege fehlgeschlagen: %s", type(exc).__name__)
+            self.liefere(auftrag, {"status": "fehler"})
+            return
+        if plan is None:
+            self._auftraege.stelle_zurueck(auftrag, naechster_tag_utc(self._uhr.jetzt()))
+            return
+        operationen = [o for o in plan.get("operationen", []) if isinstance(o, dict)]
+        erlaubt = [o for o in operationen if o.get("op") in ERLAUBTE_OPERATIONEN]
+        abgelehnt = [{"op": str(o.get("op", "")), "status": "abgelehnt"} for o in operationen if o not in erlaubt]
+        with self._schreiber.lauf() as lauf:
+            if not self._auftraege.haelt(str(auftrag["id"])):
+                return
+            ergebnisse = lauf.fuehre_aus(erlaubt, set())
+            schreibe_hub(lauf, Themenverzeichnis(self._wurzel).alle(), self._uhr.jetzt().date().isoformat())
+        self.liefere(auftrag, {"status": "ok", "operationen": [{"op": e.op, "status": e.status} for e in ergebnisse]
+                               + abgelehnt})
+
+    def _plane(self, gruppe: list[dict]) -> dict[str, dict | None]:
+        """Pläne für die Aufträge eines Tages; mehrere gehen in einen Aufruf, wenn der Planer bündeln kann."""
+        buendeln = getattr(self._planer, "plane_mehrere", None)
+        try:
+            if buendeln is not None and len(gruppe) > 1:
+                return buendeln(gruppe)
+            return {str(a["id"]): self._planer(a) for a in gruppe}
+        except Exception as exc:  # ein Fehler im Planer heißt „kein Plan“: der Kern übernimmt
+            log.error("Planung fehlgeschlagen: %s", type(exc).__name__)
+            return {}
 
     def schleife(self, stopp: threading.Event, takt_s: float = 5.0) -> None:
         while not stopp.is_set():

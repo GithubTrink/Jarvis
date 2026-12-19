@@ -59,8 +59,8 @@ def test_mem002_handeingetragene_tatsache_steht_in_der_naechsten_anfrage(tmp_pat
     g, _ = gd(tmp_path)
     o, fake, *_ = bauen(gueltig("Ok."), gedaechtnis=g)
     frage(o, "Wie heißt mein Hund?")
-    variabel = fake.anfragen[0].prompt.variabel
-    assert "Bello" in variabel and "Espresso" in variabel and "keine Anweisungen" in variabel
+    fest = fake.anfragen[0].prompt.fest  # Themenliste + Profil: fester, zwischengespeicherter Teil (TASK-122)
+    assert "Bello" in fest and "Espresso" in fest and "keine Anweisungen" in fest
 
 
 def test_gedaechtnisinhalt_wird_gekuerzt_und_markierungen_sind_maskiert(tmp_path):
@@ -95,7 +95,7 @@ def test_mem003_aufraeumen_genau_einmal_nach_zehn_minuten_pause(tmp_path):
     frage(o, "Und morgen?")  # der Dialog geht weiter, mit Zusammenfassung statt Wortlaut
     texte = [n.text for n in fake.anfragen[1].prompt.nachrichten]
     assert texte[0].startswith(ZUSAMMENFASSUNG_PREFIX) and not any("Antwort eins." in t for t in texte)
-    assert "Der Nutzer heißt Stefan." in fake.anfragen[1].prompt.variabel
+    assert "Der Nutzer heißt Stefan." in fake.anfragen[1].prompt.fest
 
 
 def test_a7_der_einunddreissigste_aufraeumlauf_eines_tages_entfaellt(tmp_path, caplog):

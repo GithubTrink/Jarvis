@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal, Protocol
 
 from jarvis.config.schema import Ebene
@@ -64,6 +64,8 @@ class Fertig:
 class Fehler:
     art: str
     meldung: str = ""
+    status: int | None = None       # HTTP-Status, falls der Adapter einen kennt (freier Zugang, TASK-129)
+    warte_s: float | None = None    # vom Dienst genannte Wartezeit (``Retry-After``)
 
     def __post_init__(self) -> None:
         if self.art not in FEHLERARTEN:
@@ -133,7 +135,7 @@ class Modell:
     def _lauf(self, anfrage: ModellAnfrage, abbruch: Abbruchsignal) -> Iterator[Ereignis]:
         for ereignis in self._adapter.sende(anfrage, abbruch):
             if isinstance(ereignis, Fehler):
-                ereignis = Fehler(ereignis.art, self._schwaerzer.schwaerze(ereignis.meldung))
+                ereignis = replace(ereignis, meldung=self._schwaerzer.schwaerze(ereignis.meldung))
             yield ereignis
 
     def _schwaerze(self, prompt: Prompt) -> Prompt:

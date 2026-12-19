@@ -7,7 +7,7 @@ mitgelieferten Standarddatei; Nutzerdateien überschreiben sie schlüsselweise.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -150,10 +150,65 @@ class AusgabeKonf:
 
 
 @dataclass(frozen=True)
+class KiZugang:
+    """Freier Modellzugang (TASK-120, Konzept §6.2); der Schlüssel selbst steht nie in der Konfiguration."""
+
+    basis_url: str = "https://openrouter.ai/api/v1"
+    schluessel_name: str = "OPENROUTER_API_KEY"
+    schluessel_datei: str = "~/.config/jarvis/openrouter.env"   # nur der Arbeiter liest sie
+    nur_freie_modelle: bool = True
+    ohne_training: bool = False
+
+
+@dataclass(frozen=True)
+class KiModelle:
+    bevorzugt: tuple[str, ...] = ()
+    gesperrt: tuple[str, ...] = ()
+    kontext_min: int = 16000
+
+
+@dataclass(frozen=True)
+class KiKatalog:
+    erneuern_h: float = 24.0
+    probe_gueltig_h: float = 6.0
+
+
+@dataclass(frozen=True)
+class KiGrenzen:
+    """Harte Grenzen des freien Zugangs (TASK-129, Konzept §6.7); es gibt keine Grenze für neue Themen."""
+
+    anfragen_je_tag: int = 40       # enthält Proben und Eignungstests
+    anfragen_je_minute: int = 6
+    laeufe_je_tag: int = 30
+    operationen_je_lauf: int = 20
+
+
+@dataclass(frozen=True)
+class KiDatenklassen:
+    """Empfänger je Datenklasse (TASK-128, SIC-17, DEC-005): ``frei_extern | anthropic | lokal | aus``.
+
+    K1 Tags, K2 Zusammenfassungen, K3 Wortlaut, K4 Profil und Themeninhalte; K0 (nichts Privates) ist immer erlaubt.
+    """
+
+    tags: str = "frei_extern"
+    zusammenfassung: str = "frei_extern"
+    wortlaut: str = "frei_extern"
+    profil_themen: str = "frei_extern"
+
+
+@dataclass(frozen=True)
 class GedaechtnisKiKonf:
     aktiv: bool
     frist_s: float
     herzschlag_ablauf_s: float
+    betriebsart: str = "auto"       # probe | auto (DEC-006)
+    zugang: KiZugang = field(default_factory=KiZugang)
+    modelle: KiModelle = field(default_factory=KiModelle)
+    katalog: KiKatalog = field(default_factory=KiKatalog)
+    grenzen: KiGrenzen = field(default_factory=KiGrenzen)
+    datenklassen: KiDatenklassen = field(default_factory=KiDatenklassen)
+    namensersatz: bool = False      # Teil von TASK-109; hier nur false zulässig
+    gruppen_schwelle: float = 0.6   # Ähnlichkeit, ab der zwei Tags eine Gruppe bilden (TASK-124)
 
 
 # Dateiname → Feld in Konfiguration und Schema der Datei.

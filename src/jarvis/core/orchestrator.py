@@ -21,6 +21,7 @@ import logging
 import queue
 import threading
 import time
+from collections import deque
 from collections.abc import Callable, Iterator
 from enum import StrEnum
 
@@ -69,6 +70,7 @@ class Orchestrator:
         self._spur: dict = {}
         self._verlauf = verlauf
         self._gedaechtnis = gedaechtnis
+        self._letzte_tags: deque[list[str]] = deque(maxlen=2)
         self._sperre = threading.Lock()  # schützt ``_dialog`` gegen das Aufräumen im Zeitgeber-Thread
         self._zuletzt = None
         self._aufgeraeumt = True
@@ -169,11 +171,20 @@ class Orchestrator:
         self._letzte = [s for s in ausgabe.beitraege if s]
         if self._verlauf is not None:
             frage_id = self._verlauf.protokolliere("user", anfrage.text)
-            self._verlauf.protokolliere("assistant", ergebnis.sprechtext, zu=frage_id or None,
-                                        **self._tag_felder(ergebnis.objekt))
-            sprech += self._lokale_aktion(ergebnis.objekt["meta"].get("lokale_aktion"))
+            felder = self._tag_felder(ergebnis.objekt)
+            self._verlauf.protokolliere("assistant", ergebnis.sprechtext, zu=frage_id or None, **felder)
+            if felder.get("tags"):
+                self._letzte_tags.append(list(felder["tags"]))
+        sprech += self._lokale_aktion(ergebnis.objekt["meta"].get("lokale_aktion"))
         sprech += self._datei_aktion(ergebnis.objekt)
         yield from _ohne_bereits_gesprochenen(sprech, erster)
+
+    def _themenauszug(self, text: str) -> str:
+        """Datenblock zu passenden Themen (Tags der letzten zwei Wortwechsel, Wörter der Äußerung); sonst leer."""
+        if self._gedaechtnis is None:
+            return ""
+        tags = [tag for liste in self._letzte_tags for tag in liste]
+        return self._gedaechtnis.themenauszug(text, tags)
 
     def _tag_felder(self, objekt: dict) -> dict:
         """Tags der Antwort (Stufe 1a): aus ``meta.tags`` normalisiert, sonst lokaler Rückfall; zählt nur als Kandidat.
@@ -226,14 +237,18 @@ class Orchestrator:
         return None
 
     def _lokale_aktion(self, aktion: dict | None) -> list[str]:
-        """``verlauf_zeigen`` / ``verlauf_suchen`` (nur lesend): Ergebnis ins Verlaufsfenster, Kurzfassung sprechen."""
-        if not aktion or self._verlauf is None:
+        """``verlauf_zeigen`` / ``verlauf_suchen`` / ``gedaechtnis_zeigen`` (nur lesend): Ergebnis ins Verlaufsfenster,
+        Kurzfassung sprechen."""
+        if not aktion:
             return []
         argumente = aktion.get("argumente") or {}
-        if aktion.get("name") == "verlauf_zeigen":
+        name = aktion.get("name")
+        if name == "verlauf_zeigen" and self._verlauf is not None:
             markdown, sprech = self._verlauf.zeigen(str(argumente.get("zeitraum", "")))
-        elif aktion.get("name") == "verlauf_suchen":
+        elif name == "verlauf_suchen" and self._verlauf is not None:
             markdown, sprech = self._verlauf.suchen(str(argumente.get("suchtext", "")))
+        elif name == "gedaechtnis_zeigen" and self._gedaechtnis is not None:
+            markdown, sprech = self._gedaechtnis.zeige_thema(str(argumente.get("thema", "")))
         else:
             return []
         if markdown:
@@ -295,6 +310,11 @@ class Orchestrator:
     def hat_gedaechtnis(self) -> bool:
         return self._gedaechtnis is not None
 
+    def gk_hinweise(self) -> list[str]:
+        """Meldungen des Gedächtnis-Arbeiters für die Anzeige (einmalig)."""
+        g = self._gedaechtnis
+        return g.gk_hinweise() if g is not None else []
+
     def pflege(self, erzwingen: bool = False) -> bool:
         """Räumt einmal je Pause auf (Dialog → Zusammenfassung, Gedächtnis); ``True``, wenn aufgeräumt wurde."""
         g = self._gedaechtnis
@@ -344,7 +364,8 @@ class Orchestrator:
         modus = self._modus
         eingabe = Eingabe(text, modus=modus.modus, vorgabe=modus.vorgabe, schritt=modus.schritt,
                           schritte_gesamt=modus.schritte_gesamt, dialog=tuple(self._dialog),
-                          gedaechtnis=self._gedaechtnis.kontext() if self._gedaechtnis else "")
+                          gedaechtnis=self._gedaechtnis.kontext() if self._gedaechtnis else "",
+                          themenauszug=self._themenauszug(text))
         prompt = self._bauer.baue(eingabe).prompt
         ebene, stufen = EBENEN[0], 0
         while True:

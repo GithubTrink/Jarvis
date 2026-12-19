@@ -115,7 +115,7 @@ Der Kern setzt daraus das Objekt `{sprechtext, anzeige, meta}` zusammen und prü
 | `meta.thema_abgeschlossen` | zurück zu „kurz“ | CORE-005 |
 | `meta.tags`, `meta.art` | Stufe 1a (TASK-115): 1–5 Stichworte (je 2–40 Zeichen) und Art der Äußerung (`frage`, `auftrag`, `gespraech`, `merken`, `rueckfrage`, `sonstiges`); **nicht Pflicht**. Fehlen sie oder sind sie ungültig, bildet der Kern die Tags lokal aus Thema und Schlüsselwörtern (Rückfall, `tags_quelle = lokal`); die Antwort wird deshalb nie verworfen oder neu angefordert. Sie stehen im Wortlaut und im Protokoll (nur Zahlen), **nie in der Anzeige und nie in der IPC** | MEM-13 |
 | `meta.schritte[]` | alle Schritte (Pflicht bei `modus = schritte`) | CORE-004, UI-005 |
-| `meta.lokale_aktion` | `verlauf_zeigen` / `verlauf_suchen` (nur lesend, Rechteprüfung); `datei_schreiben{titel, format}` (TASK-118: schreibt nur die Langfassung in den Ausgabeordner, kein Pfad, kein Name, kein Inhalt vom Modell) | UI-006, MEM-004, AUS-01 |
+| `meta.lokale_aktion` | `verlauf_zeigen` / `verlauf_suchen` (nur lesend, Rechteprüfung); `gedaechtnis_zeigen{thema}` (TASK-123, nur lesend: zeigt die Themendatei im Fenster „Verlauf“, der Name wird nur gegen vorhandene Themen aufgelöst, nie als Pfad); `datei_schreiben{titel, format}` (TASK-118: schreibt nur die Langfassung in den Ausgabeordner, kein Pfad, kein Name, kein Inhalt vom Modell) | UI-006, MEM-004, AUS-01 |
 
 Eskalation: Ebene 1 beginnt den Strom stattdessen mit `<eskalation ebene="ebene_2" grund="…"/>`; dann wird nichts gesprochen und die größere Ebene angefragt (ARCH-003).
 

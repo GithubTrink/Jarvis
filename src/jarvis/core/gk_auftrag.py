@@ -6,8 +6,10 @@ Die Kopplung läuft nur über Dateien unter ``<wurzel>/gk/`` (nicht im Vault, ni
     auftraege/in_arbeit/<id>.json   vom Arbeiter per Umbenennen übernommen (= Belegung)
     auftraege/rueckfall/<id>.json   vom Kern zurückgeholt (Frist oder Herzschlag)
     auftraege/erledigt/<id>.json    Marke: der Auftrag ist abgeschlossen (nichts wird doppelt verarbeitet)
+    auftraege/zurueckgestellt/<id>.json  Arbeiter: bei erreichtem Tageszähler zurückgestellt (nicht verworfen)
     ergebnisse/<id>.json            vom Arbeiter; der Kern liest und löscht
     herzschlag                      Zeitstempel des Arbeiters
+    hinweise/<zeit>-<pid>-<n>.txt   kurze Meldung des Arbeiters an den Kern (für die Anzeige, ohne Geheimnisse)
 
 Wer umbenennen konnte, besitzt den Auftrag. Ein Ergebnis zu einem Auftrag, der nicht mehr in ``in_arbeit/`` liegt, wird
 verworfen. Der Kern wartet nie auf den Arbeiter: er legt ab und kehrt zurück; die Pflegeschleife holt ab.
@@ -17,6 +19,7 @@ Diese Datei ist die dünne Schnittstelle des Kerns; sie importiert nichts aus ``
 from __future__ import annotations
 
 import contextlib
+import itertools
 import json
 import os
 import re
@@ -27,7 +30,11 @@ from pathlib import Path
 from jarvis.core.uhr import Uhr
 
 ID = re.compile(r"^\d{4}-\d{2}-\d{2}-\d{2,}$")
+PFLEGE_AB_NR = 900  # Aufträge der Themenpflege tragen Nummern ab 900 (TASK-124); Abschnitte kommen vor ihnen dran
 ERLEDIGT_TAGE = 14
+HINWEIS_MAX = 300
+HINWEISE_MAX = 20
+_hinweis_nr = itertools.count()
 
 
 def _lies(pfad: Path) -> dict | None:
@@ -36,6 +43,19 @@ def _lies(pfad: Path) -> dict | None:
     except (OSError, ValueError):
         return None
     return daten if isinstance(daten, dict) else None
+
+
+def _ist_pflege(name: str) -> bool:
+    """Themenpflege-Aufträge (Nummer ab ``PFLEGE_AB_NR``) sind nachrangig und werden nie mit Abschnitten gebündelt."""
+    try:
+        return int(name.removesuffix(".json").rsplit("-", 1)[1]) >= PFLEGE_AB_NR
+    except (IndexError, ValueError):
+        return False
+
+
+def _vorrang(pfad: Path) -> tuple[int, str]:
+    """Vorrang bei knappem Kontingent (Konzept §6.7): Abschnitt vor Themenpflege, sonst der Name (= Zeit)."""
+    return (1 if _ist_pflege(pfad.name) else 0, pfad.name)
 
 
 def _atomar(ziel: Path, text: str) -> None:
@@ -63,6 +83,7 @@ class Auftragsordner:
         self.in_arbeit = self.ordner / "auftraege" / "in_arbeit"
         self.rueckfall = self.ordner / "auftraege" / "rueckfall"
         self.erledigt = self.ordner / "auftraege" / "erledigt"
+        self.zurueckgestellt = self.ordner / "auftraege" / "zurueckgestellt"
         self.ergebnisse = self.ordner / "ergebnisse"
 
     def _stellen(self) -> None:
@@ -85,7 +106,7 @@ class Auftragsordner:
 
     def existiert(self, kennung: str) -> bool:
         return any((verz / f"{kennung}.json").exists()
-                   for verz in (self.offen, self.in_arbeit, self.rueckfall, self.erledigt))
+                   for verz in (self.offen, self.in_arbeit, self.rueckfall, self.erledigt, self.zurueckgestellt))
 
     def naechste_nr(self, tag: str, mindestens: int) -> int:
         """Erste Abschnittsnummer ab ``mindestens``, zu der es noch keinen Auftrag des Tages gibt."""
@@ -164,12 +185,33 @@ class Auftragsordner:
                 with contextlib.suppress(OSError):
                     pfad.unlink()
 
+    # ── Hinweise des Arbeiters an den Kern ──────────────────────
+
+    def hinweis_schreiben(self, text: str) -> None:
+        """Arbeiter: legt eine kurze Meldung für die Anzeige ab (der Kern holt sie ab und löscht sie)."""
+        name = f"{self._uhr.jetzt():%Y%m%dT%H%M%S%f}-{os.getpid()}-{next(_hinweis_nr):04d}.txt"
+        with contextlib.suppress(OSError):
+            _atomar(self.ordner / "hinweise" / name, " ".join(text.split())[:HINWEIS_MAX])
+
+    def hinweise_abholen(self) -> list[str]:
+        """Kern: liest und löscht die Meldungen des Arbeiters (ältere zuerst, höchstens ``HINWEISE_MAX``)."""
+        verz = self.ordner / "hinweise"
+        texte: list[str] = []
+        for pfad in sorted(verz.glob("*.txt"))[:HINWEISE_MAX] if verz.is_dir() else ():
+            with contextlib.suppress(OSError):
+                text = pfad.read_text(encoding="utf-8").strip()[:HINWEIS_MAX]
+                pfad.unlink()
+                if text:
+                    texte.append(text)
+        return texte
+
     # ── Arbeiter: übernehmen und liefern ────────────────────────
+
 
     def nimm(self) -> dict | None:
         """Übernimmt den ältesten offenen Auftrag per Umbenennen; wer umbenennen konnte, besitzt ihn."""
         self._stellen()
-        for pfad in sorted(self.offen.glob("*.json")):
+        for pfad in sorted(self.offen.glob("*.json"), key=_vorrang):
             try:
                 os.rename(pfad, self.in_arbeit / pfad.name)
             except OSError:
@@ -180,6 +222,54 @@ class Auftragsordner:
             with contextlib.suppress(OSError):
                 (self.in_arbeit / pfad.name).unlink()  # unlesbar: nicht liegen lassen
         return None
+
+    def nimm_tag(self, tag: str) -> list[dict]:
+        """Übernimmt alle weiteren offenen Aufträge desselben Tages (zum Bündeln), älteste zuerst."""
+        self._stellen()
+        gruppe: list[dict] = []
+        for pfad in sorted(p for p in self.offen.glob(f"{tag}-*.json") if not _ist_pflege(p.name)):
+            try:
+                os.rename(pfad, self.in_arbeit / pfad.name)
+            except OSError:
+                continue
+            auftrag = _lies(self.in_arbeit / pfad.name)
+            if auftrag is not None and ID.match(str(auftrag.get("id", ""))) and auftrag.get("tag") == tag:
+                gruppe.append(auftrag)
+            else:
+                with contextlib.suppress(OSError):
+                    (self.in_arbeit / pfad.name).unlink()
+        return gruppe
+
+    def stelle_zurueck(self, auftrag: dict, bis: datetime) -> bool:
+        """Arbeiter: legt einen gehaltenen Auftrag bis ``bis`` zurück (Tageszähler erreicht); er bleibt erhalten."""
+        kennung = str(auftrag.get("id", ""))
+        if not self.haelt(kennung):
+            return False
+        gestellt = {**auftrag, "zurueckgestellt_bis": bis.isoformat()}
+        _atomar(self.zurueckgestellt / f"{kennung}.json", json.dumps(gestellt, ensure_ascii=False))
+        with contextlib.suppress(OSError):
+            (self.in_arbeit / f"{kennung}.json").unlink()
+        return True
+
+    def hole_zurueckgestellte(self) -> int:
+        """Arbeiter: gibt Aufträge frei, deren Zeit gekommen ist (zurück nach ``offen/``); Anzahl der freigegebenen."""
+        jetzt, anzahl = self._uhr.jetzt(), 0
+        for pfad in sorted(self.zurueckgestellt.glob("*.json")) if self.zurueckgestellt.is_dir() else ():
+            auftrag = _lies(pfad)
+            try:
+                bis = datetime.fromisoformat(str((auftrag or {}).get("zurueckgestellt_bis")))
+            except ValueError:
+                bis = jetzt  # unlesbar: nicht für immer festhalten
+            if bis > jetzt:
+                continue
+            self._stellen()
+            if auftrag is not None:
+                auftrag.pop("zurueckgestellt_bis", None)
+                _atomar(self.offen / pfad.name, json.dumps(auftrag, ensure_ascii=False))
+            with contextlib.suppress(OSError):
+                pfad.unlink()
+            anzahl += 1
+        return anzahl
 
     def haelt(self, kennung: str) -> bool:
         return (self.in_arbeit / f"{kennung}.json").exists()

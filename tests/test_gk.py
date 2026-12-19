@@ -243,7 +243,8 @@ def test_arbeiter_schreibt_nur_in_gk_und_ueber_den_schreiber_in_den_vault(tmp_pa
     g.aufraeumen(DIALOG)
     a.lauf_einmal()
     oben = {p.name for p in tmp_path.iterdir()} - {"xdg"}  # xdg: Konfigurationsordner der Testumgebung
-    assert oben <= {"gk", "brain", "memory"}
+    # ``index.sqlite``: abgeleiteter Suchindex mit der Tag-Statistik (TASK-124), jederzeit neu aufbaubar
+    assert oben <= {"gk", "brain", "memory", "index.sqlite"}
     assert not any(p.name == "wortlaut" for p in tmp_path.iterdir())
 
 

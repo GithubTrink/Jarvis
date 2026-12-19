@@ -1,7 +1,50 @@
-# gedaechtnis_ki.yaml – Gedächtnis-KI als eigener Prozess (TASK-119, ARCH-052, Konzept §4.3, §7.4).
+# gedaechtnis_ki.yaml – Gedächtnis-KI als eigener Prozess (TASK-119, TASK-120, ARCH-052/053, Konzept §4.3, §6.2, §7.4).
 # false = es startet kein Arbeiter, der Kern verhält sich wie vorher (Vorgabe, DEC-006).
 aktiv: false
 # Frist für einen Auftrag; danach holt der Kern ihn zurück und arbeitet nach dem bisherigen Verfahren (Rückfall).
 frist_s: 180
 # Fehlt der Herzschlag des Arbeiters länger als das, gilt er als ausgefallen (Rückfall).
 herzschlag_ablauf_s: 90
+# probe: strukturelle Änderungen nur als Vorschlag; auto: direkt (DEC-006, Vorgabe auto).
+betriebsart: auto
+
+# Freier Modellzugang (OpenAI-kompatibel, Vorgabe OpenRouter). Es gibt keine Obergrenze für neue Themen je Lauf
+# (PO 2026-12-19); hier steht deshalb kein Schlüssel dafür.
+zugang:
+  basis_url: https://openrouter.ai/api/v1
+  # Name der Variable in der Schlüsseldatei, nicht der Wert. Nur der Arbeiter liest die Datei (Rechte 0600).
+  schluessel_name: OPENROUTER_API_KEY
+  schluessel_datei: "~/.config/jarvis/openrouter.env"
+  nur_freie_modelle: true       # Sperre: nie ein Modell mit Preis > 0, bei jeder Anfrage geprüft
+  # true: nur Endpunkte ohne Training. Nach SPIKE-111 bleibt damit höchstens ein getestetes freies Modell übrig.
+  ohne_training: false
+
+modelle:
+  bevorzugt: []                 # Reihenfolge = Rang; Muster mit * erlaubt; die Auswahl entscheidet der PO
+  gesperrt: []                  # nie benutzen
+  kontext_min: 16000            # Mindest-Kontextlänge in Token
+
+katalog:
+  erneuern_h: 24
+  probe_gueltig_h: 6
+
+# Tag-Statistik (TASK-124): ab dieser Ähnlichkeit (gemeinsame ÷ vereinigte Abschnitte) bilden zwei Tags eine Gruppe.
+gruppen_schwelle: 0.6
+
+# Harte Grenzen des freien Zugangs. Es gibt bewusst keine Grenze für neue Themen (PO 2026-12-19).
+grenzen:
+  anfragen_je_tag: 40           # hart; enthält Proben und Eignungstests; danach ruht der Zugang bis zum nächsten Tag (UTC)
+  anfragen_je_minute: 6         # verzögert statt zu verwerfen
+  laeufe_je_tag: 30             # Aufträge mit Modell je Tag
+  operationen_je_lauf: 20       # weitere Operationen eines Plans werden nicht ausgeführt
+
+# Empfänger je Datenklasse (SIC-17, DEC-005): frei_extern = freies Modell darf es sehen; anthropic = der Auftrag geht an
+# das bisherige Verfahren (Haiku); lokal = reserviert, wirkt wie aus, bis es ein lokales Modell gibt; aus = der Baustein
+# wird nicht gesendet (fehlt dadurch Wesentliches, geht der Auftrag in den Rückfall). K0 (nichts Privates) ist immer erlaubt.
+datenklassen:
+  tags: frei_extern             # K1: Tags, Zählwerte
+  zusammenfassung: frei_extern  # K2: Zusammenfassungen
+  wortlaut: frei_extern         # K3: Wortlaut des Gesprächs
+  profil_themen: frei_extern    # K4: Profil, Merkpunkte, Themeninhalte
+# Namensersatz kommt mit TASK-109; bis dahin ist nur false zulässig.
+namensersatz: false

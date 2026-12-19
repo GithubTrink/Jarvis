@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 
+from jarvis.core.tags import TagRegister
 from jarvis.core.tags import _gesperrt as _tag_gesperrt
 from jarvis.core.uhr import Uhr
 from jarvis.sec.schwaerzung import Schwaerzer
@@ -51,11 +52,23 @@ _NAME_TEIL = re.compile(r"^[a-z0-9äöüß-]+$")
 _TELEFON_SPUR = re.compile(r"\+?[\d\s()/.\-]{7,}")
 _ZEILENTRENNER = "\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"
 
-# bekannte Operationen und ihre erlaubten Felder (Konzept §9.8; weitere folgen mit TASK-121)
+# bekannte Operationen und ihre erlaubten Felder (Konzept §9.8; strukturelle Operationen folgen mit TASK-125)
 _FELDER = {
     "thema_anlegen": {"op", "ref", "titel", "oberthema", "tags", "kurz"},
     "fakt_hinzufuegen": {"op", "thema", "text", "quelle"},
+    "kurz_setzen": {"op", "thema", "kurz"},
+    "verweis_setzen": {"op", "thema", "auf"},
+    "widerspruch_melden": {"op", "thema", "text", "quelle"},
+    "profil_ergaenzen": {"op", "text", "quelle"},
+    "bereich_vorschlagen": {"op", "bereich", "begruendung", "beispiele"},
 }
+BETRIEBSARTEN = ("probe", "auto")
+FAKTEN_MAX = 40            # Konzept §9.6: darüber „Thema teilen“ vorschlagen
+THEMA_ZEICHEN_MAX = 6000
+BEREICH_MAX = 30
+BEISPIELE_MAX = 5
+PFLICHT_KOPF = ("typ", "titel", "tags", "status", "verwaltet", "gesperrt", "erstellt", "aktualisiert", "kurz", "schema")
+ABSCHNITTE = ("Kurzfassung", "Fakten", "Unterthemen", "Verwandt", "Offen und Widersprüche", "Veraltet", "Notizen")
 
 
 class SchreiberFehler(ValueError):
@@ -64,6 +77,10 @@ class SchreiberFehler(ValueError):
 
 class MenschGewinnt(SchreiberFehler):
     """Zieldatei ist gesperrt, gehört dem Menschen oder wurde von Hand geändert (Konzept §10.4)."""
+
+
+class SchemaVerletzt(MenschGewinnt):
+    """Eine Themendatei würde das Kopfschema verletzen: nichts schreiben, als Vorschlag ablegen (Konzept §9.3)."""
 
 
 class GrenzeUeberschritten(SchreiberFehler):
@@ -144,12 +161,17 @@ def schreibsperre(wurzel: Path) -> Iterator[None]:
 
 class Schreiber:
     def __init__(self, wurzel: Path, uhr: Uhr, schwaerzer: Schwaerzer | None = None, *, modell: str = "lokal",
-                 grenzen: Grenzen | None = None) -> None:
+                 grenzen: Grenzen | None = None, nutzer: str = "stefan", betriebsart: str = "auto") -> None:
+        if betriebsart not in BETRIEBSARTEN:
+            raise ValueError(f"Betriebsart unbekannt: {betriebsart}")
         self.wurzel = Path(wurzel)
         self._uhr = uhr
         self._schwaerzer = schwaerzer or Schwaerzer()
         self._modell = modell
         self.grenzen = grenzen or Grenzen()
+        self.nutzer = nutzer
+        # probe | auto: steuert die strukturellen Operationen (TASK-125); Teil 1 wirkt in beiden Arten direkt
+        self.betriebsart = betriebsart
 
     @property
     def gk(self) -> Path:
@@ -193,16 +215,36 @@ class Schreiber:
                 for pfad in rest[: max(0, len(rest) - VERSIONEN_MAX)]:
                     shutil.rmtree(pfad, ignore_errors=True)
 
-    def _stand(self) -> dict[str, str]:
+    def _stand_voll(self) -> dict:
         try:
-            return json.loads((self.gk / "stand.json").read_text(encoding="utf-8")).get("dateien", {})
+            daten = json.loads((self.gk / "stand.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
+        return daten if isinstance(daten, dict) else {}
+
+    def _stand(self) -> dict[str, str]:
+        dateien = self._stand_voll().get("dateien", {})
+        return dateien if isinstance(dateien, dict) else {}
+
+    def _stand_schreiben(self, daten: dict) -> None:
+        _atomar(self.gk / "stand.json", json.dumps(daten, ensure_ascii=False, indent=1).encode("utf-8"))
 
     def _stand_setzen(self, rel: str, sha: str) -> None:
-        stand = self._stand()
-        stand[rel] = sha
-        _atomar(self.gk / "stand.json", json.dumps({"dateien": stand}, ensure_ascii=False, indent=1).encode("utf-8"))
+        voll = self._stand_voll()  # andere Schlüssel (z. B. ``themenpflege``) bleiben erhalten
+        voll["dateien"] = {**self._stand(), rel: sha}
+        self._stand_schreiben(voll)
+
+    def stand_wert(self, schluessel: str) -> object:
+        """Zusatzeintrag in ``.gk/stand.json`` (z. B. Prüfsumme der Themenpflege); ``None``, wenn es ihn nicht gibt."""
+        return self._stand_voll().get(schluessel) if schluessel != "dateien" else None
+
+    def stand_setze(self, schluessel: str, wert: object) -> None:
+        """Setzt einen Zusatzeintrag in ``.gk/stand.json`` atomar; der Dateistand (``dateien``) bleibt unberührt."""
+        if schluessel == "dateien":
+            raise SchreiberFehler("Schlüssel reserviert")
+        voll = self._stand_voll()
+        voll[schluessel] = wert
+        self._stand_schreiben(voll)
 
 
 def _lauf_zeit(name: str) -> datetime | None:
@@ -222,6 +264,7 @@ class Lauf:
         self._zeichen = 0
         self._operationen = 0
         self._versioniert: set[str] = set()
+        self._plaene = 0
 
     # ── Pfade ───────────────────────────────────────────────────
 
@@ -312,6 +355,11 @@ class Lauf:
             korb = basis.with_name(f"{basis.name}.{n}")
         return korb
 
+    def sichere(self, rel: str) -> None:
+        """Legt den Vorzustand einer vorhandenen Datei unter ``versionen/<lauf>/`` ab (ohne sie zu ändern)."""
+        _, ziel = self._ziel(rel)
+        self._vorzustand(rel, ziel)
+
     def lies(self, rel: str) -> str | None:
         """Text einer Datei des Gedächtnisbaums (Lesen braucht keine Sperre); ``None``, wenn es sie nicht gibt."""
         _, ziel = self._ziel(rel)
@@ -350,11 +398,32 @@ class Lauf:
     # ── Operationen (Konzept §9.8) ──────────────────────────────
 
     def fuehre_aus(self, operationen: list[dict], abschnitte: set[str]) -> list[OpErgebnis]:
+        self._plan_speichern(operationen, abschnitte)
         refs: dict[str, str] = {}
         ergebnisse = []
         for nr, op in enumerate(operationen):
             ergebnisse.append(self._eine(op, abschnitte, refs, nr))
         return ergebnisse
+
+    def _plan_speichern(self, operationen: list[dict], abschnitte: set[str]) -> None:
+        """Der Plan liegt vor der Ausführung unter dem Lauf (Konzept §9.11): abgebrochene Läufe sind nachvollziehbar."""
+        self._plaene += 1
+        plan = self._s._schwaerzer.schwaerze_daten({"schema": 1, "lauf": self.id, "modell": self._modell,
+                                                     "abschnitte": sorted(abschnitte),
+                                                     "operationen": [self._ohne_geheimnis(o) for o in operationen]})
+        daten = json.dumps(plan, ensure_ascii=False, indent=1, default=str).encode("utf-8")
+        _atomar(self._s.gk / "plaene" / f"{self.id}-{self._plaene}.json", daten)
+
+    def _ohne_geheimnis(self, op: object) -> object:
+        """Titel und Bereich bilden Namen: was die Namensprüfung ablehnt, steht auch nicht im gespeicherten Plan."""
+        for feld in ("titel", "bereich"):
+            wert = op.get(feld) if isinstance(op, dict) else None
+            if isinstance(wert, str):
+                try:
+                    _titel_ohne_geheimnis(wert, self._s._schwaerzer)
+                except SchreiberFehler:
+                    return {"op": op.get("op"), "verworfen": f"{feld}: sieht nach einem Geheimnis aus"}
+        return op
 
     def _eine(self, op: dict, abschnitte: set[str], refs: dict[str, str], nr: int) -> OpErgebnis:
         name = str(op.get("op", "")) if isinstance(op, dict) else ""
@@ -372,7 +441,17 @@ class Lauf:
                 return self._vorschlag(name, op, "auffälliger Text")
             if name == "thema_anlegen":
                 return self._thema_anlegen(op, refs)
-            return self._fakt_hinzufuegen(op, refs)
+            if name == "fakt_hinzufuegen":
+                return self._fakt_hinzufuegen(op, refs)
+            if name == "kurz_setzen":
+                return self._kurz_setzen(op, refs)
+            if name == "verweis_setzen":
+                return self._verweis_setzen(op, refs)
+            if name == "widerspruch_melden":
+                return self._widerspruch_melden(op, refs)
+            if name == "profil_ergaenzen":
+                return self._profil_ergaenzen(op)
+            return self._bereich_vorschlagen(op)
         except MenschGewinnt as exc:
             return self._vorschlag(name, op, str(exc))
         except GrenzeUeberschritten as exc:
@@ -387,7 +466,8 @@ class Lauf:
             raise SchreiberFehler("unbekannte Operation")
         if set(op) - _FELDER[op["op"]]:
             raise SchreiberFehler("unbekannte Felder")
-        if op["op"] == "thema_anlegen":
+        name = op["op"]
+        if name == "thema_anlegen":
             _text(op.get("titel"), TITEL_MAX, "titel")
             _titel_ohne_geheimnis(str(op["titel"]), self._s._schwaerzer)
             _text(op.get("kurz"), KURZ_MAX, "kurz")
@@ -397,12 +477,44 @@ class Lauf:
                 raise SchreiberFehler("tags ungültig")
             if op.get("oberthema") and self._thema_stamm(str(op["oberthema"]), refs) is None:
                 raise SchreiberFehler("Oberthema unbekannt")
-        else:
+            return
+        if name == "bereich_vorschlagen":
+            self._pruefe_bereich(op)
+            return
+        if name == "profil_ergaenzen":
             _text(op.get("text"), FAKT_MAX, "text")
-            if op.get("quelle") not in abschnitte:
-                raise SchreiberFehler("Quelle ist kein Abschnitt aus dem Auftrag")
-            if self._thema_stamm(str(op.get("thema", "")), refs) is None:
-                raise SchreiberFehler("Thema unbekannt")
+            self._pruefe_quelle(op, abschnitte)
+            return
+        if name == "kurz_setzen":
+            _text(op.get("kurz"), KURZ_MAX, "kurz")
+        elif name == "verweis_setzen":
+            if not isinstance(op.get("auf"), str) or self._thema_stamm(op["auf"], refs) is None:
+                raise SchreiberFehler("Verweisziel unbekannt")
+        else:  # fakt_hinzufuegen, widerspruch_melden
+            _text(op.get("text"), FAKT_MAX, "text")
+            self._pruefe_quelle(op, abschnitte)
+        if self._thema_stamm(str(op.get("thema", "")), refs) is None:
+            raise SchreiberFehler("Thema unbekannt")
+
+    @staticmethod
+    def _pruefe_quelle(op: dict, abschnitte: set[str]) -> None:
+        if op.get("quelle") not in abschnitte:
+            raise SchreiberFehler("Quelle ist kein Abschnitt aus dem Auftrag")
+
+    def _pruefe_bereich(self, op: dict) -> None:
+        bereich = op.get("bereich")
+        if not isinstance(bereich, str) or not re.fullmatch(rf"[a-z0-9äöüß-]{{1,{BEREICH_MAX}}}", bereich):
+            raise SchreiberFehler("bereich ungültig")
+        if self._s._schwaerzer.schwaerze(bereich) != bereich or _tag_gesperrt(bereich):
+            raise SchreiberFehler("bereich: sieht nach einem Geheimnis aus")
+        if bereich in TagRegister(self._s.wurzel / "brain", self._s._uhr, self._s._schwaerzer).bereiche():
+            raise SchreiberFehler("Bereich gibt es schon")
+        _text(op.get("begruendung"), KURZ_MAX, "begruendung")
+        beispiele = op.get("beispiele", [])
+        if not isinstance(beispiele, list) or len(beispiele) > BEISPIELE_MAX:
+            raise SchreiberFehler("beispiele ungültig")
+        for beispiel in beispiele:
+            _text(beispiel, TITEL_MAX, "beispiel")
 
     def _thema_stamm(self, name: str, refs: dict[str, str]) -> str | None:
         """Dateiname (ohne ``.md``) eines vorhandenen Themas oder einer ``ref`` aus demselben Plan."""
@@ -446,28 +558,127 @@ class Lauf:
                 "quellen: []\nersetzt_durch: null\nschema: 1\n---\n")
         koerper = (f"# {maskiere(str(op['titel']))}\n\n## Kurzfassung\n{maskiere(str(op['kurz']))}\n\n## Fakten\n\n"
                    "## Unterthemen\n\n## Verwandt\n\n## Offen und Widersprüche\n\n## Veraltet\n\n## Notizen\n")
-        self.schreibe(rel, kopf + koerper, "thema_anlegen", mensch_gewinnt=True)
+        self._schreibe_thema(rel, kopf + koerper, "thema_anlegen")
         return OpErgebnis("thema_anlegen", "ok", datei=rel)
 
-    def _fakt_hinzufuegen(self, op: dict, refs: dict[str, str]) -> OpErgebnis:
-        stamm = self._thema_stamm(str(op["thema"]), refs)
+    # ── Themendateien: lesen, prüfen, schreiben ─────────────────
+
+    def _thema_lesen(self, stamm: str | None) -> tuple[str, Path, bytes]:
         rel = f"{THEMEN}/{stamm}.md"
         _, ziel = self._ziel(rel)
-        alt = ziel.read_bytes()
+        try:
+            alt = ziel.read_bytes()
+        except OSError as exc:
+            raise SchreiberFehler("Thema unbekannt") from exc
         self._pruefe_mensch(rel, alt, True)
-        text = self._s._schwaerzer.schwaerze(maskiere(str(op["text"])))
-        anker = "f-" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:6]
+        return rel, ziel, alt
+
+    def _schreibe_thema(self, rel: str, text: str, op: str) -> None:
+        """Jede Themendatei besteht vor dem Schreiben die Schemaprüfung; sonst wird nichts geschrieben (§9.3)."""
+        _pruefe_themaschema(text)
+        self.schreibe(rel, text, op, mensch_gewinnt=True)
+
+    def _wirkt_schon(self, op: str, rel: str, alt: bytes) -> OpErgebnis:
+        self._journal(op, rel, _sha(alt), _sha(alt), "schon_wirksam")
+        return OpErgebnis(op, "schon_wirksam", datei=rel)
+
+    def _zeile_einfuegen(self, op: dict, refs: dict[str, str], name: str, abschnitt: str, zeile: str,
+                         wirkt_schon: str) -> tuple[OpErgebnis, str | None]:
+        """Hängt ``zeile`` ans Ende des Abschnitts; ``wirkt_schon`` im Text der Datei heißt: nichts zu tun."""
+        stamm = self._thema_stamm(str(op["thema"]), refs)
+        rel, _, alt = self._thema_lesen(stamm)
         inhalt = alt.decode("utf-8")
-        if f"^{anker}" in inhalt:
-            self._journal("fakt_hinzufuegen", rel, _sha(alt), _sha(alt), "schon_wirksam")
-            return OpErgebnis("fakt_hinzufuegen", "schon_wirksam", datei=rel)
-        marke = "## Fakten\n"
+        marke = f"## {abschnitt}\n"
         kopf, _, rest = inhalt.partition(marke)
         nach, trenner, ende = rest.partition("\n## ")
-        neu = kopf + marke + nach.rstrip("\n") + f"\n- {text} ^{anker}\n" + ("\n" + trenner.lstrip("\n") + ende
-                                                                            if trenner else "")
-        self.schreibe(rel, neu, "fakt_hinzufuegen", mensch_gewinnt=True)
-        return OpErgebnis("fakt_hinzufuegen", "ok", datei=rel)
+        if wirkt_schon in nach:
+            return self._wirkt_schon(name, rel, alt), stamm
+        rest_neu = "\n" + trenner.lstrip("\n") + ende if trenner else ""
+        neu = kopf + marke + nach.rstrip("\n") + f"\n{zeile}\n" + rest_neu
+        self._schreibe_thema(rel, neu, name)
+        return OpErgebnis(name, "ok", datei=rel), stamm
+
+    def _fakt_hinzufuegen(self, op: dict, refs: dict[str, str]) -> OpErgebnis:
+        text = self._s._schwaerzer.schwaerze(maskiere(str(op["text"])))
+        anker = "f-" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:6]
+        ergebnis, stamm = self._zeile_einfuegen(op, refs, "fakt_hinzufuegen", "Fakten", f"- {text} ^{anker}",
+                                                f"^{anker}")
+        if ergebnis.status == "ok":
+            self._teilen_pruefen(str(stamm), ergebnis.datei)
+        return ergebnis
+
+    def _teilen_pruefen(self, stamm: str, rel: str) -> None:
+        """Über 6000 Zeichen oder 40 Fakten: einmalig je Thema ein Vorschlag „Thema teilen“ (Konzept §9.6)."""
+        text = self.lies(rel) or ""
+        fakten = text.split("## Fakten\n", 1)[-1].split("\n## ", 1)[0]
+        zahl = sum(1 for z in fakten.splitlines() if z.startswith("- "))
+        if len(text) <= THEMA_ZEICHEN_MAX and zahl <= FAKTEN_MAX:
+            return
+        bisher = self.lies(f"{EINGANG}/vorschlaege.md") or ""
+        if any("thema_teilen:" in z and f'"thema": "{stamm}"' in z for z in bisher.splitlines()):
+            return
+        self.vorschlag_ablegen("thema_teilen", {"thema": stamm}, f"mehr als {FAKTEN_MAX} Fakten oder "
+                               f"{THEMA_ZEICHEN_MAX} Zeichen")
+
+    def _widerspruch_melden(self, op: dict, refs: dict[str, str]) -> OpErgebnis:
+        text = self._s._schwaerzer.schwaerze(maskiere(str(op["text"])))
+        anker = "w-" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:6]
+        return self._zeile_einfuegen(op, refs, "widerspruch_melden", "Offen und Widersprüche",
+                                     f"- {text} ^{anker}", f"^{anker}")[0]
+
+    def _verweis_setzen(self, op: dict, refs: dict[str, str]) -> OpErgebnis:
+        ziel = self._thema_stamm(str(op["auf"]), refs)
+        return self._zeile_einfuegen(op, refs, "verweis_setzen", "Verwandt", f"- [[{ziel}]]", f"[[{ziel}]]")[0]
+
+    def _kurz_setzen(self, op: dict, refs: dict[str, str]) -> OpErgebnis:
+        rel, _, alt = self._thema_lesen(self._thema_stamm(str(op["thema"]), refs))
+        kurz = maskiere(str(op["kurz"]))
+        inhalt = alt.decode("utf-8")
+        kopfzeile = f"kurz: {json.dumps(kurz, ensure_ascii=False)}"
+        if kopfzeile in inhalt.split("\n---\n", 1)[0]:
+            return self._wirkt_schon("kurz_setzen", rel, alt)
+        heute = self._s._uhr.jetzt().date().isoformat()
+        neu = re.sub(r"(?m)^kurz: .*$", lambda _: kopfzeile, inhalt, count=1)
+        neu = re.sub(r"(?m)^aktualisiert: .*$", lambda _: f"aktualisiert: {heute}", neu, count=1)
+        neu = re.sub(r"(?s)(## Kurzfassung\n).*?(\n\n## Fakten\n)", lambda m: f"{m.group(1)}{kurz}{m.group(2)}",
+                     neu, count=1)
+        self._schreibe_thema(rel, neu, "kurz_setzen")
+        return OpErgebnis("kurz_setzen", "ok", datei=rel)
+
+    def _profil_ergaenzen(self, op: dict) -> OpErgebnis:
+        """Datierter Abschnitt im Profil (wie ``uebernehme``); Anker aus der Prüfsumme verhindert Doppeltes."""
+        rel = f"memory/users/{self._s.nutzer}.md"
+        text = maskiere(str(op["text"]))
+        anker = "^p-" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
+        if anker in (self.lies(rel) or ""):
+            self._journal("profil_ergaenzen", rel, None, None, "schon_wirksam")
+            return OpErgebnis("profil_ergaenzen", "schon_wirksam", datei=rel)
+        treffer = re.fullmatch(r"a-(\d{4}-\d{2}-\d{2})-\d+", str(op["quelle"]))
+        tag = treffer.group(1) if treffer else self._s._uhr.jetzt().date().isoformat()
+        self.haenge_an(rel, f"\n## Gelernt am {tag}\n- {text}\n{anker}\n", "profil_ergaenzen")
+        return OpErgebnis("profil_ergaenzen", "ok", datei=rel)
+
+    def _bereich_vorschlagen(self, op: dict) -> OpErgebnis:
+        """Neuer Bereich: immer nur ein Vorschlag, das Register bleibt unberührt (PO 2026-12-19, Variante B)."""
+        bisher = self.lies(f"{EINGANG}/vorschlaege.md") or ""
+        if any("bereich_vorschlagen:" in z and f'"bereich": "{op["bereich"]}"' in z for z in bisher.splitlines()):
+            self._journal("bereich_vorschlagen", f"{EINGANG}/vorschlaege.md", None, None, "schon_wirksam")
+            return OpErgebnis("bereich_vorschlagen", "schon_wirksam", datei=f"{EINGANG}/vorschlaege.md")
+        return self._vorschlag("bereich_vorschlagen", op, "neuer Bereich nur nach Bestätigung des PO")
+
+
+def _pruefe_themaschema(text: str) -> None:
+    """Kopfschema und Abschnittsreihenfolge einer Themendatei (Konzept §9.3, §9.4)."""
+    kopf = _kopf(text)
+    fehlt = [f for f in PFLICHT_KOPF if f not in kopf]
+    if fehlt:
+        raise SchemaVerletzt(f"Kopfschema verletzt: {', '.join(fehlt)} fehlt")
+    ort = -1
+    for name in ABSCHNITTE:
+        treffer = [m.start() for m in re.finditer(rf"(?m)^## {re.escape(name)}$", text)]
+        if len(treffer) != 1 or treffer[0] < ort:
+            raise SchemaVerletzt(f"Abschnittsreihenfolge verletzt: {name}")
+        ort = treffer[0]
 
 
 def _text(wert: object, maximum: int, feld: str) -> None:
@@ -495,4 +706,5 @@ def _titel_ohne_geheimnis(titel: str, schwaerzer: Schwaerzer) -> None:
 
 
 def _auffaellig(op: dict) -> bool:
-    return any(isinstance(op.get(f), str) and _AUFFAELLIG.search(op[f]) for f in ("text", "kurz", "titel"))
+    felder = ("text", "kurz", "titel", "begruendung")
+    return any(isinstance(op.get(f), str) and _AUFFAELLIG.search(op[f]) for f in felder)
