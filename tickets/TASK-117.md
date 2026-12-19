@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: [TASK-116]
 sprint: null
 release: "0.1.0"
-status: ready
+status: done
 owner: R4-BE
 change:
   reason: new_feature
@@ -34,6 +34,19 @@ history:
 - [ ] Der Schwärzer läuft auf jedem Schreibweg; keine Tagesnotiz enthält Schlüssel-ähnliche Zeichenfolgen (Test mit Beispielschlüssel, zusammengesetzt statt als Literal)
 - [ ] Der Vault ist Obsidian-tauglich (Wikilinks, Eigenschaften, Tags ohne `#` im Kopf), `.obsidian/` wird nie angelegt oder verändert; Sichtprüfung in Obsidian macht der Mensch in TASK-137
 - [ ] Tests mit temporärem `JARVIS_HOME`; Regression grün, `ci/local` grün
+
+## Nachweise
+Datei `tests/test_tagesnotiz.py` (15 Tests); angepasst nur die Pfade der Tagesnotiz in `tests/test_gedaechtnis.py` und `tests/test_verlauf.py` (alt `verlauf/<datum>.md` → neu `brain/verlauf/<JJJJ>/<datum>.md`, keine Abschwächung).
+1. Neuer Ort: `test_tagesnotiz_entsteht_im_vault_und_nicht_mehr_im_alten_ordner`.
+2. Kopfdaten, Abschnitt, Anker, Idempotenz: `test_kopfdaten_abschnitt_und_blockanker`, `test_derselbe_abschnitt_wird_ersetzt_statt_angehaengt`, `test_neuer_abschnitt_wird_angehaengt_kopf_tags_nach_haeufigkeit_hoechstens_zwoelf`.
+3. Tags aus dem Wortlaut: `test_kopfdaten_abschnitt_und_blockanker`; ohne Tags: `test_ohne_tags_im_wortlaut_steht_der_abschnitt_ohne_tags`.
+4. Leser beide Orte: `test_zeigen_und_suche_finden_alte_und_neue_notizen`, `test_kopfdaten_werden_nicht_als_fliesstext_indiziert`, `test_index_ist_neu_aufbaubar`, `test_verlauf_loeschen_findet_neue_und_alte_notizen`.
+5. Migration M2: `test_bestehende_notizen_werden_nicht_automatisch_verschoben`, `test_migration_ueber_den_schreiber_idempotent_und_ruecknehmbar`, `test_teilabbruch_hinterlaesst_keine_doppelten_notizen`.
+6. Sicherung: `test_sicherung_nimmt_den_vault_mit_ausnahmen_aber_nie_den_wortlaut`, `test_sicherung_wartet_auf_die_schreibsperre` (**PO-Bestätigung der Ausnahmen steht aus**).
+7. Schwärzer: `test_keine_tagesnotiz_enthaelt_schluesselaehnliches_und_obsidian_wird_nie_angelegt`.
+8. Obsidian: derselbe Test (kein `.obsidian/`, Kopf-Tags ohne `#`); Sichtprüfung in TASK-137.
+9. Temporäres `JARVIS_HOME`/tmp_path in allen Tests; Regression grün; `ci/local` läuft beim Commit.
+- Umsetzung: `core/gedaechtnis.py` (`notiz_pfad`, `notiz_text`, `migriere_tagesnotizen`), `core/verlauf.py` (Leser), `sicherung.py`, `core/gedaechtnis_schreiber.py` (`schreibsperre`). Die Migration ruft niemand automatisch auf.
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.

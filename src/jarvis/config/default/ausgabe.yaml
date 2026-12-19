@@ -1,13 +1,15 @@
 # ausgabe.yaml – Dateiausgabe (TASK-118, ARCH-051). Der Kern legt nur Monatsordner an, nie die Wurzel.
 ordner: "~/NetworkDrives/Data/JarvisOut"
-# Positivliste; ausführbare und aktive Endungen sind zusätzlich fest gesperrt. „pdf“ folgt mit TASK-124.
-formate: ["md"]
+# Positivliste; ausführbare und aktive Endungen (sh, py, html, js, exe, svg …) sind zusätzlich fest gesperrt.
+formate: ["md", "pdf"]
 # 0 = keine Größengrenze je Datei (PO 2026-12-19)
 max_bytes: 0
 # 0 = keine Grenze für die Anzahl neuer Dateien je Tag
 max_dateien_tag: 0
 # 0 = keine Grenze für die Gesamtgröße des Ausgabeordners (Bytes)
 max_ordner_bytes: 0
+# Zeitlimit des PDF-Hilfsprozesses in Sekunden (danach wird er beendet, TASK-127)
+pdf_zeitlimit_s: 30
 # true = Jarvis schreibt ohne Rückfrage (sonst fragt er beim ersten Mal und merkt sich „immer“)
 immer_erlaubt: false
 # Ganze Äußerung, ohne Modellaufruf: die letzte Langfassung als Datei ablegen
@@ -18,3 +20,11 @@ befehl_woerter:
   - "jarvis schreib das als datei"
   - "speichere das als datei"
   - "jarvis speichere das als datei"
+# Wie oben, aber als PDF (nur wirksam, wenn „pdf“ in der Positivliste steht)
+befehl_woerter_pdf:
+  - "schreib mir das als pdf"
+  - "jarvis schreib mir das als pdf"
+  - "schreib das als pdf"
+  - "jarvis schreib das als pdf"
+  - "speichere das als pdf"
+  - "jarvis speichere das als pdf"

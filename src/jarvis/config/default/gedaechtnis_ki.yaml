@@ -1,0 +1,7 @@
+# gedaechtnis_ki.yaml – Gedächtnis-KI als eigener Prozess (TASK-119, ARCH-052, Konzept §4.3, §7.4).
+# false = es startet kein Arbeiter, der Kern verhält sich wie vorher (Vorgabe, DEC-006).
+aktiv: false
+# Frist für einen Auftrag; danach holt der Kern ihn zurück und arbeitet nach dem bisherigen Verfahren (Rückfall).
+frist_s: 180
+# Fehlt der Herzschlag des Arbeiters länger als das, gilt er als ausgefallen (Rückfall).
+herzschlag_ablauf_s: 90

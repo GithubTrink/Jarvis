@@ -16,6 +16,7 @@ Das Protokoll nennt Ebene und Modell-ID, nie Inhalte.
 
 from __future__ import annotations
 
+import json
 import logging
 import queue
 import threading
@@ -32,6 +33,7 @@ from jarvis.core.gedaechtnis import Gedaechtnis
 from jarvis.core.ports import Anfrage
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer
 from jarvis.core.protokoll import Anfrageprotokoll
+from jarvis.core.tags import TagRegister
 from jarvis.core.text import normalisiere
 from jarvis.core.verlauf import Verlauf
 from jarvis.model.port import Abbruchsignal, Modell, Nutzung
@@ -54,11 +56,15 @@ class Orchestrator:
     def __init__(self, modell: Modell, konf: Modelle, befehle: Befehlssatz, bauer: PromptBauer,
                  antwortmodus: Antwortmodus, *, fliesstext: bool = False,
                  gedaechtnis: Gedaechtnis | None = None, verlauf: Verlauf | None = None,
-                 protokoll: Anfrageprotokoll | None = None, ausgabe: Ausgabe | None = None) -> None:
+                 protokoll: Anfrageprotokoll | None = None, ausgabe: Ausgabe | None = None,
+                 tags: TagRegister | None = None) -> None:
         self._protokoll = protokoll
+        self._tags = tags
         self._ausgabe = ausgabe
         self._ausgabe_woerter = (
             {tuple(normalisiere(w)) for w in ausgabe.befehl_woerter} if ausgabe is not None else set())
+        self._ausgabe_woerter_pdf = (
+            {tuple(normalisiere(w)) for w in ausgabe.befehl_woerter_pdf} if ausgabe is not None else set())
         self._offen: tuple[str, str, str, str] | None = None  # (Titel, Format, Markdown, Quelle); wartet auf Antwort
         self._spur: dict = {}
         self._verlauf = verlauf
@@ -102,6 +108,8 @@ class Orchestrator:
                        "kosten_status": "geschaetzt", "eskaliert_von": s.get("eskaliert_von")}
         if "aktion" in s:
             felder["aktion"] = s["aktion"]
+        if "tags" in s:
+            felder["tags"] = s["tags"]
         self._protokoll.schreibe(**felder)
 
     def _bearbeite(self, anfrage: Anfrage, abbruch: Abbruchsignal) -> Iterator[str]:
@@ -114,9 +122,16 @@ class Orchestrator:
                 self._spur["weg"] = "lokale_aktion"
                 yield from self._ausgabe_befehl()
                 return
+            if tuple(normalisiere(anfrage.text)) in self._ausgabe_woerter_pdf:
+                self._spur["weg"] = "lokale_aktion"
+                yield from self._ausgabe_befehl("pdf")
+                return
         treffer = self._befehle.erkenne(anfrage.text)
         if treffer is not None:
             self._spur["weg"] = "befehl"
+            if self._verlauf is not None:
+                self._verlauf.protokolliere("user", anfrage.text, art="befehl",
+                                            tags=self._befehle.tags_fuer(treffer.name), tags_quelle="befehl")
             yield from self._befehle.fuehre_aus(treffer, tuple(self._letzte)).sprechen
             return
         if self._gedaechtnis is not None and (antwort := self._gedaechtnis_befehl(anfrage.text)) is not None:
@@ -153,18 +168,49 @@ class Orchestrator:
         sprech = [s for s in (ausgabe.ansage, *ausgabe.beitraege, ausgabe.ansage_danach) if s]
         self._letzte = [s for s in ausgabe.beitraege if s]
         if self._verlauf is not None:
-            self._verlauf.protokolliere("user", anfrage.text)
-            self._verlauf.protokolliere("assistant", ergebnis.sprechtext)
+            frage_id = self._verlauf.protokolliere("user", anfrage.text)
+            self._verlauf.protokolliere("assistant", ergebnis.sprechtext, zu=frage_id or None,
+                                        **self._tag_felder(ergebnis.objekt))
             sprech += self._lokale_aktion(ergebnis.objekt["meta"].get("lokale_aktion"))
         sprech += self._datei_aktion(ergebnis.objekt)
         yield from _ohne_bereits_gesprochenen(sprech, erster)
+
+    def _tag_felder(self, objekt: dict) -> dict:
+        """Tags der Antwort (Stufe 1a): aus ``meta.tags`` normalisiert, sonst lokaler Rückfall; zählt nur als Kandidat.
+
+        Die Antwort wird wegen fehlender oder ungültiger Tags nie verworfen oder neu angefordert (Kosten, Latenz).
+        Das Protokoll bekommt nur Zahlen (Quelle, Anzahl, Anteil aus dem Vorrat, geschätzte Zusatzkosten).
+        """
+        register = self._tags
+        if register is None:
+            return {}
+        meta = objekt["meta"]
+        tags = register.bereite_auf(meta["tags"]) if "tags" in meta else []
+        quelle = "modell" if tags else "lokal"
+        if not tags:
+            tags = register.bereite_lokal_auf(str(meta.get("thema", "")), f"{objekt['sprechtext']} {objekt['anzeige']}")
+        register.zaehle(tags)
+        abschnitt = self._verlauf.abschnitt() if self._verlauf is not None else ""
+        vorrat = set(register.vorrat(abschnitt).split(", "))
+        aus_vorrat = sum(t in vorrat for t in tags)
+        zusatz = (len(json.dumps({"tags": meta.get("tags"), "art": meta.get("art")}, ensure_ascii=False)) // 3 + 1
+                  if quelle == "modell" else 0)
+        ebene = self._spur.get("ebene")
+        kosten = (self._protokoll.kosten_usd(self._konf.ebenen[ebene].id, Nutzung(0, zusatz, 0, 0))
+                  if self._protokoll is not None and ebene in self._konf.ebenen else None)
+        self._spur["tags"] = {"quelle": quelle, "anzahl": len(tags), "aus_vorrat": aus_vorrat,
+                              "vorrat_anteil": round(aus_vorrat / len(tags), 2), "zusatz_tokens": zusatz,
+                              "zusatz_kosten_usd": kosten}
+        return {"art": meta.get("art"), "thema": meta.get("thema") or None, "tags": tags, "tags_quelle": quelle}
 
     def _gedaechtnis_befehl(self, text: str) -> str | None:
         """„Merk dir …“, „Vergiss …“, „Lösche den Verlauf von heute/gestern“; ``None`` = kein Gedächtnisbefehl."""
         g = self._gedaechtnis
         assert g is not None
         if (merk := _merk_text(text)) is not None:
-            return "Gemerkt." if g.merke(merk) else "Was soll ich mir merken?"
+            status = g.merke_status(merk)
+            return {"gemerkt": "Gemerkt.", "vorschlag": "Das Profil ist gesperrt, ich habe es als Vorschlag abgelegt."
+                    }.get(status, "Was soll ich mir merken?")
         woerter = normalisiere(text)
         if woerter[:3] in (["lösche", "den", "verlauf"], ["loesche", "den", "verlauf"]) and woerter[-1:] in (
                 ["heute"], ["gestern"]):
@@ -174,6 +220,8 @@ class Orchestrator:
             if not rest:
                 return "Was soll ich vergessen?"
             n = g.vergiss(" ".join(rest))
+            if n < 0:
+                return "Das Profil ist gesperrt, ich habe nichts entfernt."
             return "Vergessen." if n else "Dazu habe ich nichts gespeichert."
         return None
 
@@ -204,13 +252,13 @@ class Orchestrator:
         return [self._schreibe_datei(str(argumente.get("titel", "")), str(argumente.get("format", "md")), markdown,
                                      "modell")]
 
-    def _ausgabe_befehl(self) -> Iterator[str]:
+    def _ausgabe_befehl(self, fmt: str = "md") -> Iterator[str]:
         markdown = self._befehle.letzte_langfassung()
         if not markdown:
             yield "Ich habe gerade nichts zum Speichern."
             return
         zeile = next((z.lstrip("# ").strip() for z in markdown.splitlines() if z.strip()), "")
-        yield self._schreibe_datei(zeile, "md", markdown, "befehl")
+        yield self._schreibe_datei(zeile, fmt, markdown, "befehl")
 
     def _schreibe_datei(self, titel: str, fmt: str, markdown: str, quelle: str, *, freigegeben: bool = False) -> str:
         assert self._ausgabe is not None
@@ -252,6 +300,10 @@ class Orchestrator:
         g = self._gedaechtnis
         if g is None:
             return False
+        try:
+            g.gk_pflege()  # Ergebnisse des Arbeiters abholen, bei Ausfall übernehmen (TASK-119)
+        except Exception as exc:  # die Pflege darf das Gespräch nie stören
+            log.error("Arbeiter-Pflege fehlgeschlagen: %s", type(exc).__name__)
         with self._sperre:
             if self._aufgeraeumt or self._zuletzt is None or (
                     not erzwingen and (g.jetzt() - self._zuletzt).total_seconds() < g.e.pause_s):
@@ -261,6 +313,8 @@ class Orchestrator:
             if neu is None:
                 return False
             self._dialog = neu
+            if self._verlauf is not None:
+                self._verlauf.neuer_abschnitt()  # Wortlaut: neuer Abschnitt nach jedem Aufräumen (TASK-113)
             return True
 
     def _lauf(self, text: str, abbruch: Abbruchsignal, eingang: queue.Queue) -> None:

@@ -41,7 +41,7 @@ def _dateien(wurzel):
 
 def test_vorgabe_ordner_formate_und_keine_grenzen():
     assert KONF.ordner == "~/NetworkDrives/Data/JarvisOut"
-    assert KONF.formate == ("md",)
+    assert KONF.formate == ("md", "pdf")  # pdf seit TASK-127
     assert KONF.max_bytes == 0
     assert KONF.max_dateien_tag == 0
     assert KONF.max_ordner_bytes == 0
@@ -159,7 +159,7 @@ def test_kein_temporaerer_rest(tmp_path):
 
 
 @pytest.mark.parametrize("fmt", ["sh", "py", "desktop", "html", "htm", "js", "exe", "bat", "jar", "svg", "txt", "",
-                                 "md/../x", "pdf"])
+                                 "md/../x"])
 def test_nur_positivliste_und_nie_aktive_endungen(tmp_path, fmt):
     a, wurzel = _aus(tmp_path)
     with pytest.raises(AusgabeFehler):
@@ -292,8 +292,8 @@ def test_aktion_schreibt_die_langfassung_und_meldet_den_dateinamen(tmp_path):
     assert any(dateien[0].name in str(n.get("text", "")) for n in gesendet)
 
 
-def test_aktion_mit_pdf_oder_fremdem_format_schreibt_nichts(tmp_path):
-    o, _, _, wurzel, _, _ = _bau(tmp_path, _antwort(fmt="pdf"))
+def test_aktion_mit_fremdem_format_schreibt_nichts(tmp_path):
+    o, _, _, wurzel, _, _ = _bau(tmp_path, _antwort(fmt="txt"))
     gesprochen = " ".join(_frage(o, "Mach daraus eine Datei"))
     assert not _dateien(wurzel)
     assert "nicht" in gesprochen.lower()

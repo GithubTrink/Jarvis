@@ -99,7 +99,7 @@ Strom vom Modell (ARCH-003), in dieser Reihenfolge, nichts außerhalb der Abschn
 1. `crontab -e`
 …
 </anzeige>
-<meta>{"modus":"kurz","thema":"Cronjob","rueckfrage":false,"sicherheit":0.9,"eskalation":null,"thema_abgeschlossen":true,"lokale_aktion":null}</meta>
+<meta>{"modus":"kurz","thema":"Cronjob","rueckfrage":false,"sicherheit":0.9,"eskalation":null,"thema_abgeschlossen":true,"lokale_aktion":null,"tags":["technik/linux","cronjob"],"art":"frage"}</meta>
 ```
 
 Der Kern setzt daraus das Objekt `{sprechtext, anzeige, meta}` zusammen und prüft es gegen `docs/schemas/modell-antwort.schema.json`.
@@ -113,6 +113,7 @@ Der Kern setzt daraus das Objekt `{sprechtext, anzeige, meta}` zusammen und prü
 | `meta.rueckfrage` | Sprechtext ist Rückfrage wegen Mehrdeutigkeit | CORE-001 |
 | `meta.sicherheit`, `meta.eskalation` | Grundlage der Eskalation | CORE-013 |
 | `meta.thema_abgeschlossen` | zurück zu „kurz“ | CORE-005 |
+| `meta.tags`, `meta.art` | Stufe 1a (TASK-115): 1–5 Stichworte (je 2–40 Zeichen) und Art der Äußerung (`frage`, `auftrag`, `gespraech`, `merken`, `rueckfrage`, `sonstiges`); **nicht Pflicht**. Fehlen sie oder sind sie ungültig, bildet der Kern die Tags lokal aus Thema und Schlüsselwörtern (Rückfall, `tags_quelle = lokal`); die Antwort wird deshalb nie verworfen oder neu angefordert. Sie stehen im Wortlaut und im Protokoll (nur Zahlen), **nie in der Anzeige und nie in der IPC** | MEM-13 |
 | `meta.schritte[]` | alle Schritte (Pflicht bei `modus = schritte`) | CORE-004, UI-005 |
 | `meta.lokale_aktion` | `verlauf_zeigen` / `verlauf_suchen` (nur lesend, Rechteprüfung); `datei_schreiben{titel, format}` (TASK-118: schreibt nur die Langfassung in den Ausgabeordner, kein Pfad, kein Name, kein Inhalt vom Modell) | UI-006, MEM-004, AUS-01 |
 

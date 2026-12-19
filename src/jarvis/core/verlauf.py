@@ -1,7 +1,9 @@
 """Verlauf und Suche (TASK-030, ARCH-020): Wortlaut je Tag, Tageszusammenfassungen, Volltextsuche (SQLite FTS5).
 
-Ablage unter ``<wurzel>``: ``verlauf/wortlaut/<datum>.jsonl`` (7 Tage), ``verlauf/<datum>.md`` (dauerhaft, schreibt das
-Gedächtnis), ``index.sqlite`` (Suchindex, jederzeit aus den Dateien neu aufbaubar).
+Ablage unter ``<wurzel>``: ``wortlaut/<datum>.jsonl`` (7 Tage, außerhalb des Vaults, nie gesichert; TASK-113, DEC-006),
+``verlauf/<datum>.md`` (dauerhaft, schreibt das Gedächtnis), ``index.sqlite`` (Suchindex, jederzeit aus den Dateien neu
+aufbaubar). Zeilen des Wortlauts tragen ``id``, ``abschnitt`` und bei Antworten ``zu``, ``art``, ``tags``,
+``tags_quelle`` (Konzept §8.5); sie werden nur angehängt, nie umgeschrieben, und Anzeige und Suche geben sie nicht aus.
 
 Sicherheit (A-3): Dateinamen entstehen nur aus Daten, die der Kern selbst berechnet (``date`` → ISO-Datum), nie aus
 Eingaben des Modells; der Suchtext wird in Wörter zerlegt und jedes Wort als Zeichenkette gequotet (kein FTS5-Operator
@@ -13,7 +15,9 @@ from __future__ import annotations
 import json
 import logging
 import re
+import shutil
 import sqlite3
+import threading
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -30,6 +34,15 @@ TREFFER_MAX = 10
 KEIN_VERLAUF = "Dazu gibt es keinen Verlauf."
 _ZEITRAEUME = ("heute", "gestern", "woche")
 _DATEI = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+TAGS_QUELLEN = ("modell", "lokal", "befehl")
+
+
+def _notiztext(text: str) -> str:
+    """Tagesnotiz ohne Kopfdaten, ``Tags:``-Zeilen und Blockanker (Fließtext für Anzeige und Suche, §9.13)."""
+    if text.startswith("---\n") and "\n---\n" in text[4:]:
+        text = text[4:].partition("\n---\n")[2]
+    zeilen = [z for z in text.splitlines() if not z.startswith("Tags: ") and not re.fullmatch(r"\^a-[\d-]+", z)]
+    return "\n".join(zeilen).strip()
 
 
 def _tag(name: str) -> date | None:
@@ -47,22 +60,100 @@ class Verlauf:
         self._uhr = uhr
         self._schwaerzer = schwaerzer or Schwaerzer()
         self._verlauf = self._wurzel / "verlauf"
-        self._wortlaut = self._verlauf / "wortlaut"
+        self._wortlaut = self._wurzel / "wortlaut"
         self._index = self._wurzel / "index.sqlite"
+        self._sperre = threading.Lock()
+        self._stand: dict[str, list[int]] = {}  # Datum → [letzte Nummer, aktueller Abschnitt, Zeilen im Abschnitt]
+        self._uebernehme_alten_wortlaut()
+
+    def _uebernehme_alten_wortlaut(self) -> None:
+        """Einmalig: Dateien aus ``verlauf/wortlaut/`` nach ``wortlaut/``; bestehende Dateien bleiben unberührt."""
+        alt = self._verlauf / "wortlaut"
+        try:
+            dateien = sorted(alt.glob("*.jsonl")) if alt.is_dir() else []
+            for pfad in dateien:
+                ziel = self._wortlaut / pfad.name
+                if not ziel.exists():
+                    self._wortlaut.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(pfad), str(ziel))
+            if alt.is_dir() and not any(alt.iterdir()):
+                alt.rmdir()
+        except OSError as exc:
+            log.error("Wortlaut nicht übernommen: %s", type(exc).__name__)
 
     # ── Schreiben ───────────────────────────────────────────────
 
-    def protokolliere(self, rolle: str, text: str) -> None:
+    def _stand_von(self, datum: str) -> list[int]:
+        """Nummer, Abschnitt und Zeilen im Abschnitt des Tages; beim ersten Zugriff aus der Datei gelesen."""
+        if datum not in self._stand:
+            nummer, abschnitt, im_abschnitt = 0, 1, 0
+            try:
+                zeilen = (self._wortlaut / f"{datum}.jsonl").read_text(encoding="utf-8").splitlines()
+            except OSError:
+                zeilen = []
+            for zeile in zeilen:
+                try:
+                    d = json.loads(zeile)
+                except ValueError:
+                    continue
+                if not isinstance(d, dict):
+                    continue
+                if (m := re.fullmatch(rf"{datum}-(\d+)", str(d.get("id", "")))) is not None:
+                    nummer = max(nummer, int(m.group(1)))
+                if (m := re.fullmatch(rf"{datum}-(\d+)", str(d.get("abschnitt", "")))) is not None:
+                    nr = int(m.group(1))
+                    if nr > abschnitt:
+                        abschnitt, im_abschnitt = nr, 1
+                    elif nr == abschnitt:
+                        im_abschnitt += 1
+            self._stand[datum] = [nummer, abschnitt, im_abschnitt]
+        return self._stand[datum]
+
+    def abschnitt(self) -> str:
+        """Kennung des laufenden Abschnitts (``<datum>-<nr>``), ohne ihn zu verändern."""
+        datum = self._uhr.jetzt().date().isoformat()
+        with self._sperre:
+            return f"{datum}-{self._stand_von(datum)[1]:02d}"
+
+    def neuer_abschnitt(self) -> str:
+        """Beginnt nach dem Aufräumen einen neuen Abschnitt (nur, wenn der aktuelle Zeilen enthält)."""
+        datum = self._uhr.jetzt().date().isoformat()
+        with self._sperre:
+            stand = self._stand_von(datum)
+            if stand[2]:
+                stand[1], stand[2] = stand[1] + 1, 0
+            return f"{datum}-{stand[1]:02d}"
+
+    def protokolliere(self, rolle: str, text: str, *, zu: str | None = None, art: str | None = None,
+                      thema: str | None = None, tags: list[str] | None = None, tags_quelle: str | None = None) -> str:
+        """Hängt eine Zeile an den Wortlaut des Tages an; gibt ihre Kennung zurück (leer, wenn nichts geschrieben)."""
         jetzt = self._uhr.jetzt()
-        satz = {"ts": jetzt.isoformat(), "rolle": rolle, "text": self._schwaerzer.schwaerze(text)}
-        try:
-            self._wortlaut.mkdir(parents=True, exist_ok=True)
-            with (self._wortlaut / f"{jetzt.date().isoformat()}.jsonl").open("a", encoding="utf-8") as datei:
-                datei.write(json.dumps(satz, ensure_ascii=False) + "\n")
-        except OSError as exc:
-            log.error("Wortlaut nicht gespeichert: %s", type(exc).__name__)
-            return
+        datum = jetzt.date().isoformat()
+        with self._sperre:
+            stand = self._stand_von(datum)
+            kennung = f"{datum}-{stand[0] + 1:04d}"
+            satz: dict = {"id": kennung, "ts": jetzt.isoformat(), "rolle": rolle,
+                          "text": self._schwaerzer.schwaerze(text), "abschnitt": f"{datum}-{stand[1]:02d}"}
+            if zu:
+                satz["zu"] = zu
+            if art:
+                satz["art"] = art
+            if thema:
+                satz["thema"] = self._schwaerzer.schwaerze(thema)
+            if tags and tags_quelle in TAGS_QUELLEN:
+                satz["tags"] = [self._schwaerzer.schwaerze(t) for t in tags]
+                satz["tags_quelle"] = tags_quelle
+            try:
+                self._wortlaut.mkdir(parents=True, exist_ok=True)
+                with (self._wortlaut / f"{datum}.jsonl").open("a", encoding="utf-8") as datei:
+                    datei.write(json.dumps(satz, ensure_ascii=False) + "\n")
+            except OSError as exc:
+                log.error("Wortlaut nicht gespeichert: %s", type(exc).__name__)
+                return ""
+            stand[0] += 1
+            stand[2] += 1
         self.bereinige()
+        return kennung
 
     def bereinige(self) -> int:
         """Löscht Wortlaut, der älter als 7 Tage ist (die Tageszusammenfassung bleibt)."""
@@ -79,9 +170,17 @@ class Verlauf:
 
     def _zusammenfassung(self, tag: date) -> str:
         try:
-            return (self._verlauf / f"{tag.isoformat()}.md").read_text(encoding="utf-8").strip()
+            alt = (self._verlauf / f"{tag.isoformat()}.md").read_text(encoding="utf-8").strip()
         except OSError:
-            return ""
+            alt = ""
+        try:
+            neu = _notiztext((self._wurzel / "brain" / "verlauf" / str(tag.year) / f"{tag.isoformat()}.md")
+                             .read_text(encoding="utf-8"))
+        except OSError:
+            neu = ""
+        if alt and alt in neu:  # Migration abgebrochen: die alte Notiz steckt schon in der neuen (TASK-117)
+            alt = ""
+        return "\n\n".join(t for t in (alt, neu) if t)
 
     def _wortlaut_tag(self, tag: date) -> list[dict]:
         try:
@@ -162,6 +261,9 @@ class Verlauf:
         for pfad in self._verlauf.glob("*.md") if self._verlauf.is_dir() else ():
             if _tag(pfad.stem):
                 vorhanden[f"z:{pfad.stem}"] = (pfad.stem, "z", pfad)
+        for pfad in (self._wurzel / "brain" / "verlauf").glob("*/*.md"):  # neue Tagesnotizen (TASK-117)
+            if _tag(pfad.stem):
+                vorhanden[f"zb:{pfad.stem}"] = (pfad.stem, "z", pfad)
         for pfad in self._wortlaut.glob("*.jsonl") if self._wortlaut.is_dir() else ():
             if _tag(pfad.stem):
                 vorhanden[f"w:{pfad.stem}"] = (pfad.stem, "w", pfad)
@@ -176,7 +278,7 @@ class Verlauf:
                 continue
             db.execute("DELETE FROM suche WHERE quelle = ?", (name,))
             if art == "z":
-                texte = [pfad.read_text(encoding="utf-8")]
+                texte = [_notiztext(pfad.read_text(encoding="utf-8"))]
             else:
                 texte = [str(d.get("text", "")) for d in self._wortlaut_tag(date.fromisoformat(tag))]
             db.executemany("INSERT INTO suche(text, datum, art, quelle) VALUES (?, ?, ?, ?)",

@@ -227,6 +227,12 @@ def _pruefe_inhalt(datei: str, wert) -> None:
         for feld in ("max_bytes", "max_dateien_tag", "max_ordner_bytes"):
             if getattr(wert, feld) < 0:
                 raise _Ungueltig(feld, "ganze Zahl ≥ 0 erwartet")
+        if not math.isfinite(wert.pdf_zeitlimit_s) or wert.pdf_zeitlimit_s <= 0:
+            raise _Ungueltig("pdf_zeitlimit_s", "Zahl > 0 erwartet")
+    elif datei == "gedaechtnis_ki.yaml":
+        for feld in ("frist_s", "herzschlag_ablauf_s"):
+            if not math.isfinite(getattr(wert, feld)) or getattr(wert, feld) <= 0:
+                raise _Ungueltig(feld, "Zahl > 0 erwartet")
 
 
 def _pruefe_betrag(schluessel: str, wert: float | None, maximum: float | None = None) -> None:

@@ -117,6 +117,21 @@ def _verwerf_laenge(puffer: str) -> int:
     return len(puffer)
 
 
+ARTEN = ("frage", "auftrag", "gespraech", "merken", "rueckfrage", "sonstiges")
+
+
+def _entferne_ungueltige_metadaten(meta: dict) -> None:
+    """``tags`` und ``art`` sind optional (Stufe 1a): Ungültiges entfällt, die Antwort bleibt gültig und der Kern bildet
+    die Tags lokal (Rückfall). Die Regeln entsprechen dem Schema (1–5 eindeutige Zeichenketten der Länge 2–40)."""
+    tags = meta.get("tags")
+    if "tags" in meta and not (
+            isinstance(tags, list) and 1 <= len(tags) <= 5 and len(set(map(str, tags))) == len(tags)
+            and all(isinstance(t, str) and 2 <= len(t) <= 40 for t in tags)):
+        del meta["tags"]
+    if "art" in meta and meta["art"] not in ARTEN:
+        del meta["art"]
+
+
 class AntwortParser:
     def __init__(self) -> None:
         self._puffer = ""
@@ -238,6 +253,8 @@ class AntwortParser:
         except RecursionError:
             return ungueltig("meta ist zu tief verschachtelt")
         objekt = {"sprechtext": sprechtext, "anzeige": "".join(self._teile["anzeige"]).strip(), "meta": meta}
+        if isinstance(meta, dict):
+            _entferne_ungueltige_metadaten(meta)
         fehler = pruefe(objekt)
         if fehler:
             return ungueltig("; ".join(fehler))

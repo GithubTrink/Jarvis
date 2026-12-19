@@ -1,0 +1,100 @@
+"""Der Arbeiter (TASK-119): nimmt Aufträge aus dem Auftragsordner, plant mit dem Modell und führt den Plan über den
+Schreiber aus. In diesem Ticket gibt es nur ein Fake-Modell; Netzzugriff und Schlüssel kommen mit TASK-120.
+
+Er schreibt nur unter ``<wurzel>/gk/`` und über den Schreiber (ARCH-054) in den Vault.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import threading
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+
+from jarvis.core.gedaechtnis import schreibe_verlauf, uebernehme
+from jarvis.core.gedaechtnis_schreiber import Schreiber, slug
+from jarvis.core.gk_auftrag import Auftragsordner
+from jarvis.core.uhr import Uhr
+from jarvis.sec.schwaerzung import Schwaerzer
+
+log = logging.getLogger("jarvis.gk")
+
+HERZSCHLAG_S = 30.0
+Planer = Callable[[dict], "dict | None"]  # Auftrag → Plan {"operationen": [...]}; ``None`` = kein Modell verfügbar
+
+
+def fake_planer(auftrag: dict) -> dict:
+    """Test-Plan ohne Modell: ein Thema aus der Zusammenfassung und je ein Fakt je Merkpunkt."""
+    zusammen = " ".join(str(auftrag.get("zusammenfassung", "")).split())
+    titel = re.split(r"(?<=[.!?])\s", zusammen, maxsplit=1)[0].rstrip(".!?")[:60].strip() or "Gespräch"
+    if not slug(titel):
+        titel = "Gespräch"
+    quelle = f"a-{auftrag['id']}"
+    operationen = [{"op": "thema_anlegen", "ref": "t1", "titel": titel, "tags": [], "kurz": zusammen[:300] or titel}]
+    operationen += [{"op": "fakt_hinzufuegen", "thema": "t1", "text": " ".join(str(m).split())[:300], "quelle": quelle}
+                    for m in auftrag.get("merken", []) if str(m).strip()]
+    return {"operationen": operationen}
+
+
+class Arbeiter:
+    def __init__(self, wurzel: Path, uhr: Uhr, planer: Planer, *, name: str = "arbeiter", modell: str = "fake",
+                 nutzer: str = "stefan") -> None:
+        self._wurzel = Path(wurzel)
+        self._uhr = uhr
+        self._planer = planer
+        self.name = name
+        self._nutzer = nutzer
+        self._schreiber = Schreiber(self._wurzel, uhr, Schwaerzer(), modell=modell)
+        self._auftraege = Auftragsordner(self._wurzel / "gk", uhr)
+        self._letzter_herzschlag: datetime | None = None
+
+    def herzschlag(self) -> None:
+        self._auftraege.herzschlag_schreiben()
+        self._letzter_herzschlag = self._uhr.jetzt()
+
+    def nimm_naechsten(self) -> dict | None:
+        return self._auftraege.nimm()
+
+    def liefere(self, auftrag: dict, ergebnis: dict) -> bool:
+        return self._auftraege.liefere(str(auftrag["id"]), ergebnis)
+
+    def bearbeite(self, auftrag: dict) -> None:
+        plan = self._planer(auftrag)
+        if plan is None:
+            self.liefere(auftrag, {"status": "kein_modell"})
+            return
+        tag, nr = str(auftrag["tag"]), int(auftrag["nr"])
+        jetzt = datetime.fromisoformat(str(auftrag["ts"]))
+        with self._schreiber.lauf() as lauf:
+            # Unter der Sperre prüfen: Hat der Kern den Auftrag nach der Frist zurückgeholt, schreibt nur er (SEC-F-04).
+            if not self._auftraege.haelt(str(auftrag["id"])):
+                log.warning("Auftrag nicht mehr gehalten, nichts geschrieben")
+                return
+            schreibe_verlauf(lauf, self._wurzel, tag, jetzt, str(auftrag["zusammenfassung"]), nr)
+            uebernehme(lauf, self._nutzer, tag, jetzt, [str(m) for m in auftrag.get("merken", [])], "arbeiter",
+                       str(auftrag["id"]))
+            ergebnisse = lauf.fuehre_aus(list(plan.get("operationen", [])), {f"a-{auftrag['id']}"})
+        self.liefere(auftrag, {"status": "ok", "operationen": [{"op": e.op, "status": e.status} for e in ergebnisse]})
+
+    def lauf_einmal(self) -> int:
+        """Ein Durchgang: Herzschlag, dann alle offenen Aufträge; Anzahl der bearbeiteten Aufträge."""
+        self.herzschlag()
+        anzahl = 0
+        while (auftrag := self.nimm_naechsten()) is not None:
+            self.herzschlag()  # je Auftrag: ein langsames Modell darf den Herzschlag nicht verstreichen lassen
+            try:
+                self.bearbeite(auftrag)
+            except Exception as exc:  # ein kaputter Auftrag stoppt den Arbeiter nicht; der Kern holt ihn zurück
+                log.error("Auftrag fehlgeschlagen: %s", type(exc).__name__)
+            anzahl += 1
+        return anzahl
+
+    def schleife(self, stopp: threading.Event, takt_s: float = 5.0) -> None:
+        while not stopp.is_set():
+            if (self._letzter_herzschlag is None
+                    or (self._uhr.jetzt() - self._letzter_herzschlag).total_seconds() >= HERZSCHLAG_S):
+                self.herzschlag()
+            self.lauf_einmal()
+            stopp.wait(takt_s)

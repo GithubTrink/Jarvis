@@ -38,10 +38,11 @@ def test_mem004_wortlaut_nach_tag_acht_geloescht_zusammenfassung_bleibt_und_gest
     uhr.vorspulen(timedelta(days=1))
     markdown, sprech = v.zeigen("gestern")
     assert "Wetter in Hamburg" in markdown and "Wetter in Hamburg" in sprech
+    assert (tmp_path / "wortlaut" / "2026-12-17.jsonl").exists()  # der Wächter unten ist nur mit Vorbedingung wirksam
     uhr.vorspulen(timedelta(days=7))
     v.protokolliere("user", "heute")
-    assert not (tmp_path / "verlauf" / "wortlaut" / "2026-12-17.jsonl").exists()
-    assert (tmp_path / "verlauf" / "2026-12-17.md").exists()
+    assert not (tmp_path / "wortlaut" / "2026-12-17.jsonl").exists()
+    assert (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").exists()
 
 
 def test_zeitraum_heute_zeigt_den_wortlaut_ohne_zeitraum_folgt_keine_ausfuehrung(tmp_path):

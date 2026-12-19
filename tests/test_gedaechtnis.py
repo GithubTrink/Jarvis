@@ -87,7 +87,7 @@ def test_mem003_aufraeumen_genau_einmal_nach_zehn_minuten_pause(tmp_path):
     uhr.vorspulen(timedelta(seconds=1))
     assert o.pflege() is True
     assert o.pflege() is False  # nur einmal je Pause
-    verlauf = (tmp_path / "verlauf" / "2026-12-17.md").read_text(encoding="utf-8")
+    verlauf = (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").read_text(encoding="utf-8")
     assert "Wetter und den Urlaub" in verlauf
     assert "Der Nutzer heißt Stefan." in (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
     zeile = json.loads((tmp_path / "memory" / "journal.jsonl").read_text(encoding="utf-8").splitlines()[0])
@@ -117,7 +117,7 @@ def test_a8_hoechstens_konfigurierte_zahl_eintraege_und_markierungen_maskiert(tm
     g.aufraeumen([Beitrag("user", "a"), Beitrag("assistant", "b")])
     memory = (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
     assert memory.count("- Fakt") == 3 and "<system>" not in memory
-    verlauf = (tmp_path / "verlauf" / "2026-12-17.md").read_text(encoding="utf-8")
+    verlauf = (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").read_text(encoding="utf-8")
     assert "<anweisung>" not in verlauf
 
 
@@ -170,7 +170,7 @@ def test_pflege_erzwingen_raeumt_ohne_pause_auf(tmp_path):
     o, *_ = bauen(gueltig("Antwort."), gedaechtnis=g)
     frage(o, "Wie wird das Wetter?")
     assert o.pflege() is False and o.pflege(erzwingen=True) is True
-    assert (tmp_path / "verlauf" / "2026-12-17.md").exists()
+    assert (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").exists()
 
 
 def test_vergiss_entfernt_den_merkpunkt_und_verlauf_loeschen_die_tageszusammenfassung(tmp_path):
@@ -187,5 +187,13 @@ def test_vergiss_entfernt_den_merkpunkt_und_verlauf_loeschen_die_tageszusammenfa
     frage(o, "Wie wird das Wetter?")
     o.pflege(erzwingen=True)
     assert frage(o, "Lösche den Verlauf von heute") == ["Verlauf gelöscht."]
-    assert not (tmp_path / "verlauf" / "2026-12-17.md").exists()
+    assert not (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").exists()
     assert frage(o, "Lösche den Verlauf von heute") == ["Dazu gibt es keinen Verlauf."]
+
+
+def test_vergiss_bei_gesperrtem_profil_antwortet_verstaendlich(tmp_path):
+    (tmp_path / "memory" / "users").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "memory" / "users" / "stefan.md").write_text("---\ngesperrt: true\n---\n- Der Hund heißt Bello\n",
+                                                             encoding="utf-8")
+    g = Gedaechtnis(tmp_path, SimulierteUhr(START), lambda t: "x")
+    assert g.vergiss("Bello") == -1

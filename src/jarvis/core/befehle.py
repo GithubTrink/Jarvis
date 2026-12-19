@@ -101,6 +101,13 @@ class Befehlssatz:
             return None if nr is None else Treffer(kopf, nr)
         return None
 
+    def tags_fuer(self, name: str) -> list[str]:
+        """Feste Tags eines Befehls aus der Konfiguration; ohne Eintrag ``befehl/<name>`` (Konzept §8.1)."""
+        befehl = self._konf.befehle.get(name)
+        if befehl is not None and befehl.tags:
+            return list(befehl.tags)
+        return ["befehl/" + name.replace("_", "-")]
+
     def verwirft(self, text: str) -> bool:
         """Kurze Äußerung aus der konfigurierbaren Liste („Stopp“ „Halt“ „Moment“)."""
         return tuple(normalisiere(text)) in self._verwerfen

@@ -39,10 +39,12 @@ from jarvis.core.ausgabe import Ausgabe as Dateiausgabe
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import ZWISCHENMELDUNG_TEXT, Dialog, Zustand
 from jarvis.core.gedaechtnis import Gedaechtnis, modell_zusammenfasser
+from jarvis.core.gk_auftrag import Auftragsordner
 from jarvis.core.orchestrator import Orchestrator
 from jarvis.core.ports import Aeusserung, Ausgabe
 from jarvis.core.prompt import PromptBauer
 from jarvis.core.protokoll import Anfrageprotokoll
+from jarvis.core.tags import TagRegister
 from jarvis.core.uhr import EchtzeitUhr
 from jarvis.core.verlauf import Verlauf
 from jarvis.einzelinstanz import pid_datei, uebernehme
@@ -319,19 +321,27 @@ class Laufzeit:
                                  bei_grenze=self._bei_grenze,
                                  buch=lambda usd: self.kostenbuch.buche(self._uhr.jetzt().date(), usd))
         self.modell = Modell(self.kosten, self.konf.modelle.ebenen, self.schwaerzer)  # schwärzender Port (A-9)
-        bauer = PromptBauer(EchtzeitUhr(), saetze_max=self.konf.antwort.kurz.saetze_max)
         self.modus = _AnzeigeModus(self.konf.antwort, self._neue_langfassung)
         stimme = b.sprecher if b.sprecher is not None else self._lade_sprecher()
         self.sprecher = AusgabeSprecher(self.ausgabe, stimme)
         self.befehle = Befehlssatz(self.konf.befehle, self.modus, self.sprecher, self.sende)
         wurzel = b.gedaechtnis_wurzel or (jarvis_home() if b.logordner is not None and not opt.fake
                                           else None)
+        ki = self.konf.gedaechtnis_ki
+        auftraege = (Auftragsordner(wurzel / "gk", EchtzeitUhr(), frist_s=ki.frist_s,
+                                    herzschlag_ablauf_s=ki.herzschlag_ablauf_s)
+                     if wurzel is not None and ki.aktiv else None)  # ``aktiv: false``: kein Arbeiter (TASK-119)
         gedaechtnis = None if wurzel is None else Gedaechtnis(
-            wurzel, EchtzeitUhr(), modell_zusammenfasser(self.modell), schwaerzer=self.schwaerzer)
+            wurzel, EchtzeitUhr(), modell_zusammenfasser(self.modell), schwaerzer=self.schwaerzer,
+            auftraege=auftraege)
         verlauf = None if wurzel is None else Verlauf(wurzel, EchtzeitUhr(), self.schwaerzer)
         ausgabe = None if wurzel is None else Dateiausgabe(self.konf.ausgabe, wurzel, EchtzeitUhr(), self.schwaerzer)
+        tags = None if wurzel is None else TagRegister(wurzel / "brain", EchtzeitUhr(), self.schwaerzer)
+        bauer = PromptBauer(EchtzeitUhr(), saetze_max=self.konf.antwort.kurz.saetze_max,
+                            tags=None if tags is None or verlauf is None else lambda: tags.vorrat(verlauf.abschnitt()))
         self.orchestrator = Orchestrator(self.modell, self.konf.modelle, self.befehle, bauer, self.modus,
                                          fliesstext=True, gedaechtnis=gedaechtnis, verlauf=verlauf, ausgabe=ausgabe,
+                                         tags=tags,
                                          protokoll=None if wurzel is None else Anfrageprotokoll(
                                              wurzel, EchtzeitUhr(), self.schwaerzer, self.konf.preise))
         self._richte_eingabe_ein()

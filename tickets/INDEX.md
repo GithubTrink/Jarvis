@@ -137,3 +137,8 @@
 | TASK-137 | Stufe 1a: Dokumente nachziehen (Abschnitt 17), Threat Model, Rechtematrix; Sichtprüfung Obsidian durch den PO |
 | TASK-138 | Stufe 1a: SVG: Wert `svg` in der IPC reservieren, Sperrliste, Anforderung SIC-23 |
 | TASK-139  | Debug-Audio in den Projektordner (logs/debug) statt ~/.jarvis/debug |
+| TASK-140 | Stufe 1a: Härtung Tags: Register typgeprüft lesen, Telefonnummern mit Wort davor, Registernamen als Daten im Prompt |
+| TASK-141 | Stufe 1a: Härtung Gedächtnis-Schreiber und Sicherung: Rechte, Sperrfrist, Symlinks, Verweise, Erststand |
+| TASK-142 | Stufe 1a: Härtung Auftragsordner des Arbeiters: ID-Prüfung, Rückfälle, defekte Aufträge, Aufbewahrung |
+| TASK-143 | Stufe 1a: Aufbewahrung „Verlauf gelöscht“: Papierkorb 30 Tage, Erststand, ehrliche Antwort |
+| TASK-144 | Stufe 1a: Härtung Dateiausgabe: Verzeichnis-Deskriptor, Antworterkennung, PDF-Fehlerersatz, Speichergrenze |

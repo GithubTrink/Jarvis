@@ -1,7 +1,9 @@
 """Nächtliche Sicherung (TASK-031, SWR-MEM-005): Gedächtnis und Verlauf auf das Netzlaufwerk.
 
 Aufruf: ``python -m jarvis.sicherung [--ziel ORDNER]`` (gedacht für einen systemd-Timer, siehe ``systemd/``).
-Gesichert werden ``memory/``, die Tageszusammenfassungen ``verlauf/*.md`` und ``kosten.json`` – **nie** der Wortlaut
+Gesichert werden ``memory/``, die Tageszusammenfassungen ``verlauf/*.md``, der Vault ``brain/`` (unter der
+Schreibsperre; ohne ``.gk/versionen``, ``.gk/papierkorb`` und ``.obsidian/workspace*.json``), ``ausgabe/journal.jsonl``
+und ``kosten.json`` – **nie** der Wortlaut
 (``verlauf/wortlaut/``) und nicht der Suchindex (wird aus den Dateien neu aufgebaut). Jede Sicherung entsteht in einem
 Temporärordner und wird erst danach umbenannt; es bleiben die letzten 14 Stände. Ein fehlendes Ziel ist ein Fehler im
 Protokoll (Rückgabewert 1), kein Absturz.
@@ -10,12 +12,14 @@ Protokoll (Rückgabewert 1), kein Absturz.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import logging
 import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
 
+from jarvis.core.gedaechtnis_schreiber import schreibsperre
 from jarvis.pfade import jarvis_home
 
 log = logging.getLogger("jarvis.sicherung")
@@ -23,6 +27,20 @@ log = logging.getLogger("jarvis.sicherung")
 ZIEL_STANDARD = Path.home() / "NetworkDrives" / "Projekte" / "Backup" / "Jarvis"
 STAENDE = 14
 _FORMAT = "%Y-%m-%dT%H%M%S"
+
+
+def _ausnehmen(ordner: str, name: str) -> bool:
+    ordnername = Path(ordner).name
+    if ordnername == ".gk":
+        return name in ("versionen", "papierkorb", "sperre")
+    if ordnername == ".obsidian":
+        return fnmatch.fnmatch(name, "workspace*.json")
+    return name.startswith(".") and name.endswith(".tmp")  # halbfertige Schreibdatei
+
+
+def _ohne_masse(ordner: str, namen: list[str]) -> list[str]:
+    """Ausnahmen im Vault: Vorzustände, Papierkorb (sonst vervielfachen sich Stände), Sperre, ``workspace*.json``."""
+    return [name for name in namen if _ausnehmen(ordner, name)]
 
 
 def sichere(wurzel: Path, ziel: Path, jetzt: datetime | None = None, staende: int = STAENDE) -> Path:
@@ -42,6 +60,12 @@ def sichere(wurzel: Path, ziel: Path, jetzt: datetime | None = None, staende: in
             (temp / "verlauf").mkdir()
             for datei in sorted(verlauf.glob("*.md")):  # nie wortlaut/
                 shutil.copy2(datei, temp / "verlauf" / datei.name)
+        if (wurzel / "brain").is_dir():
+            with schreibsperre(wurzel):  # kein halber Lauf in der Sicherung (Konzept §9.13)
+                shutil.copytree(wurzel / "brain", temp / "brain", ignore=_ohne_masse)
+        if (wurzel / "ausgabe" / "journal.jsonl").is_file():
+            (temp / "ausgabe").mkdir()
+            shutil.copy2(wurzel / "ausgabe" / "journal.jsonl", temp / "ausgabe" / "journal.jsonl")
         if (wurzel / "kosten.json").is_file():
             shutil.copy2(wurzel / "kosten.json", temp / "kosten.json")
         temp.rename(fertig)
@@ -57,7 +81,7 @@ def sichere(wurzel: Path, ziel: Path, jetzt: datetime | None = None, staende: in
 def stelle_wieder_her(stand: Path, wurzel: Path) -> None:
     """Spielt einen Stand in ein (leeres) Datenverzeichnis zurück."""
     wurzel.mkdir(parents=True, exist_ok=True)
-    for name in ("memory", "verlauf"):
+    for name in ("memory", "verlauf", "brain", "ausgabe"):
         if (stand / name).is_dir():
             shutil.copytree(stand / name, wurzel / name, dirs_exist_ok=True)
     if (stand / "kosten.json").is_file():

@@ -12,11 +12,15 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from jarvis.core.gedaechtnis_schreiber import Lauf, MenschGewinnt, Schreiber, maskiere
+from jarvis.core.gk_auftrag import Auftragsordner
 from jarvis.core.prompt import Beitrag
 from jarvis.core.text import normalisiere
 from jarvis.core.uhr import Uhr
@@ -43,24 +47,22 @@ class Einstellungen:
     nutzer: str = "stefan"
 
 
-def maskiere(text: str) -> str:
-    """Markierungen unschädlich machen: aus ``<`` und ``>`` werden Winkelklammern ohne Wirkung (A-8)."""
-    return text.replace("<", "‹").replace(">", "›")
-
-
 def _text(beitraege: Sequence[Beitrag]) -> str:
     return "\n".join(f"{'Nutzer' if b.rolle == 'user' else 'Jarvis'}: {b.text}" for b in beitraege)
 
 
 class Gedaechtnis:
     def __init__(self, wurzel: Path, uhr: Uhr, zusammenfasser: Callable[[str], str] | None = None, *,
-                 schwaerzer: Schwaerzer | None = None, einstellungen: Einstellungen | None = None) -> None:
+                 schwaerzer: Schwaerzer | None = None, einstellungen: Einstellungen | None = None,
+                 auftraege: Auftragsordner | None = None) -> None:
         self._wurzel = Path(wurzel)
         self._uhr = uhr
         self._zusammenfasser = zusammenfasser
         self._schwaerzer = schwaerzer or Schwaerzer()
+        self._schreiber = Schreiber(self._wurzel, uhr, self._schwaerzer)  # einzige Schreibstelle (TASK-116)
         self.e = einstellungen or Einstellungen()
         self._laeufe: dict[str, int] = {}
+        self._auftraege = auftraege  # ``None`` = kein Arbeiter (``aktiv: false``): Verhalten wie vorher
 
     def jetzt(self) -> datetime:
         return self._uhr.jetzt()
@@ -114,38 +116,45 @@ class Gedaechtnis:
             return None
         self._laeufe[tag] = self._laeufe.get(tag, 0) + 1
         zusammen, merken = ergebnis
-        self._schreibe_verlauf(tag, jetzt, zusammen)
-        self._uebernehme(tag, jetzt, merken[: self.e.eintraege_max])
+        merken = merken[: self.e.eintraege_max]
+        if not self._gebe_ab(tag, jetzt, zusammen, merken):
+            with self._schreiber.lauf() as lauf:
+                self._schreibe_verlauf(lauf, tag, jetzt, zusammen)
+                self._uebernehme(lauf, tag, jetzt, merken)
         return _zusammenfassungsbeitraege(zusammen)
 
     def merke(self, text: str, quelle: str = "befehl") -> bool:
         """Sofort ins Nutzerprofil („Merk dir …“); ``False`` bei leerem Text."""
+        return self.merke_status(text, quelle) != "leer"
+
+    def merke_status(self, text: str, quelle: str = "befehl") -> str:
+        """Wie ``merke``; ``gemerkt``, ``vorschlag`` (Profil gesperrt: liegt in ``_eingang/``) oder ``leer``."""
         text = " ".join(text.split())[:500]
         if not text:
-            return False
+            return "leer"
         jetzt = self.jetzt()
-        self._uebernehme(jetzt.date().isoformat(), jetzt, [text], quelle)
-        return True
+        with self._schreiber.lauf() as lauf:
+            ergebnis = self._uebernehme(lauf, jetzt.date().isoformat(), jetzt, [text], quelle)
+        return "vorschlag" if ergebnis == "vorschlag" else "gemerkt"
 
     def vergiss(self, text: str) -> int:
-        """Entfernt Merkpunkte (Listenzeilen) aus Profil und MEMORY.md, die alle Wörter von ``text`` enthalten."""
+        """Entfernt Merkpunkte (Listenzeilen) aus Profil und MEMORY.md, die alle Wörter von ``text`` enthalten.
+
+        Anzahl der entfernten Zeilen; ``-1``, wenn die Datei gesperrt ist oder dem Menschen gehört (nichts entfernt)."""
         woerter = normalisiere(text)
         if not woerter:
             return 0
         entfernt = 0
-        for pfad in (self._wurzel / "memory" / "users" / f"{self.e.nutzer}.md", self._wurzel / "memory" / "MEMORY.md"):
-            try:
-                zeilen = pfad.read_text(encoding="utf-8").splitlines(keepends=True)
-            except OSError:
-                continue
-            behalten = [z for z in zeilen
-                        if not (z.lstrip().startswith("- ") and set(woerter) <= set(normalisiere(z)))]
-            if len(behalten) != len(zeilen):
-                entfernt += len(zeilen) - len(behalten)
-                pfad.write_text("".join(behalten), encoding="utf-8")
-        if entfernt:
-            satz = {"ts": self.jetzt().isoformat(), "quelle": "vergessen", "text": maskiere(" ".join(woerter))}
-            self._schreibe(self._wurzel / "memory" / "journal.jsonl", json.dumps(satz, ensure_ascii=False) + "\n")
+        try:
+            with self._schreiber.lauf() as lauf:
+                for rel in (f"memory/users/{self.e.nutzer}.md", "memory/MEMORY.md"):
+                    entfernt += lauf.entferne_zeilen(
+                        rel, lambda z: z.lstrip().startswith("- ") and set(woerter) <= set(normalisiere(z)))
+                if entfernt:
+                    satz = {"ts": self.jetzt().isoformat(), "quelle": "vergessen", "text": maskiere(" ".join(woerter))}
+                    lauf.haenge_an("memory/journal.jsonl", json.dumps(satz, ensure_ascii=False) + "\n")
+        except MenschGewinnt:
+            return -1  # Datei gesperrt oder von Hand geändert: nichts entfernt
         return entfernt
 
     def verlauf_loeschen(self, wann: str) -> bool:
@@ -154,11 +163,9 @@ class Gedaechtnis:
         if wann not in tage:
             return False
         tag = (self.jetzt() - timedelta(days=tage[wann])).date().isoformat()
-        pfad = self._wurzel / "verlauf" / f"{tag}.md"
-        if not pfad.is_file():
-            return False
-        pfad.unlink()
-        return True
+        with self._schreiber.lauf() as lauf:
+            entfernt = [lauf.entferne(notiz_pfad(tag)), lauf.entferne(f"verlauf/{tag}.md")]
+        return any(entfernt)
 
     # ── Innen ───────────────────────────────────────────────────
 
@@ -176,26 +183,189 @@ class Gedaechtnis:
         zusammen = zusammen.strip()
         return (zusammen, [m for m in merken if m]) if zusammen else None
 
-    def _schreibe(self, pfad: Path, text: str) -> None:
-        pfad.parent.mkdir(parents=True, exist_ok=True)
-        with pfad.open("a", encoding="utf-8") as datei:
-            datei.write(self._schwaerzer.schwaerze(text))
+    def _schreibe_verlauf(self, lauf: Lauf, tag: str, jetzt: datetime, zusammen: str, nr: int | None = None) -> None:
+        schreibe_verlauf(lauf, self._wurzel, tag, jetzt, zusammen, nr)
 
-    def _schreibe_verlauf(self, tag: str, jetzt: datetime, zusammen: str) -> None:
-        pfad = self._wurzel / "verlauf" / f"{tag}.md"
-        kopf = "" if pfad.exists() else f"# {tag}\n"
-        self._schreibe(pfad, f"{kopf}\n## {jetzt:%H:%M}\n{maskiere(zusammen)}\n")
+    # ── Arbeiter (TASK-119) ─────────────────────────────────────
 
-    def _uebernehme(self, tag: str, jetzt: datetime, eintraege: list[str], quelle: str = "aufraeumen") -> None:
-        if not eintraege:
+    def _gebe_ab(self, tag: str, jetzt: datetime, zusammen: str, merken: list[str]) -> bool:
+        """Legt den Auftrag für den Arbeiter ab (der Kern wartet nie); ``False`` = der Kern schreibt selbst."""
+        if self._auftraege is None or not self._auftraege.lebt():
+            return False
+        try:
+            bestehend = (self._wurzel / notiz_pfad(tag)).read_text(encoding="utf-8")
+        except OSError:
+            bestehend = None
+        nr = self._auftraege.naechste_nr(tag, abschnitt_info(self._wurzel, tag, jetzt, bestehend)[0])
+        auftrag = self._schwaerzer.schwaerze_daten({"id": f"{tag}-{nr:02d}", "ts": jetzt.isoformat(), "tag": tag,
+                                                    "nr": nr, "zusammenfassung": zusammen, "merken": merken})
+        try:
+            return self._auftraege.lege_ab(auftrag)  # type: ignore[arg-type]
+        except OSError as exc:
+            log.error("Auftrag nicht abgelegt: %s", type(exc).__name__)
+            return False
+
+    def gk_pflege(self) -> None:
+        """Pflegeschleife (alle 30 s): Ergebnisse abholen, bei Frist/Herzschlag/„kein Modell“ selbst übernehmen."""
+        if self._auftraege is None:
             return
-        memory = self._wurzel / "memory"
-        profil = memory / "users" / f"{self.e.nutzer}.md"
-        zeilen = "".join(f"- {maskiere(e)}\n" for e in eintraege)
-        self._schreibe(profil, f"\n## Gelernt am {tag}\n{zeilen}")
-        for e in eintraege:
-            satz = {"ts": jetzt.isoformat(), "quelle": quelle, "text": maskiere(e)}
-            self._schreibe(memory / "journal.jsonl", json.dumps(satz, ensure_ascii=False) + "\n")
+        _, rueckfaelle = self._auftraege.pflege()
+        for auftrag in rueckfaelle:
+            self._rueckfall(auftrag)
+
+    def _rueckfall(self, auftrag: dict) -> None:
+        """Bisheriges Verfahren über den Schreiber; Vermerk ``quelle: rueckfall`` in ``_eingang/unsortiert.md``."""
+        kennung, tag = str(auftrag.get("id", "")), str(auftrag.get("tag", ""))
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", tag) or self._auftraege is None:
+            return
+        jetzt = datetime.fromisoformat(str(auftrag["ts"]))
+        with self._schreiber.lauf() as lauf:
+            schreibe_verlauf(lauf, self._wurzel, tag, jetzt, str(auftrag.get("zusammenfassung", "")),
+                             int(auftrag.get("nr", 1)))
+            uebernehme(lauf, self.e.nutzer, tag, jetzt, [str(m) for m in auftrag.get("merken", [])], "rueckfall",
+                       kennung)
+            lauf.haenge_an("brain/memory/_eingang/unsortiert.md", f"- {kennung} quelle: rueckfall\n", "eingang")
+        self._auftraege.erledigt_markieren(kennung)
+
+    def migriere_tagesnotizen(self) -> int:
+        """Migration M2: ``verlauf/<datum>.md`` über den Schreiber nach ``brain/verlauf/<JJJJ>/`` (idempotent).
+
+        Die alte Datei wandert in den Papierkorb des Laufs (rücknehmbar). Bricht der Lauf ab, bleibt höchstens die alte
+        Datei zusätzlich liegen; der nächste Aufruf schließt ab, und die Leser zeigen den Text nur einmal.
+        """
+        alt = self._wurzel / "verlauf"
+        migriert = 0
+        for pfad in sorted(alt.glob("*.md")) if alt.is_dir() else ():
+            tag = pfad.stem
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", tag):
+                continue
+            rel = notiz_pfad(tag)
+            text = pfad.read_text(encoding="utf-8")
+            with self._schreiber.lauf() as lauf:
+                try:
+                    neu = (self._wurzel / rel).read_text(encoding="utf-8")
+                except OSError:
+                    lauf.schreibe(rel, notiz_text(tag, None, 0, None, None, "", [], uebernommen=text),
+                                  "tagesnotiz_migrieren")
+                else:
+                    if text.strip() not in neu:
+                        lauf.schreibe(rel, neu.rstrip("\n") + "\n\n## Übernommen (ältere Notiz)\n" + text,
+                                      "tagesnotiz_migrieren")
+                lauf.entferne(f"verlauf/{tag}.md")
+            migriert += 1
+        return migriert
+
+    def _uebernehme(self, lauf: Lauf, tag: str, jetzt: datetime, eintraege: list[str],
+                    quelle: str = "aufraeumen") -> str:
+        return uebernehme(lauf, self.e.nutzer, tag, jetzt, eintraege, quelle)
+
+
+def schreibe_verlauf(lauf: Lauf, wurzel: Path, tag: str, jetzt: datetime, zusammen: str, nr: int | None = None) -> None:
+    """Abschnitt in die Tagesnotiz ``brain/verlauf/<JJJJ>/<datum>.md`` (Konzept §8.6); gleicher Anker = ersetzen."""
+    rel = notiz_pfad(tag)
+    try:
+        bestehend = (Path(wurzel) / rel).read_text(encoding="utf-8")
+    except OSError:
+        bestehend = None
+    nummer, von, bis, tags = abschnitt_info(wurzel, tag, jetzt, bestehend, nr)
+    try:
+        lauf.schreibe(rel, notiz_text(tag, bestehend, nummer, von, bis, maskiere(zusammen), tags), "tagesnotiz")
+    except MenschGewinnt as exc:
+        lauf.vorschlag_ablegen("tagesnotiz", {"tag": tag, "zusammenfassung": zusammen}, str(exc))
+
+
+def abschnitt_info(wurzel: Path, tag: str, jetzt: datetime, bestehend: str | None,
+                   nr: int | None = None) -> tuple[int, datetime, datetime, list[str]]:
+    """Nummer, Zeitraum und Tags des Abschnitts (Vorgabe ``nr``, sonst der zuletzt beendete) aus dem Wortlaut."""
+    zeilen = []
+    try:
+        for roh in (Path(wurzel) / "wortlaut" / f"{tag}.jsonl").read_text(encoding="utf-8").splitlines():
+            try:
+                d = json.loads(roh)
+            except ValueError:
+                continue
+            if isinstance(d, dict) and (m := re.fullmatch(rf"{tag}-(\d+)", str(d.get("abschnitt", "")))):
+                zeilen.append((int(m.group(1)), d))
+    except OSError:
+        pass
+    if not zeilen or (nr is not None and not any(n == nr for n, _ in zeilen)):
+        alt = [int(n) for n in re.findall(rf"(?m)^\^a-{tag}-(\d+)$", bestehend or "")]
+        return nr or max(alt, default=0) + 1, jetzt, jetzt, []
+    nummer = nr if nr is not None else max(n for n, _ in zeilen)
+    eigene = [d for n, d in zeilen if n == nummer]
+    zeiten = []
+    for d in eigene:
+        try:
+            zeiten.append(datetime.fromisoformat(str(d.get("ts"))))
+        except ValueError:
+            continue
+    tags = Counter(t for d in eigene for t in d.get("tags", []) if isinstance(t, str))
+    return nummer, min(zeiten, default=jetzt), max(zeiten, default=jetzt), [t for t, _ in tags.most_common()]
+
+
+def uebernehme(lauf: Lauf, nutzer: str, tag: str, jetzt: datetime, eintraege: list[str], quelle: str,
+               kennung: str | None = None) -> str:
+    """Merkpunkte ins Nutzerprofil und ins Gedächtnisjournal (über den Schreiber).
+
+    Mit ``kennung`` (Auftrags-ID) idempotent: Der Anker ``^g-<kennung>`` im Profil verhindert ein zweites Schreiben.
+    Ist das Profil gesperrt oder von Hand geändert („Mensch gewinnt“), landen die Merkpunkte als Vorschlag in
+    ``_eingang/``. Rückgabe: ``ok``, ``schon_wirksam``, ``vorschlag`` oder ``leer``.
+    """
+    if not eintraege:
+        return "leer"
+    rel = f"memory/users/{nutzer}.md"
+    anker = f"^g-{kennung}" if kennung else None
+    if anker and anker in (lauf.lies(rel) or ""):
+        return "schon_wirksam"
+    zeilen = "".join(f"- {maskiere(e)}\n" for e in eintraege)
+    try:
+        lauf.haenge_an(rel, f"\n## Gelernt am {tag}\n{zeilen}" + (f"{anker}\n" if anker else ""), "profil_ergaenzen")
+    except MenschGewinnt as exc:
+        lauf.vorschlag_ablegen("profil_ergaenzen", {"tag": tag, "merken": eintraege}, str(exc))
+        return "vorschlag"
+    for e in eintraege:
+        satz = {"ts": jetzt.isoformat(), "quelle": quelle, "text": maskiere(e)}
+        lauf.haenge_an("memory/journal.jsonl", json.dumps(satz, ensure_ascii=False) + "\n", "gedaechtnisjournal")
+    return "ok"
+
+
+def notiz_pfad(tag: str) -> str:
+    """Pfad der Tagesnotiz relativ zur Datenwurzel; entsteht nur aus dem eigenen Datum (A-3)."""
+    return f"brain/verlauf/{tag[:4]}/{tag}.md"
+
+
+def notiz_text(tag: str, bestehend: str | None, nr: int, von: datetime | None, bis: datetime | None, text: str,
+               tags: list[str], uebernommen: str | None = None) -> str:
+    """Tagesnotiz mit Kopfdaten (Obsidian-Eigenschaften) und Abschnitt samt Blockanker (Konzept §8.6)."""
+    themen = "themen: []"
+    koerper = f"# {tag}\n"
+    if bestehend is not None and bestehend.startswith("---\n") and "\n---\n" in bestehend[4:]:
+        kopf, _, rest = bestehend[4:].partition("\n---\n")
+        if m := re.search(r"(?ms)^themen:.*?(?=^\S|\Z)", kopf + "\n"):
+            themen = m.group(0).rstrip("\n")
+        koerper = rest
+    elif bestehend is not None:
+        koerper = bestehend
+    if uebernommen is not None:
+        koerper = uebernommen
+    bloecke = re.split(r"(?m)^(?=## )", koerper)
+    if von is not None and bis is not None:
+        anker = f"a-{tag}-{nr:02d}"
+        block = f"## {von:%H:%M}–{bis:%H:%M} · Abschnitt {nr:02d}\n{text}\n"
+        block += (f"\nTags: {' '.join('#' + t for t in tags)}\n" if tags else "\n") + f"^{anker}\n"
+        for i, alt in enumerate(bloecke[1:], 1):
+            if re.search(rf"(?m)^\^{anker}$", alt):
+                bloecke[i] = block + "\n"
+                break
+        else:
+            bloecke[-1] = bloecke[-1].rstrip("\n") + "\n"
+            bloecke.append(("\n" if len(bloecke) == 1 else "") + block + "\n")
+    koerper = "".join(bloecke).rstrip("\n") + "\n"
+    haeufig = Counter(t.lstrip("#") for zeile in re.findall(r"(?m)^Tags: (.*)$", koerper) for t in zeile.split())
+    kopftags = [t for t, _ in haeufig.most_common(12)]
+    tags_yaml = "tags:\n" + "".join(f"  - {t}\n" for t in kopftags) if kopftags else "tags: []\n"
+    return (f"---\ntyp: tagesnotiz\ndatum: {tag}\n{tags_yaml}{themen}\nverwaltet: jarvis\nschema: 1\n---\n"
+            + koerper)
 
 
 def _zusammenfassungsbeitraege(zusammen: str) -> list[Beitrag]:

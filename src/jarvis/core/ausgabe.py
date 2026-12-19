@@ -8,6 +8,8 @@ Das Modell liefert höchstens Titel und Format; Pfad, Dateiname und Inhalt besti
   Der Inhalt geht über eine temporäre Datei (fsync) per Umbenennen an den Platz.
 - Positivliste der Formate; ausführbare und aktive Endungen sind fest gesperrt.
 - Der Inhalt läuft durch den Schwärzer; das Journal (``ausgabe/journal.jsonl``) enthält nie Inhalt.
+- PDF (TASK-127): Der geschwärzte Text geht an einen kurzlebigen Hilfsprozess (``jarvis.core.pdf``); schlägt er fehl,
+  wird vor dem Reservieren des Namens abgebrochen – es bleibt keine Teildatei zurück.
 """
 
 from __future__ import annotations
@@ -18,10 +20,12 @@ import logging
 import os
 import re
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from jarvis.config.schema import AusgabeKonf
+from jarvis.core.pdf import PdfErzeuger, PdfFehler
 from jarvis.core.uhr import Uhr
 from jarvis.sec.schwaerzung import Schwaerzer
 
@@ -33,7 +37,8 @@ GESPERRTE_ENDUNGEN = frozenset({
 })
 NAME_MAX = 60
 TITEL_MAX = 80
-ENDUNG = {"md": "md"}  # Format → Endung (pdf folgt mit TASK-124)
+# Format → Endung; erlaubt ist davon, was die Positivliste nennt
+ENDUNG = {"md": "md", "pdf": "pdf", "txt": "txt", "csv": "csv"}
 
 
 class AusgabeFehler(Exception):
@@ -63,8 +68,10 @@ def _kopfzeile(text: str) -> str:
 
 
 class Ausgabe:
-    def __init__(self, konf: AusgabeKonf, wurzel: Path | None, uhr: Uhr, schwaerzer: Schwaerzer | None = None) -> None:
+    def __init__(self, konf: AusgabeKonf, wurzel: Path | None, uhr: Uhr, schwaerzer: Schwaerzer | None = None,
+                 pdf_erzeuger: Callable[[str], bytes] | None = None) -> None:
         self._konf = konf
+        self._pdf = pdf_erzeuger or PdfErzeuger(zeitlimit_s=konf.pdf_zeitlimit_s)
         self._uhr = uhr
         self._schwaerzer = schwaerzer or Schwaerzer()
         self._daten = None if wurzel is None else Path(wurzel) / "ausgabe"
@@ -77,6 +84,10 @@ class Ausgabe:
     @property
     def befehl_woerter(self) -> tuple[str, ...]:
         return self._konf.befehl_woerter
+
+    @property
+    def befehl_woerter_pdf(self) -> tuple[str, ...]:
+        return self._konf.befehl_woerter_pdf
 
     # ── Erlaubnis (SIC-08: einmal fragen, dann merken) ──────────
 
@@ -107,8 +118,13 @@ class Ausgabe:
         if fmt not in self._konf.formate or fmt not in ENDUNG or ENDUNG[fmt] in GESPERRTE_ENDUNGEN:
             raise AusgabeFehler("Dieses Format schreibe ich nicht.")
         jetzt = self._uhr.jetzt()
-        inhalt = self._inhalt(titel, markdown, jetzt.isoformat(timespec="seconds"))
-        daten = inhalt.encode("utf-8")
+        zeit = jetzt.isoformat(timespec="seconds")
+        if fmt == "pdf":
+            daten = self._pdf_daten(titel, markdown, zeit)
+        elif fmt in ("txt", "csv"):  # reiner Text ohne Kopfzeilen, nur geschwärzt
+            daten = self._schwaerzer.schwaerze(markdown.rstrip("\n") + "\n").encode("utf-8")
+        else:
+            daten = self._inhalt(titel, markdown, zeit).encode("utf-8")
         if self._konf.max_bytes and len(daten) > self._konf.max_bytes:
             raise AusgabeFehler("Die Datei wäre zu groß, ich habe nichts gespeichert.")
         monat = self._monatsordner(f"{jetzt:%Y-%m}")
@@ -131,6 +147,15 @@ class Ausgabe:
         titelzeile = json.dumps(_kopfzeile(titel), ensure_ascii=False)
         kopf = ["---", "quelle: Jarvis", f"erstellt: {zeit}", f"titel: {titelzeile}", "---", "", ""]
         return self._schwaerzer.schwaerze("\n".join(kopf) + markdown.rstrip("\n") + "\n")
+
+    def _pdf_daten(self, titel: str, markdown: str, zeit: str) -> bytes:
+        """Geschwärzter Text → Hilfsprozess → PDF-Bytes (Titel als Überschrift, Zeitangabe am Ende)."""
+        text = self._schwaerzer.schwaerze(f"# {_kopfzeile(titel)}\n\n{markdown.strip()}\n\n---\n\n*Jarvis · {zeit}*\n")
+        try:
+            return self._pdf(text)
+        except PdfFehler as exc:
+            log.error("PDF nicht erzeugt: %s", exc)
+            raise AusgabeFehler("Das PDF konnte ich nicht erstellen, ich habe nichts gespeichert.") from exc
 
     def _monatsordner(self, name: str) -> Path:
         wurzel = self.ordner

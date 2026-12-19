@@ -6,7 +6,7 @@ Das Langzeitgedächtnis (``core/gedaechtnis.py``) kommt als Datenblock im variab
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -48,7 +48,7 @@ Antworte immer mit genau drei Abschnitten in dieser Reihenfolge und schreibe nic
 sechs Wörtern, der schon die Kernaussage enthält.</sprechtext>
 <anzeige>Langfassung als Markdown ohne HTML, ohne Bilder, ohne Links. Leer, wenn es nichts Ausführliches gibt.</anzeige>
 <meta>{"modus": "kurz", "thema": "höchstens 60 Zeichen", "rueckfrage": false, "sicherheit": 0.9, \
-"eskalation": null, "thema_abgeschlossen": true, "lokale_aktion": null}</meta>
+"eskalation": null, "thema_abgeschlossen": true, "lokale_aktion": null, "tags": ["stichwort"], "art": "frage"}</meta>
 - modus: kurz, schritte oder gespraech. sicherheit: deine Sicherheit von 0 bis 1.
 - Im Modus schritte zusätzlich "schritte": [{"nr": 1, "sprechtext": "1 bis 3 Sätze", "anzeige": "Markdown"}, …] \
 mit allen Schritten.
@@ -56,6 +56,11 @@ mit allen Schritten.
 bzw. {"name": "verlauf_suchen", "argumente": {"suchtext": "…"}} bzw. {"name": "datei_schreiben", \
 "argumente": {"titel": "kurzer Titel", "format": "md"}} (nur wenn der Nutzer ausdrücklich eine Datei will; \
 gespeichert wird deine Langfassung aus der Anzeige, Pfad und Name bestimmt das System). Andere Aktionen gibt es nicht.
+
+- tags: 1 bis 5 Stichworte zum Thema dieses Wortwechsels. Nimm zuerst passende Stichworte aus der Liste unter \
+„Stichworte“; nur wenn keines passt, bilde ein neues: Deutsch, klein, Einzahl, Wörter mit Bindestrich, höchstens eine \
+Ebene mit Schrägstrich (bereich/thema). Keine Namen von Personen, keine Zahlenfolgen, keine Zugangsdaten. \
+art: frage, auftrag, gespraech, merken, rueckfrage oder sonstiges.
 
 ## Modi
 - kurz (Standard): Sprechtext mit 1 bis {saetze_max} Sätzen. Kein Hinweis auf die Anzeige im Sprechtext – \
@@ -88,8 +93,10 @@ def systemtext(saetze_max: int, zusatzregeln: Sequence[str] = ()) -> str:
 
 
 class PromptBauer:
-    def __init__(self, uhr: Uhr, *, saetze_max: int = 3, zusatzregeln: Sequence[str] = ()) -> None:
+    def __init__(self, uhr: Uhr, *, saetze_max: int = 3, zusatzregeln: Sequence[str] = (),
+                 tags: Callable[[], str] | None = None) -> None:
         self._uhr = uhr
+        self._tags = tags  # liefert den Tag-Vorrat als eine Zeile (je Abschnitt eingefroren, TASK-114)
         self.system = systemtext(saetze_max, zusatzregeln)
 
     def baue(self, e: Eingabe) -> Ergebnis:
@@ -99,7 +106,11 @@ class PromptBauer:
         while nachrichten and nachrichten[0].rolle != "user":
             nachrichten.pop(0)  # der Verlauf beginnt mit einer Nutzernachricht (Anbieterregel)
         nachrichten = _anhaengen(nachrichten, Nachricht("user", e.aeusserung))
-        return Ergebnis(Prompt(fest=self.system, nachrichten=tuple(nachrichten), variabel=self._steuerung(e)))
+        return Ergebnis(Prompt(fest=self._fest(), nachrichten=tuple(nachrichten), variabel=self._steuerung(e)))
+
+    def _fest(self) -> str:
+        vorrat = self._tags() if self._tags is not None else ""
+        return f"{self.system}\n\n## Stichworte (Liste)\n{vorrat}" if vorrat else self.system
 
     def _steuerung(self, e: Eingabe) -> str:
         jetzt = self._uhr.jetzt()

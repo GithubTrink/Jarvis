@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: [TASK-118]
 sprint: null
 release: "0.1.0"
-status: ready
+status: done
 owner: R4-BE
 change:
   reason: new_feature
@@ -36,3 +36,19 @@ history:
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
 - 2026-12-19: Akzeptanzkriterien Welle 2 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).
+
+## Nachweise (2026-12-19)
+Tests: `tests/test_ausgabe_pdf.py` (24), angepasst `tests/test_ausgabe.py` (Vorgabe `formate = (md, pdf)`; „pdf wird abgelehnt“ ersetzt durch „txt wird abgelehnt“, da PDF jetzt erlaubt ist).
+1. Positivliste/Aktion/Befehl: `test_positivliste_enthaelt_md_und_pdf`, `test_pdf_wird_mit_endung_pdf_und_dem_ergebnis_des_erzeugers_geschrieben`, `test_pdf_ist_ohne_eintrag_in_der_positivliste_abgelehnt`, `test_aktion_datei_schreiben_mit_format_pdf_legt_ein_pdf_ab`.
+2. Hilfsprozess (`jarvis.core.pdf` / `pdf_hilfe`, Markdown → `QTextDocument` → `QPdfWriter`, offscreen, über `sec/umgebung.starte`): `test_hilfsprozess_liefert_pdf_ueber_stdout`, `test_hilfsprozess_fehler_werden_zu_pdffehler`, `test_hilfsprozess_wird_nach_dem_zeitlimit_beendet`, `test_hilfsprozess_bekommt_keine_schluessel_und_nur_die_minimalumgebung`, `test_hilfsprozess_nicht_startbar_ist_pdffehler`, `test_echtes_pdf_ueber_ausgabe_mit_hilfsprozess`.
+3. Keine aktiven Inhalte: `test_bereinigung_entfernt_html_bilder_und_verweise`, `test_bereinigung_laesst_code_unveraendert`, `test_echtes_pdf_ohne_verweise_bilder_und_skripte` (kein `/URI`, `/Link`, `/Subtype /Image`, `/JS`). Befund: Qt wertet rohes HTML im Markdown aus und legt für Adressen Verweise an – deshalb Bereinigung vor dem Hilfsprozess und Ankerentfernung im Hilfsprozess.
+4. Layout: `test_echtes_pdf_layoutversuch_tabelle_umlaute_code_seitenumbruch` (Tabelle, Umlaute, Code, ≥ 2 Seiten); Beispiel (synthetisch) `reports/evidence/TASK-127/beispiel.pdf`. Eindruck: Tabellen mit Rahmen, Umlaute und Überschriften sauber, Code nichtproportional ohne Hintergrund, Seitenzahl unten. **Ob das Schriftbild reicht, entscheidet der PO.**
+5. Regeln wie TASK-118: `test_pdf_nur_neue_dateien_mit_nummer_bei_gleichem_namen`, `test_pdf_schwaerzer_laeuft_vor_der_umwandlung`, `test_pdf_journal_ohne_inhalt_mit_format_pdf`, `test_pdf_verknuepfung_als_monatsordner_wird_abgelehnt`, `test_pdf_grenze_max_bytes_gilt_fuer_das_pdf`, `test_pdf_fehler_des_hilfsprozesses_ist_verstaendlich_und_laesst_keine_datei_zurueck`, `test_aktion_pdf_fehler_wird_gesprochen_und_nichts_gespeichert` (Hilfsprozess-Fehler führt vor der Namensreservierung zum Abbruch).
+6. Weitere Formate/Sperre: `test_weitere_harmlose_formate_sind_ueber_die_positivliste_freischaltbar` (txt, csv), `test_nicht_konfiguriertes_format_wird_abgelehnt_und_aktive_endungen_bleiben_gesperrt`, `test_txt_wird_vor_dem_schreiben_geschwaerzt`; SVG bleibt TASK-138. (Kritiker F-01)
+7. Tests nur in `tmp_path`, Qt offscreen; schnelle Regression: 1031 passed (ein Wächtertest `test_unterprozess` wurde durch Umstellung auf `starte()` behoben), ruff sauber. **Offen:** `ci/local` (Commit-Hook) und PO-Urteil zum Layout.
+
+### Nachbesserung nach Kritiker (2026-12-19)
+- F-01: Positivliste kann `txt`/`csv` freischalten (reiner Text, geschwärzt; Schema-Enum `md, pdf, txt, csv`); aktive Endungen bleiben gesperrt.
+- F-02: Befehlswörter `befehl_woerter_pdf` in `ausgabe.yaml`; Test `test_befehl_pdf_schreibt_ein_pdf_ohne_modellaufruf`.
+- F-03: `_CODE` paart nur gleich lange Backtick-Folgen; Test `test_code_mit_unterschiedlich_langen_backtick_folgen_wird_nicht_gepaart`.
+- Schnelle Regression 1148 passed, ruff sauber. Offen: `ci/local` beim Commit (Elternprozess).

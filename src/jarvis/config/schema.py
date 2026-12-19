@@ -13,6 +13,8 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Befehl:
     woerter: tuple[str, ...]
+    #: Feste Tags für den Wortlaut (TASK-113); leer = ``befehl/<name>``.
+    tags: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -143,6 +145,15 @@ class AusgabeKonf:
     max_ordner_bytes: int
     immer_erlaubt: bool
     befehl_woerter: tuple[str, ...]
+    pdf_zeitlimit_s: float
+    befehl_woerter_pdf: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class GedaechtnisKiKonf:
+    aktiv: bool
+    frist_s: float
+    herzschlag_ablauf_s: float
 
 
 # Dateiname → Feld in Konfiguration und Schema der Datei.
@@ -154,6 +165,7 @@ DATEIEN: dict[str, tuple[str, type]] = {
     "audio.yaml": ("audio", Audio),
     "anzeige.yaml": ("anzeige", Anzeige),
     "ausgabe.yaml": ("ausgabe", AusgabeKonf),
+    "gedaechtnis_ki.yaml": ("gedaechtnis_ki", GedaechtnisKiKonf),
 }
 
 
@@ -166,4 +178,5 @@ class Konfiguration:
     audio: Audio
     anzeige: Anzeige
     ausgabe: AusgabeKonf
+    gedaechtnis_ki: GedaechtnisKiKonf
     warnungen: tuple[str, ...] = ()

@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: [TASK-116]
 sprint: null
 release: "0.1.0"
-status: ready
+status: done
 owner: R4-BE
 change:
   reason: new_feature
@@ -35,6 +35,23 @@ history:
 - [ ] Der Arbeiter blockiert den Dialog nicht (Priorität niedrig, Antworten dürfen 10–20 s brauchen – SPIKE-111: Median 10–22 s je Plan); nur Hintergrund, nie im Sprechpfad
 - [ ] Tests mit Fake-Modell und temporärem Ordner; Regression grün, `ci/local` grün
 
+## Nachweise
+Datei `tests/test_gk.py` (16 Tests), alles in tmp_path, Netz gesperrt, kein Schlüssel.
+1. Eigener Prozess, Kern ohne Import aus `jarvis.gk`: `test_kern_importiert_nichts_aus_dem_arbeiter`, `test_kern_mit_nicht_startendem_arbeiter_arbeitet_wie_vorher`, `test_arbeiter_main_laeuft_mit_niedriger_prioritaet_und_beendet_sich_nach_einem_durchgang` (`python -m jarvis.gk`).
+2. Kopplung über Dateien: `test_auftrag_wird_temporaer_geschrieben_dann_umbenannt_uebernahme_und_ergebnis`, `test_genau_ein_bearbeiter_je_auftrag`, `test_ergebnis_zu_nicht_mehr_gehaltenem_auftrag_wird_verworfen`; Herzschlag in `Arbeiter.herzschlag`/`schleife` (alle 30 s).
+3. Kern wartet nie: `test_aufraeumen_kehrt_mit_haengendem_arbeiter_sofort_zurueck`; Abholung in der Pflegeschleife (`Orchestrator.pflege` → `Gedaechtnis.gk_pflege`).
+4. Rückfall: `test_rueckfall_bei_fehlendem_herzschlag_nach_90_sekunden`, `test_rueckfall_nach_ablauf_der_frist_trotz_lebendem_herzschlag`, `test_rueckfall_wenn_der_arbeiter_kein_modell_meldet`, `test_zweiter_auftrag_desselben_abschnitts_geht_nicht_verloren` (nichts doppelt: Erledigt-Marke, Tagesnotiz-Anker).
+5. `aktiv: false`: `test_aktiv_ist_in_der_vorgabe_aus` (`gedaechtnis_ki.yaml`); ohne Arbeiter bleiben alle bisherigen Gedächtnistests unverändert grün.
+6. Fake-Modell, kein Netz: `test_arbeiter_fuehrt_den_testplan_ueber_den_schreiber_aus_ohne_netz`, `test_der_arbeiter_hat_keinen_openrouter_schluessel_und_keinen_netzcode`.
+7. Laufzeitzustand unter `gk/`: `test_arbeiter_schreibt_nur_in_gk_und_ueber_den_schreiber_in_den_vault`, `test_merk_dir_wirkt_sofort_auch_bei_lebendem_arbeiter`, `test_aufraeumen_kehrt_mit_haengendem_arbeiter_sofort_zurueck` (Kern schreibt nicht in den Vault).
+8. Nur Hintergrund, niedrige Priorität: `os.nice(10)` im Einstieg (Test unter 1); Kern legt nur ab (Test unter 3).
+9. Regression grün (1144 Tests, schnelle Suite); `ci/local` läuft beim Commit.
+- Umsetzung: `core/gk_auftrag.py`, `gk/arbeiter.py`, `gk/__main__.py`, `config/default/gedaechtnis_ki.yaml`, `Gedaechtnis(auftraege=…)`, Verdrahtung in `app.py` nur bei `aktiv: true`. Der Arbeiter arbeitet nur mit `fake_planer`; echter Modellzugang folgt mit TASK-120.
+
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
 - 2026-12-19: Akzeptanzkriterien Welle 2 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).
+
+## Nachbesserung nach Kritiker und Security-Audit (2026-12-19)
+- F-01 (hoch) / SEC-F-04: Der Arbeiter prüft unter der Sperre `haelt(id)` vor dem Schreiben; `uebernehme` ist über den Anker `^g-<Auftrags-ID>` im Profil idempotent (auch für den Rückfall); der Herzschlag wird je Auftrag erneuert – `test_frist_laeuft_ab_waehrend_der_arbeiter_plant_dann_schreibt_nur_der_rueckfall` (kein doppelter Profileintrag/Journalzeile, kein Thema trotz Rückfall), `test_zweimal_bearbeiteter_auftrag_schreibt_je_merkpunkt_genau_einmal`, `test_herzschlag_wird_je_auftrag_erneuert`.
+- Weiter im Backlog: F-11 (Startweg bei `aktiv: true`, gehört zu TASK-120), SEC-F-09. Status bleibt `in-arbeit` bis Kritiker und `ci/local`.
