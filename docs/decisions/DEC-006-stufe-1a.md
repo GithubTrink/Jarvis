@@ -23,5 +23,5 @@
 
 ## Ergänzung 2026-12-19 (PO): neue Bereiche und Themen
 - **Variante B:** Die Gedächtnis-KI darf neue **Bereiche** (oberste Tag-Ebene) erkennen und per Operation `bereich_vorschlagen` vorschlagen; sie gehören erst nach Bestätigung des PO zum Register. Auch im Betrieb „auto“ ist das immer ein Vorschlag.
-- **Neue Themen** (Dateien `memory_<bereich>_<thema>.md`) legt sie direkt an, **ohne Obergrenze** je Lauf (bisher: höchstens 3).
+- **Neue Themen** (Dateien `memory_<bereich>_<thema>.md`) legt sie **selbstständig und ohne Bestätigung** an, **ohne Obergrenze** je Lauf (bisher: höchstens 3); PO 2026-12-19: keine Freigabe nötig.
 - Geändert: `docs/discovery/stufe-1a-konzept.md` (§8.4, Operationstabelle), `docs/requirements.md` MEM-14. Umsetzung in den Gedächtnis-Tickets (Schreiber ARCH-054, Tag-Register ARCH-055).
