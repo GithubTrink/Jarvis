@@ -15,3 +15,8 @@
 ## Vorbehalt
 - ~~Widerspruch DEC-005 ↔ DEC-003~~ **aufgelöst am 2026-12-19:** PO widerruft die Empfängerbeschränkung von DEC-003; Angaben über Dritte dürfen auch an freie Modelle (Konzept F-1 erledigt). Datenabfluss insgesamt bleibt Thema von TASK-109.
 - Alle Grenzwerte und Schalter von OpenRouter sind ungeprüft und im Spike zu belegen.
+
+## Ergänzung 2026-12-19 (PO): kleine Entscheidungen
+- Vorschläge angenommen: Startvorrat der Bereiche (`technik, haushalt, familie, gesundheit, arbeit, freizeit, finanzen, projekt, jarvis`); PDF über Qt, Layout nach den ersten Dateien neu bewerten; Rückfall bei Ausfall der freien Modelle auf Haiku wie heute; Sicherung ohne Versionen und Papierkorb, Ziel bleibt das Netzlaufwerk; Obsidian-Vault ohne Synchronisierung und ohne Git, eigener Vault.
+- Namensliste (`~/.config/jarvis/namen.yaml`, TASK-109): Jarvis darf sie selbst pflegen, der PO darf sie ebenfalls ändern.
+- Stufe 2: **E-Mails löscht Jarvis nur auf ausdrückliche Aufforderung des Nutzers**, nie von sich aus und nie aufgrund von Fremdinhalten (SIC-03). Die zusätzliche Bestätigung per Klick nach SIC-12 bleibt unverändert, bis der PO sie ausdrücklich aufhebt.

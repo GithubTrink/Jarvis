@@ -1433,15 +1433,15 @@ Reihenfolge in Kürze: Entscheidungen und Spikes (00–02) → Metadaten (03–0
 | F-4 | **Vault-Lage:** `~/.jarvis/brain/` (mit `memory/` und `verlauf/`) mit Umzug der Tagesnotizen? (E-4) – **entschieden: ja (PO 2026-12-19, DEC-006)** | ja | – |
 | F-5 | **Betriebsart:** Darf die Gedächtnis-KI strukturell umbauen, ohne zu fragen? (E-6) – **entschieden: ja, von Anfang an direkt (PO 2026-12-19, DEC-006)** | `auto`; `probe` bleibt als Schalter | – |
 | F-6 | **ERLEDIGT 2026-12-19 (PO):** „immer erlauben“ für den Ausgabeordner per Stimme; Monatsordner ja; **keine Grenzen**. | – | – |
-| F-7 | **Startvorrat der Bereiche** (oberste Tag-Ebene) | `technik, haushalt, familie, gesundheit, arbeit, freizeit, finanzen, projekt, jarvis` | Tag-Register |
-| F-8 | **PDF:** Reicht das einfache Schriftbild aus Qt (E-5), oder ist besseres Layout wichtig? | Qt; neu bewerten nach den ersten Dateien | PDF-Ticket |
-| F-9 | **Obsidian:** Wird in diesem Vault eine Sync- oder Git-Erweiterung benutzt? Soll der Vault zusätzlich in den bestehenden Vault `~/Dokumente/Obsidian` eingehängt werden? | vorerst keine Synchronisation; eigener Vault | – |
-| F-10 | **Sicherung:** Die Sicherung wird inhaltsreicher und liegt unverschlüsselt auf einer Platte ohne Rechte. Bleibt das so? Sollen Versionen und Papierkorb ausgenommen sein? | bleibt; ausnehmen | Sicherung |
-| F-11 | **Bevorzugte Modelle** (später, wie angekündigt) | Rangliste in `gedaechtnis_ki.yaml`; Vorschlag nach dem Spike | – |
-| F-12 | **Namensliste** für den Namensersatz (erst mit TASK-109): Pflegt der PO sie von Hand? | ja, `~/.config/jarvis/namen.yaml` | TASK-109 |
-| F-13 | **Rückfall-Kosten:** Der Rückfall nutzt Haiku wie heute. In Ordnung, oder soll bei Ausfall der freien Modelle gar nicht aufgeräumt werden? | Rückfall auf Haiku (Kontext soll nie überlaufen) | – |
+| F-7 (ENTSCHIEDEN 2026-12-19, PO: Vorschlag angenommen) | **Startvorrat der Bereiche** (oberste Tag-Ebene) | `technik, haushalt, familie, gesundheit, arbeit, freizeit, finanzen, projekt, jarvis` | Tag-Register |
+| F-8 (ENTSCHIEDEN 2026-12-19, PO: Vorschlag angenommen) | **PDF:** Reicht das einfache Schriftbild aus Qt (E-5), oder ist besseres Layout wichtig? | Qt; neu bewerten nach den ersten Dateien | PDF-Ticket |
+| F-9 (ENTSCHIEDEN 2026-12-19, PO: Vorschlag angenommen) | **Obsidian:** Wird in diesem Vault eine Sync- oder Git-Erweiterung benutzt? Soll der Vault zusätzlich in den bestehenden Vault `~/Dokumente/Obsidian` eingehängt werden? | vorerst keine Synchronisation; eigener Vault | – |
+| F-10 (ENTSCHIEDEN 2026-12-19, PO: Vorschlag angenommen) | **Sicherung:** Die Sicherung wird inhaltsreicher und liegt unverschlüsselt auf einer Platte ohne Rechte. Bleibt das so? Sollen Versionen und Papierkorb ausgenommen sein? | bleibt; ausnehmen | Sicherung |
+| F-11 (offen, später) | **Bevorzugte Modelle** (später, wie angekündigt) | Rangliste in `gedaechtnis_ki.yaml`; Vorschlag nach dem Spike | – |
+| F-12 | **ENTSCHIEDEN 2026-12-19 (PO):** Namensliste für den Namensersatz (erst mit TASK-109): `~/.config/jarvis/namen.yaml`; **Jarvis darf sie selbst pflegen**, der PO darf sie ebenfalls ändern. | – | TASK-109 |
+| F-13 (ENTSCHIEDEN 2026-12-19, PO: Vorschlag angenommen) | **Rückfall-Kosten:** Der Rückfall nutzt Haiku wie heute. In Ordnung, oder soll bei Ausfall der freien Modelle gar nicht aufgeräumt werden? | Rückfall auf Haiku (Kontext soll nie überlaufen) | – |
 | F-14 | **ERLEDIGT 2026-12-19 (PO):** Der Ausgabeordner ist vom PO angelegt: `~/NetworkDrives/Data/JarvisOut`. Jarvis legt darin nur Monatsordner an, nie den Ordner selbst. | – | – |
-| F-15 | **Kennungen:** ADR `ARCH-011` trägt dieselbe Nummer wie die Komponente „Spracherkennung“ (ebenso schon ARCH-010). Stört das, oder sollen ADRs künftig einen eigenen Nummernkreis bekommen? | hinnehmen bis zur nächsten Überarbeitung von `architecture.md` | – |
+| F-15 (ENTSCHIEDEN 2026-12-19, PO: Vorschlag angenommen) | **Kennungen:** ADR `ARCH-011` trägt dieselbe Nummer wie die Komponente „Spracherkennung“ (ebenso schon ARCH-010). Stört das, oder sollen ADRs künftig einen eigenen Nummernkreis bekommen? | hinnehmen bis zur nächsten Überarbeitung von `architecture.md` | – |
 
 ### Prüfpunkte, die vor der Umsetzung zu belegen sind (nicht durch den PO, sondern im Spike)
 
