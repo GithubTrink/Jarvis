@@ -24,7 +24,7 @@ Vor Stufe 2 sind diese Teile wieder einzuführen, soweit Fremdinhalte oder Werkz
   - alle `.env`-Dateien und Dateien mit Token- oder Passwort-Namen
   - Jarvis' Datenwurzel `~/.jarvis/` (nur über die eigenen Gedächtnis-Funktionen), Browser-Profile und Schlüsselbund-Daten
   - Die Liste ist eine Mindestliste: in der Konfiguration erweiterbar, nie abschwächbar (Test). Prüfung nach Auflösung von Symlinks und `..`.
-- **Löschen und Überschreiben:** kritisch, nur nach Erlaubnis des Nutzers über den zweiten Kanal (SIC-12); Papierkorb/Journal statt hartem Löschen.
+- **Löschen und Überschreiben (PO 2026-12-19, Variante A):** überall erlaubt, bei den Dateiwerkzeugen wie bei Bash (`rm`), ohne Rückfrage; Wurzelordner und Sperrliste gelten weiter für die Dateiwerkzeuge. Jede Aktion wird protokolliert. Unberührt bleibt SIC-12 für Mails, Senden und Bestellen.
 - Offen für den Entwurf: weitere Sperrpfade, Größen- und Pfadgrenzen, Protokoll. Fremde Dateiinhalte sind Daten, nie Anweisungen.
 - Vorgänger: Dateiausgabe in Stufe 1a (nur Ausgabeordner, Markdown/PDF).
 

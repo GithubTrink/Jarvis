@@ -134,7 +134,7 @@ Entscheidung PO 2026-12-18 (DEC-004, ARCH-010): Werkzeuge laufen in einer Arbeit
 | ARB-04 | „Stopp“ bricht die laufende Arbeit sauber ab. | M | 2 | SWR-CORE-009 |
 | ARB-05 | Jeder Werkzeugaufruf der Arbeitsspur läuft über Jarvis' Rechteprüfung (Rückruf); Verweigern-Regeln gelten immer; Fragen an den User gehen per Stimme oder Klick (SIC-04, SIC-08, SIC-12). | M | 2 | ARCH-010 |
 | ARB-07 | Der Kern führt ein Auftragsbuch (Ziel, Prüfkriterium, Stand, Ergebnis), prüft Ergebnisse, erteilt bei Bedarf höchstens zwei Folgeaufträge und meldet „erledigt“ erst nach bestandener Prüfung; offene Aufträge überstehen einen Neustart. | M | 2 | ARCH-010 |
-| ARB-08 | **Dateien und Ordner:** Die Arbeitsspur kann Dateien und Ordner lesen, schreiben und löschen, nur unter dem Wurzelordner und außerhalb der Sperrliste (SIC-24); Löschen über Papierkorb/Journal und nur nach Erlaubnis (SIC-25). | M | 2 | PO 2026-12-19 |
+| ARB-08 | **Dateien und Ordner:** Die Arbeitsspur kann Dateien und Ordner lesen, schreiben und löschen, nur unter dem Wurzelordner und außerhalb der Sperrliste (SIC-24); Löschen ist erlaubt, ohne Rückfrage (PO 2026-12-19); jede Aktion wird protokolliert (SIC-25). | M | 2 | PO 2026-12-19 |
 | ARB-09 | **Systemadministration per Bash:** Die Arbeitsspur führt Bash-Kommandos aus, um das System zu administrieren; Kritisch sind nur `sudo`, `shutdown`, `reboot` (SIC-25); jedes Kommando läuft durch die Rechteprüfung (SIC-04). | M | 2 | PO 2026-12-19 |
 | ARB-06 | Die Kosten der Arbeitsspur werden erfasst und in der Statusleiste mit den Dialogkosten gezeigt; die Art der Abrechnung (Abo oder API-Guthaben) wird vor dem Einbau geklärt. | M | 2 | ARCH-010 |
 
