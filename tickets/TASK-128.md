@@ -25,7 +25,15 @@ history:
 - **Abgrenzung:** Arbeitsspur, Dateien lesen/löschen und Bash gehören zu Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] folgen mit der Freigabe aus Konzept und ARCH-011 (Entwurf; Stufe `vor Umsetzung`)
+- [ ] Jeder Prompt an ein freies Modell setzt sich aus Bausteinen mit einer Datenklasse zusammen: K0 nichts Privates (Katalog, Probe), K1 Tags und Zählwerte, K2 Zusammenfassungen, K3 Wortlaut, K4 Profil und Themeninhalte; die Klasse wird an der Stelle gesetzt, an der der Baustein in den Prompt kommt (Test: ein Baustein ohne Klasse wird nicht gesendet)
+- [ ] Konfiguration `datenklassen` in `gedaechtnis_ki.yaml`: je Klasse `frei_extern | anthropic | lokal | aus`; Vorgabe nach DEC-005: K1–K4 `frei_extern`, K0 immer erlaubt; `aus` lässt den Baustein weg, `anthropic` leitet den Auftrag an das bisherige Verfahren (Haiku), `lokal` ist reserviert und wird wie `aus` behandelt, bis ein lokales Modell besteht (Tests je Wert, ungültiger Wert wird abgelehnt)
+- [ ] Ist durch die Schalter ein Auftrag nicht mehr sinnvoll (z. B. K2 aus bei `organisieren`), wird er nicht gesendet und geht in den Rückfall; es entsteht kein halber Prompt (Test)
+- [ ] Protokoll je Aufruf **ohne Inhalt**: Zeit, Auftragsart, Modellkennung, Datenklassen im Prompt, Zeichenzahl, Ergebnis (ok/Fehlerart), Dauer – nie Text, nie Schlüssel; Datei `~/.jarvis/gk/anfragen.jsonl` mit Rechten 0600 (Test: Prompt mit Beispieltext und Beispielschlüssel, Protokollzeile enthält keines von beiden)
+- [ ] Der Schwärzer läuft vor jedem Aufruf an ein freies Modell (Konzept §9.13); Namensersatz und strengere Vorgaben bleiben TASK-109 und sind hier nicht enthalten (Abgrenzung im Ticket belegt, Konfigurationsschlüssel `namensersatz` ist vorhanden, aber nur `false` zulässig)
+- [ ] Der Datenschutzschalter des Anbieters („ohne Training“, `zugang.ohne_training`) wird an die Anfrage durchgereicht, wenn gesetzt; Vorgabe `false`; Warnhinweis in der Konfigurationsdatei, dass nach SPIKE-111 damit höchstens ein getestetes freies Modell übrig bleibt (Test auf den Anfragekörper)
+- [ ] Anforderung SIC-17 ist in `docs/requirements.md` mit Prüfung und Nachweis verknüpft
+- [ ] Tests mit Fake-Transport und temporärem `JARVIS_HOME`; gesamte Regression grün, `ci/local` grün
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
+- 2026-12-19: Akzeptanzkriterien Welle 3 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).

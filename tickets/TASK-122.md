@@ -25,7 +25,15 @@ history:
 - **Abgrenzung:** Arbeitsspur, Dateien lesen/löschen und Bash gehören zu Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] folgen mit der Freigabe aus Konzept und ARCH-011 (Entwurf; Stufe `vor Umsetzung`)
+- [ ] `MEMORY.md` hat Kopfdaten (`typ: hub`, `verwaltet: jarvis`, `aktualisiert`, `schema: 1`) und die Abschnitte `## Themen`, `## Immer wichtig`, `## Notizen` (Konzept §9.5); `## Themen` wird vom Schreiber aus den Kopfdaten der Themendateien erzeugt (Titel + `kurz`, nur Status `aktiv`, zwei Ebenen), nie frei vom Modell geschrieben (Test: Themenliste stimmt mit den Dateien überein, Reihenfolge stabil)
+- [ ] Bereiche des Menschen bleiben unberührt: `## Immer wichtig` (höchstens 10 Zeilen) und `## Notizen` werden beim Erzeugen nicht verändert; hat der Mensch `## Themen` von Hand geändert, gilt „Mensch gewinnt“ (Vorschlag in `_eingang/`, Datei bleibt) (Tests)
+- [ ] Bestandsdatei: eine vorhandene freie `MEMORY.md` (heutige Form mit Merkpunkten) geht nicht verloren; ihr Inhalt wird beim ersten Erzeugen nach `## Notizen` übernommen, der Vorzustand liegt in `.gk/versionen/` (Migrationstest mit Beispieldatei)
+- [ ] Erzeugen ist idempotent und schreibt nur bei Änderung (gleicher Stand → keine neue Version, keine Journalzeile); die Datei entsteht über den Schreiber (atomar, Sperre, Journal)
+- [ ] Getrennte Prompt-Budgets (Konzept §9.6): `MEMORY.md` 1500 Zeichen, Profil 1500, Themenauszug 1000, Summe ≤ `kontext_max_zeichen` (4000, bleibt Obergrenze); Kürzen nie mitten in der Zeile, bei `MEMORY.md` erst die Beschreibungen, dann die zweite Ebene; beim Profil Kürzung am Ende mit Vermerk; `Gedaechtnis.kontext()` liefert die Bausteine getrennt gekennzeichnet (Tests mit übergroßen Dateien; ein langes Profil verdrängt die Themenliste nicht mehr und umgekehrt)
+- [ ] Der feste Teil des Prompts (Themenliste + Profil) ist bei unverändertem Gedächtnis byte-gleich, damit der Zwischenspeicher gilt (Test); der Themenauszug steht im veränderlichen Teil
+- [ ] Ohne Themendateien verhält sich der Prompt wie heute (Regression der bestehenden Gedächtnis- und Prompt-Tests)
+- [ ] Tests mit Fake-Modell und temporärem `JARVIS_HOME`; gesamte Regression grün, `ci/local` grün
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
+- 2026-12-19: Akzeptanzkriterien Welle 3 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).

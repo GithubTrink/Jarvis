@@ -25,7 +25,16 @@ history:
 - **Abgrenzung:** Arbeitsspur, Dateien lesen/löschen und Bash gehören zu Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] folgen mit der Freigabe aus Konzept und ARCH-011 (Entwurf; Stufe `vor Umsetzung`)
+- [ ] Zustand je Modell nach Konzept §6.4 (Unbekannt, Geeignet, Bereit, Abkühlen, Ungeeignet 24 h, Entfernt) in `~/.jarvis/gk/modelle.json`, atomar geschrieben, überlebt Neustart (Test je Übergang mit Fake-Uhr, auch Neustart zwischen zwei Zuständen)
+- [ ] Fehlerdeutung nach Konzept §6.5, je Zeile ein Test: 400 → Modell 24 h ungeeignet, nächstes Modell; 401 → **alle** freien Aufrufe bis Neustart oder Schlüsselwechsel angehalten, einmalige Meldung an die Anzeige, Rückfall; 402 → Zugang bis zum nächsten Tag (UTC) pausiert; 404 → Modell entfernt, Katalog neu laden; 429 → Wartezeit aus der Antwort (`Retry-After`), sonst 1 → 5 → 30 min, nächstes Modell, drei Modelle nacheinander → Zugang 15 min pausiert; 408/5xx/Zeitlimit wie 429 ohne Kontopause; Fehlerblock im Datenstrom wie 5xx; Namensauflösung/keine Verbindung → alle Aufrufe pausiert, erneut nach 1 → 5 → 15 min; leere, unlesbare oder planwidrige Antwort → einmal neu anfordern, dann nächstes Modell, dreimal → ungeeignet
+- [ ] Zähler: je Minute und je Tag in `~/.jarvis/gk/zaehler.json`, **vor** dem Aufruf geprüft; `anfragen_je_tag` (Vorgabe 40, enthält Proben) ist die harte Obergrenze, beim Erreichen ruht der freie Zugang bis zum nächsten Tag (UTC), `anfragen_je_minute` (Vorgabe 6) verzögert statt zu verwerfen; `laeufe_je_tag` (30) und `operationen_je_lauf` (20) werden durchgesetzt; **kein** Zähler für neue Themen (Tests mit Fake-Uhr: Minutenfenster, Tagesumbruch, Neustart mitten am Tag, Zähler nicht rücksetzbar durch Neustart)
+- [ ] Eignungstest: einmal je Modellkennung ein Aufruf mit **synthetischen** Beispieldaten (fest im Paket, nachweislich ohne private Daten), der einen gültigen Plan nach Schema liefern muss; Ergebnis wird gemerkt, ungeeignete Modelle werden 24 h nicht benutzt; zählt zum Tageszähler (Tests: bestanden, durchgefallen, Ergebnis wiederverwendet; Prüfung, dass die Beispieldaten keine Zeichenfolgen aus dem Nutzerbestand enthalten)
+- [ ] Probe sparsam: eine eigene Verfügbarkeitsprobe nur, wenn der letzte Erfolg älter als `probe_gueltig_h` ist; sonst ist der echte Aufruf die Probe (Test)
+- [ ] Aufträge werden gebündelt: mehrere Abschnitte desselben Tages gehen in **einen** Aufruf, wenn das Kontextlimit des Modells es erlaubt (Test: drei Abschnitte → ein Aufruf); Vorrang bei knappem Kontingent wie in TASK-124
+- [ ] Bei jedem Ausfall (alle Modelle gesperrt, Zugang pausiert, Zähler erschöpft) erhält der Kern ein „kein Plan“ und greift auf das bisherige Verfahren zurück; es entsteht weder eine Endlosschleife noch ein Dauerfeuer auf den Dienst (Test: 100 Aufträge bei pausiertem Zugang → 0 Netzaufrufe)
+- [ ] Anforderung SIC-21 ist in `docs/requirements.md` mit Prüfung und Nachweis verknüpft
+- [ ] Tests mit Fake-Transport und Fake-Uhr, kein echter Netzaufruf; gesamte Regression grün, `ci/local` grün
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
+- 2026-12-19: Akzeptanzkriterien Welle 3 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).

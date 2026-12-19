@@ -25,7 +25,15 @@ history:
 - **Abgrenzung:** Arbeitsspur, Dateien lesen/löschen und Bash gehören zu Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] folgen mit der Freigabe aus Konzept und ARCH-011 (Entwurf; Stufe `vor Umsetzung`)
+- [ ] Themenabruf ohne Modell, im Kern (ARCH-056, Konzept §9.7): Aus der Äußerung und den Tags der letzten zwei Wortwechsel werden Tags bestimmt (Abgleich mit Tags, Synonymen und `aliases`); über die Kopfdaten der Themendateien werden bis zu 3 Themen mit Status `aktiv` gewählt (Tests: Treffer über Tag, über Synonym, über Alias; keine Treffer → kein Block)
+- [ ] Der Themenauszug (`kurz` + bis zu 3 jüngste Fakten je Thema, höchstens 1000 Zeichen) steht als gekennzeichneter Datenblock im **veränderlichen** Teil des Prompts, nie im festen Teil; Fremdtext darin ist Daten, keine Anweisung (Test mit Injektionssatz in einem Fakt: bleibt im Datenblock, gelangt nicht in den Systemtext)
+- [ ] Die Kopfdaten werden im Speicher gehalten und nur bei geänderter Datei (Änderungszeit/Größe) neu gelesen; der Abruf verlängert den Sprechpfad nicht messbar (Test mit 500 Themendateien: Abruf < 50 ms auf dem Entwicklungsrechner, per Fake-Uhr und Zählung der Dateizugriffe belegt)
+- [ ] Abrufbar sind Themen mit Status `aktiv`, auch vom Menschen angelegte und `gesperrte` (`gesperrt` betrifft nur das Schreiben durch Jarvis); Status `archiviert` sowie Dateien in `_archiv/` und `_eingang/` werden nie in den Prompt geholt (Tests)
+- [ ] Neue lesende lokale Aktion `gedaechtnis_zeigen{thema}` („Was weißt du über …?“): zeigt die Themendatei in der Anzeige (Kopfdaten ausgeblendet, Länge begrenzt wie bei `verlauf_zeigen`), Themenname wird gegen die vorhandenen Dateien aufgelöst (Titel, Alias, Tag), nie als Pfad; unbekanntes Thema → freundliche Meldung; kein Schreibzugriff, kein Modellaufruf (Tests: Treffer, mehrere Treffer → Auswahlliste, Pfadzeichen `../` wirkungslos)
+- [ ] Die Aktion ist im Aktionskatalog, im Prompt-Hinweis und im IPC/Schema dokumentiert (`docs/ipc-api.md`, `model/modell-antwort.schema.json`), Schema-Test grün
+- [ ] Der Abruf zählt den Tag-Zugang (`TagRegister.zaehle`, Quelle `abruf`) und aktualisiert nichts in den Themendateien
+- [ ] Tests mit Fake-Modell und temporärem `JARVIS_HOME`; gesamte Regression grün, `ci/local` grün
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
+- 2026-12-19: Akzeptanzkriterien Welle 3 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).
