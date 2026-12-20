@@ -184,3 +184,4 @@
 | TASK-180 | CSV-Schutz: Formelanfang mit Vorzeichen und Dezimalkomma hinter dem Schnitt am Komma (SEC-F-91) |
 | EPIC-181 | Nach der letzten Ausbaustufe: Härtung, Restbefunde, Zusatzfunktionen |
 | TASK-182 | Aufbewahrung: Verlauf.bereinige nur mit Journal, Abschluss bei fehlgeschlagenem unlink, Statusnamen (N-01..N-03) |
+| TASK-183 | Restbefunde der G7-Prüfung (N-1..N-6) |

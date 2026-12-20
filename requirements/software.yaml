@@ -172,7 +172,7 @@ requirements:
   - id: SWR-UI-004
     parent: SYS-REQ-UI-001
     title: Pulsierender Ring
-    text: Während der Sprachausgabe muss der Ring der Anzeige (Ring statt Hintergrund: PO 2026-12-18, TASK-090/TASK-034) blau mit fester, sanfter Periode (2 × 450 ms) pulsieren, ohne harte Lichtblitze (≤ 3 Wechsel/s); die Kopplung an die Lautstärke folgt nach der letzten Ausbaustufe (DEC-012, TASK-178).
+    text: Während der Sprachausgabe muss der Ring der Anzeige (Ring statt Hintergrund, PO 2026-12-18, TASK-090/TASK-034) blau mit fester, sanfter Periode (2 × 450 ms) pulsieren, ohne harte Lichtblitze (≤ 3 Wechsel/s); die Kopplung an die Lautstärke folgt nach der letzten Ausbaustufe (DEC-012, TASK-178).
     acceptance: Helligkeitsänderung ≤ 3 Wechsel pro Sekunde mit weichem Übergang (Prüfung gegen WCAG 2.3.1); Pulsieren nur während der Ausgabe.
     verification: [unit, review]
     source: [ANZ-11]
@@ -263,7 +263,7 @@ requirements:
     parent: SYS-REQ-MEM-001
     title: Langzeitgedächtnis und Nutzerprofil als Markdown
     text: Langzeitgedächtnis (MEMORY.md) und Nutzerprofil (<user>.md) müssen als lesbare, vom User änderbare Markdown-Dateien auf der lokalen SSD liegen und in den Kontext einfließen.
-    acceptance: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; die Dateien liegen im Obsidian-Vault unter ~/.jarvis/brain/memory/ (DEC-006, PO 2026-12-19, MEM-16).
+    acceptance: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; MEMORY.md liegt im Obsidian-Vault unter ~/.jarvis/brain/memory/ (DEC-006, PO 2026-12-19, MEM-16), das Nutzerprofil von Hand änderbar unter ~/.jarvis/memory/users/<user>.md (außerhalb des Vaults, die Gedächtnis-KI schreibt es nicht um; DEC-013).
     verification: [unit, integration]
     source: [MEM-02, MEM-03]
   - id: SWR-MEM-003

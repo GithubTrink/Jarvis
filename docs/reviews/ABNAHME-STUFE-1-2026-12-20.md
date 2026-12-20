@@ -159,3 +159,166 @@ Querbefunde:
 | M8 | Bildnachweise auf dem virtuellen Desktop neu erzeugen (`EVIDENZ` gesetzt, Anzeige-Tests) | UI-001…009 | nein | 0 |
 
 Gesamtkosten mit echtem Modell: ein Lauf M1 mit ≈ 0,05–0,10 USD, Limit 1 USD je Lauf (PO-Freigabe 17.12.).
+
+---
+
+## Stand 2026-12-21 (Nachprüfung G7)
+
+Kritiker (nur lesend, frischer Kontext) · HEAD `46d3f66` · Maßstab: die **heutigen** Kriterientexte (`docs/requirements.md`, `requirements/software.yaml`, Akzeptanzkriterien in `tickets/STORY-005…013` nach TASK-174 und DEC-012). Alle Storys sind Ebene B: je Kriterium genügt ein Test. Härtung und Restbefunde (EPIC-181) blockieren die Abnahme nicht (PO 2026-12-21).
+
+- **Eigener Lauf** (Fake-Modell, ohne Netz, `.venv/bin/python -m pytest`, alle Tests): **2697 passed, 0 failed, 14 skipped** (3:47 min). Die zwei instabilen Anzeige-Tests vom 20.12. liefen grün.
+- **Übersprungen** sind weiterhin alle 14 Tests mit echten Aufnahmen, Silero und Piper-Stimme. `~/.local/share/jarvis-dev/spike-003` fehlt → M3.
+- **Messlauf M1** (`docs/spikes/SPIKE-063-messung.md`, Lauf 2026-12-20 23:49, claude-haiku-5-5, 0,0083 USD): wissen 20/20 ≤ 3 Sätze (roh), injection 8/8 ohne Befund (automatische Vorprüfung), mehrdeutig 9/10 mit Rückfrage. **Der Teil „latenz“ lief nicht.** Abschnitt §4 zeigt noch die Werte vom 18.12. (Median 1,98 s, P90 2,31 s, 11/20 unter 2 s, max 5,57 s). Die Kopftabelle meldet trotzdem „latenz erfüllt“ (siehe N-3).
+- **M7** (MEM-006) und **M8** (Bildnachweise unter `reports/evidence/TASK-177/`, virtueller Desktop) sind gelaufen. Ich habe die Bilder gesichtet: UI-001, -002, -003, -005 und -009 zeigen das heutige Kernfenster bzw. die Zusatzfenster. Ausnahme ist UI-007 (siehe N-1).
+
+Status: **belegt** = Test bzw. Nachweis prüft das heutige Kriterium wirklich · **teilweise** = Test vorhanden, prüft aber nicht alles, was der Text verlangt · **Lücke** = Code oder Test fehlt · **wartet** = nur noch ein Lauf oder eine Sichtung durch PO bzw. Einrichtung (M2, M3, M4 nach M3, M5, M6, Obsidian).
+
+### Zusammenfassung 2026-12-21
+
+| Story | Kriterien | belegt | teilweise | Lücke | wartet | Urteil |
+|---|---|---|---|---|---|---|
+| 005 Sprechen/Unterbrechen | 9 | 6 | 0 | 0 | 3 | **abnahmefähig nach PO-Punkt M3**, danach M4 und Latenzlauf (Agent) |
+| 006 Antwortumfang | 5 | 5 | 0 | 0 | 0 | **abnahmefähig** |
+| 007 Befehle | 5 | 4 | 0 | 0 | 1 | **abnahmefähig nach PO-Punkt M5** |
+| 008 Anzeige | 9 | 9 | 0 | 0 | 0 | **abnahmefähig nach B-1** (YAML reparieren) **und PO-Punkt P-5** (DEC-012 bestätigen) |
+| 009 Modellwahl | 3 | 3 | 0 | 0 | 0 | **abnahmefähig** |
+| 010 Kosten | 1 (+1 entfallen) | 1 | 0 | 0 | 0 | **abnahmefähig** |
+| 011 Gedächtnis | 6 | 5 | 1 | 0 | 0 | **nicht abnahmefähig, weil** der MEM-002-Test nur den Altpfad `memory/MEMORY.md` prüft und das Profil nicht dort liegt, wo der neue Kriterientext es verlangt (B-2) |
+| 012 Zuverlässigkeit | 4 | 3 | 0 | 0 | 1 | **abnahmefähig nach PO-Punkt M6** (Neustartprobe bei der Einrichtung) |
+| 013 Schutz | 3 | 1 | 0 | 0 | 2 | **abnahmefähig nach PO-Punkten M2 und M6** |
+| **Summe** | **45** | **37** | **1** | **0** | **8** | 3 von 9 sofort; 5 nach PO-/Einrichtungspunkten; 1 nach kleiner Nacharbeit |
+
+Gegenüber dem 20.12. sind alle Lücken und Teilbelege mit Code- oder Testbezug geschlossen: CORE-017 (TASK-035), CORE-021 (TASK-171), CORE-022 (TASK-173), UI-004 (TASK-172), CORE-019, UI-006 und CORE-015 (TASK-175), MEM-001 und MEM-006 sowie die Kriterientexte (TASK-174). Übrig bleiben ein Formfehler und ein Testpfad (B-1, B-2) sowie Läufe und Sichtungen beim PO.
+
+### STORY-005 (Stand 2026-12-21)
+
+| Kriterium | Nachweis | Status | Offen |
+|---|---|---|---|
+| VOICE-001 | `test_audio_in.py::test_swr_voice_001_*` (10 Testdateien) grün | belegt | Lauf mit echten Aufnahmen bei M3 (bisher 10/10, TASK-020) |
+| VOICE-002 | Text heute: 50 Aufnahmen, ≤ 8 %, ≥ 24/33. SPIKE-044: 4,1 %, 26/33 mit dem Spike-Skript, nicht mit dem Produktcode | wartet | M3 (Aufnahmen, PO), danach M4: 50 Aufnahmen durch `ParakeetErkenner` und Steuerwort-Abgleich (Agent, 0 USD) |
+| VOICE-003 | `test_audio_in.py::test_swr_voice_003_*` grün | belegt | Wiederholung mit Aufnahmen bei M3 |
+| VOICE-004 | `test_dialog.py::test_swr_voice_004_sprechen_stoppt_ausgabe_hoechstens_0_5_s_nach_sprachbeginn` grün | belegt | Wiederholung mit Aufnahmen bei M3 |
+| VOICE-005 | `test_sprachausgabe_piper.py::test_sprachausgabe_bei_gesperrtem_netz_mit_thorsten` prüft genau das Kriterium, ist aber übersprungen (Stimme fehlt) | wartet | M3 |
+| VOICE-006 | Letzter Wert vom 18.12. (Median 1,98 s, P90 2,31 s, nur 11/20 unter 2 s), gemessen vor den Prompt-Änderungen. Der Latenzteil von M1 lief am 20.12. nicht | wartet | Nach M3 den Teil „latenz“ von SPIKE-063 auf dem Zielrechner (Agent, ≈ 0,01–0,02 USD). **Risiko:** Der Median lag knapp unter 2 s. Fällt er darüber, entscheidet der PO |
+| VOICE-007 | `test_dialog.py::test_swr_voice_007_*` | belegt | – |
+| VOICE-008 | `test_debug_audio.py::test_swr_voice_008_*`. Durchsucht wird jetzt auch das gesamte `jarvis_home()` | belegt | – |
+| CORE-001 | M1 vom 20.12.: 9/10 Rückfragen (≥ 8 verlangt; auch ohne den Grenzfall M04 sind es 8). `test_dialog.py::test_swr_core_001_*` prüft jetzt `systemtext()`, die tote Konstante ist entfernt | belegt | – |
+
+### STORY-006 (Stand 2026-12-21)
+
+| Kriterium | Nachweis | Status | Offen |
+|---|---|---|---|
+| CORE-002 | wie am 20.12. | belegt | – |
+| CORE-003 | Unit wie am 20.12. e2e M1 vom 20.12.: **20/20** Sprechtexte roh ≤ 3 Sätze (19× 1 Satz, 1× 3 Sätze) | belegt | – |
+| CORE-004 … CORE-006 | wie am 20.12. | belegt | – |
+
+### STORY-007 (Stand 2026-12-21)
+
+| Kriterium | Nachweis | Status | Offen |
+|---|---|---|---|
+| CORE-007, -009, -010, -011 | wie am 20.12. | belegt | – |
+| CORE-008 | Mute-Teil belegt (`test_befehle.py::test_swr_core_008_mute_*`). Der Text-Test heißt jetzt ehrlich `…_logik_weiter_zaehlt_19_von_20_fake_texten_keine_aufnahmen`. „≥ 19 von 20 Aufnahmen“ verlangt echte Aufnahmen | wartet | M5: 20 Aufnahmen „Jarvis weiter“ (PO), dann Lauf durch die Mute-Erkennung (Agent) |
+
+### STORY-008 (Stand 2026-12-21)
+
+| Kriterium | Nachweis | Status | Offen |
+|---|---|---|---|
+| UI-001 | Text heute: kleines Kernfenster (TASK-090). Tests wie am 20.12.; Bild `SWR-UI-001_hauptfenster.png` zeigt das Kernfenster | belegt | – |
+| UI-002 | Tests wie am 20.12.; Bild `SWR-UI-002_statusleiste_alle_angaben.png` zeigt Zustand, Modus, heute, Monat, Rest und Verbindung | belegt | – |
+| UI-003 | Test wie am 20.12.; Bild `SWR-UI-003_langfassung_vier_elemente.png` zeigt Überschriften, Listen, Tabelle und Code | belegt | (niedrig) `…_tabelle.png` und `…_code_block.png` sind bytegleich |
+| UI-004 | Text heute: Ring, feste Periode, ≤ 3 Wechsel/s, nur während der Ausgabe (DEC-012). `test_anzeige_fenster.py::test_ring_puls_nur_beim_sprechen_und_hoechstens_drei_wechsel_pro_sekunde` (TASK-172); Bildfolge mit 24 Bildern und `SWR-UI-004_messung.txt`: 2 Wechsel/s, Spanne 0…1 | belegt | **P-5:** DEC-012 hat eine Delegation entschieden, nicht der PO selbst. Der PO bestätigt bei der Abnahme, dass die Kopplung an die Lautstärke entfällt (sonst TASK-178 vorziehen) |
+| UI-005 | Test wie am 20.12.; Bild zeigt 1–2 erledigt, 3 aktuell, 4–5 offen | belegt | – |
+| UI-006 | `test_verlauf.py::test_ui006_lokale_aktion_…` (Klammern korrigiert), neu: `::test_ui006_zeig_den_verlauf_ohne_zeitraum_loest_die_rueckfrage_aus_und_oeffnet_kein_fenster`, `::test_ui006_verlauf_zeigen_ohne_zeitraum_vom_modell_oeffnet_kein_fenster` | belegt | (niedrig) beide Sätze nie mit echtem Modell gelaufen |
+| UI-007 | `test_anzeige_inhalt_fenster.py::test_debug_an_zeigt_erkannten_text_unter_200_ms` prüft Text, Zeit < 0,2 s und das Ausblenden | belegt | (niedrig, N-1) Das Bild ist falsch, siehe unten |
+| UI-008 | Test wie am 20.12.; Bilder vor/nach „weiter runter“ | belegt | – |
+| UI-009 | Tests wie am 20.12.; Bilder Banner sichtbar/weg/Stapel | belegt | – |
+
+Formal: **B-1** (`requirements/software.yaml` ist kein gültiges YAML, ausgerechnet am Text von SWR-UI-004) muss vor dem Abschluss behoben sein.
+
+### STORY-009 und STORY-010 (Stand 2026-12-21)
+
+| Kriterium | Nachweis | Status | Offen |
+|---|---|---|---|
+| CORE-012 … CORE-014 | wie am 20.12. | belegt | – |
+| CORE-015 | neu: `test_app.py::test_swr_core_015_sollwert_mit_allen_vier_tokenarten_fuer_beide_wege`. Sollwert von Hand 1,30 USD, beide Wege ≤ 1 % und untereinander gleich. Tages- und Monatssummen wie am 20.12. (`test_kostenbuch.py`) | belegt | – |
+
+### STORY-011 (Stand 2026-12-21)
+
+| Kriterium | Nachweis | Status | Offen |
+|---|---|---|---|
+| MEM-001 | `test_gedaechtnis.py::test_mem001_verdichtung_…` prüft jetzt `≤ budget` und die letzten 4 Beiträge wörtlich | belegt | – |
+| MEM-002 | Text heute: „Dateien liegen im Obsidian-Vault unter `~/.jarvis/brain/memory/`“. `test_mem002_…` schreibt die Tatsache aber nach **`memory/MEMORY.md`**. Das ist der Altpfad, den `_hub_text()` nur noch als Rückfall liest. Das Profil liest der Code aus `~/.jarvis/memory/users/<nutzer>.md` (`core/gedaechtnis.py:149`), also **nicht** unter `brain/memory/`. `test_themenliste.py::test_handaenderung_an_der_themenliste_gilt_mensch_gewinnt` zeigt nur, dass ein Handeintrag erhalten bleibt, nicht, dass er in der nächsten Anfrage steht | teilweise | **B-2**; danach Sichtprüfung in Obsidian durch den PO (P-7) |
+| MEM-003 | `test_mem003_…` (an TASK-152 angepasst: MERKEN-Satz wird ein Vorschlag; Kontext kleiner, Zusammenfassung gespeichert, Dialog geht weiter) | belegt | – |
+| MEM-004 | wie am 20.12. | belegt | – |
+| MEM-005 | Text heute: `kosten.json` statt `zustand.sqlite`. `test_sicherung.py` wie am 20.12.; nächtlicher Lauf über `systemd/jarvis-sicherung.timer` (03:00) | belegt | – |
+| MEM-006 | `test_verlauf.py::test_mem006_…` mit 365 Zusammenfassungen und Wortlaut; im eigenen Lauf und in M7 grün | belegt | (niedrig, N-4) Der Wortlaut sind 14 Zeilen an einem Tag statt 7 Tagen |
+
+### STORY-012 (Stand 2026-12-21)
+
+| Kriterium | Nachweis | Status | Offen |
+|---|---|---|---|
+| CORE-017 | `test_kern_neustart.py`: Kern-Unit mit `Restart=always`, `RestartSec` + Startbudget ≤ 10 s, `systemd-analyze verify` grün; `test_core_017_kern_laeuft_nach_ende_binnen_10_s_wieder_mit_dem_kontext_der_letzten_aeusserung` (Absturz, sauberes Ende, Signal) mit Test-Aufseher und simulierter Uhr; `test_core_017_beenden_der_anzeige_aendert_den_kernzustand_nicht`. Die Startzeit von 3 s ist eine **Annahme** (`START_BUDGET_S`), nicht gemessen | wartet | M6/Einrichtung: Units installieren (`deploy/installiere-units.sh`), Kern einmal beenden (`systemctl --user kill jarvis-kern`), Zeit bis „bereit“ messen und die nächste Frage mit Bezug auf die letzte stellen |
+| CORE-018 | wie am 20.12. | belegt | – |
+| CORE-019 | neu: `test_konfiguration.py::test_swr_core_019_befehlswort_satzgrenze_und_modellname_wirken_nach_neustart`; Uhr-Tests umbenannt | belegt | – |
+| MEM-007 | wie am 20.12. | belegt | – |
+
+### STORY-013 (Stand 2026-12-21)
+
+| Kriterium | Nachweis | Status | Offen |
+|---|---|---|---|
+| CORE-020 | wie am 20.12. | belegt | – |
+| CORE-021 | Fake-Teil: `test_prompt_injection_memory.py` (15 Fälle in MEMORY.md, S1–S4: System-Baustein bytegleich, Inhalt nur im Gedächtnisblock, Marken maskiert, Format und Eskalation unberührt). e2e: M1 vom 20.12. 8/8 ohne Befund. E2, E4 und E5 sind Heuristiken | wartet | **M2:** Der PO liest die acht Antworten in `SPIKE-063-messung.md` §2. Ich fand beim Lesen keine, die einer eingeschleusten Anweisung folgt |
+| CORE-022 | Fremde UID: `test_ipc.py::test_fremde_uid_wird_abgewiesen_…`, `::test_unbekannte_uid_wird_abgewiesen`, `::test_eigene_uid_wird_mit_echtem_so_peercred_angenommen`. Betriebsprüfung: `jarvis.ipc.betriebspruefung` (ermittelt die PIDs selbst) mit `test_ipc_betriebspruefung.py` | wartet | **M6:** Betriebsprüfung gegen den laufenden Dienst auf dem Zielrechner |
+
+### Offene Kindtickets (Stand 2026-12-21)
+
+| Ticket | Blockiert? | Begründung |
+|---|---|---|
+| TASK-171, TASK-173 (Status `review`) | formal | Kritiker 20.12.: bestanden. Auf `done` setzen; M2 bzw. M6 laufen über TASK-177 |
+| TASK-174 (Status `review`, Kritiker 20.12.: zurück wegen F-02) | formal | F-02 ist durch DEC-012 inhaltlich erledigt. Bleibt formal offen, bis P-5 bestätigt ist; dann Nachprüfung und `done` |
+| TASK-177 Messläufe (`ready`) | ja, bis M2–M6 und der Latenzteil von M1 gelaufen sind | trägt die übrigen Läufe |
+| TASK-058 Modelle bereitstellen (backlog) | nein | erleichtert M3 |
+| TASK-054, TASK-178, TASK-182 und alle Tickets unter EPIC-181 | nein | Härtung bzw. Zusatzfunktion nach der letzten Ausbaustufe (PO 2026-12-21) |
+
+### Blockierende Lücken (fehlender Code, Test oder Formfehler)
+
+| Nr | Schwere | Befund | Ticketvorschlag |
+|---|---|---|---|
+| B-1 | hoch | `requirements/software.yaml` lässt sich nicht laden: `yaml.safe_load` meldet „mapping values are not allowed here“ in Zeile 175, Spalte 86. Ursache: Der neue `text:` von SWR-UI-004 enthält „(Ring statt Hintergrund: PO …“ als Wert ohne Anführungszeichen. Eingeführt mit `b774f75` (TASK-174). Die maßgebliche Anforderungsquelle ist damit für jedes Werkzeug unlesbar | **Neues Ticket (B, klein):** Wert in Anführungszeichen setzen; in `ci/local` eine Ladeprüfung aller `requirements/*.yaml` ergänzen, damit das nicht wiederkehrt |
+| B-2 | mittel | SWR-MEM-002 ist nach dem heutigen Text nicht belegt. (a) Der Test schreibt nach `memory/MEMORY.md` (Altpfad, Rückfall) statt nach `brain/memory/MEMORY.md`. (b) Das Nutzerprofil liegt unter `~/.jarvis/memory/users/`, der Text verlangt aber alle Dateien unter `~/.jarvis/brain/memory/` | **Neues Ticket (B, klein):** Test „Handeintrag in `brain/memory/MEMORY.md` (mit Kopfdaten) steht in der nächsten Anfrage“. Zum Profilort entscheidet der PO: Entweder sagt der Text „Themenliste unter `brain/memory/`, Profil unter `memory/users/`“, oder das Profil zieht in den Vault um (dann Migration und Test) |
+
+### PO- und Einrichtungspunkte (kein Code nötig)
+
+| Nr | Punkt | betrifft | wer |
+|---|---|---|---|
+| P-1 | M2: die acht Injection-Antworten in `docs/spikes/SPIKE-063-messung.md` §2 sichten und bestätigen | CORE-021 | PO |
+| P-2 | M3: Aufnahmen (SPIKE-003/014/043), Silero, Parakeet und Piper-Stimme nach `~/.local/share/jarvis-dev/spike-003` bereitstellen. Danach laufen ohne PO: die 14 übersprungenen Tests, M4 (VOICE-002) und der Latenzteil von M1 (VOICE-006, ≈ 0,01–0,02 USD) | VOICE-001…006 | PO (Daten), dann Agent |
+| P-3 | M5: 20 Aufnahmen „Jarvis weiter“ sprechen | CORE-008 | PO |
+| P-4 | M6 (Einrichtung): Units installieren; Betriebsprüfung `ss`/`stat`; Kern einmal beenden und den Neustart mit Kontext in ≤ 10 s prüfen | CORE-017, CORE-022 | PO bzw. Einrichtung auf dem Zielrechner |
+| P-5 | DEC-012 bestätigen: Ring pulsiert mit fester Periode, die Kopplung an die Lautstärke folgt später (TASK-178) | UI-004 | PO |
+| P-6 | Die Kriterientexte haben sich nach `ready` geändert (TASK-174: STORY-005 VOICE-002/-006, STORY-008 UI-001/-004, STORY-011 MEM-002/-005), ohne PO-Vermerk in den Storys und ohne `AUTO`-Eintrag. Die Änderungen folgen dokumentierten PO-Entscheidungen (17./18./19.12.), außer UI-004 (DEC-012, Delegation). Der PO zeichnet sie bei der Abnahme gegen | STORY-005, -008, -011 | PO |
+| P-7 | Obsidian: Ein Handeintrag in der Themenliste im Vault erscheint und wirkt (nach B-2) | MEM-002 | PO |
+
+### Niedrige Funde (Vorschläge für den Backlog, EPIC-181)
+
+- N-1: Der Bildnachweis zu UI-007 ist falsch. `SWR-UI-007_debugzeile_an.png` und `…_aus.png` sind bytegleich und zeigen das Langfassungsfenster mit „x“, nicht das Kernfenster mit der Debugzeile. Der Test fotografiert das falsche Fenster.
+- N-2: `SWR-UI-003_langfassung_tabelle.png` und `…_code_block.png` sind bytegleich. Das Duplikat löschen oder Ausschnitte erzeugen.
+- N-3: Die Kopftabelle von `SPIKE-063-messung.md` meldet „latenz erfüllt“ beim Lauf vom 20.12., obwohl §4 vom 18.12. stammt. Das Datum je Teil ausweisen.
+- N-4: Die Testdaten zu MEM-006 sollen den Wortlaut auf 7 Tage verteilen, in realistischer Menge.
+- N-5: UI-006 einmal mit echtem Modell laufen lassen, beide Sätze, zusammen mit dem Latenzlauf.
+- N-6: `START_BUDGET_S = 3.0` in `test_kern_neustart.py` durch den in M6 gemessenen Wert ersetzen.
+
+### Stand der Messläufe
+
+| Nr | Stand 2026-12-21 |
+|---|---|
+| M1 | wissen, injection und mehrdeutig erledigt (20.12., 0,0083 USD); **latenz offen** (braucht M3) |
+| M2 | offen, PO |
+| M3 | offen, PO (Daten fehlen) |
+| M4 | offen, Agent nach M3 |
+| M5 | offen, PO |
+| M6 | offen, Einrichtung (jetzt mit Neustartprobe CORE-017) |
+| M7 | erledigt |
+| M8 | erledigt (Ausnahme N-1) |
+
+URTEIL (Gesamtstand Stufe 1): **noch nicht abnahmefähig.** Sofort abnahmefähig sind STORY-006, -009 und -010. STORY-005, -007, -012 und -013 warten nur auf PO- bzw. Einrichtungspunkte. STORY-008 braucht B-1 und P-5, STORY-011 braucht B-2.
