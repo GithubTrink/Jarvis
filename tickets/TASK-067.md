@@ -4,7 +4,7 @@ id: TASK-067
 type: TASK
 title: "Antwortvorgabe: lokale Aktionen von der Regel „nur nach Werkzeugergebnis bestätigen“ ausnehmen"
 level: C
-parent: STORY-012
+parent: EPIC-181
 depends_on: [TASK-042]
 sprint: null
 release: "0.1.0"
@@ -80,6 +80,7 @@ history:
   - { ts: 2026-12-17T23:50:00Z, by: R4, event: created, to: backlog, note: "Fund Review TASK-042" }
   - { ts: 2026-12-18T09:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: Backlog-Tickets freigegeben" }
   - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: ready, to: backlog, note: "Bewertung der offenen Tickets durch PO 2026-12-18: zurückgestellt, erst bei Bedarf (042/067 mit TASK-030)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

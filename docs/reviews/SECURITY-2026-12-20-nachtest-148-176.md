@@ -208,3 +208,67 @@ URTEIL: G8 nicht bestanden
 - **SEC-F-87 behoben:** Zellen der Form `[=+-@],<Ziffer>` (Dezimalkomma-Formel) gelten in jeder Lesart als Formel und werden geschützt; `-,=,+,@` bleibt byte-gleich. Test `test_csv_formel_mit_dezimalkomma_geschuetzt`.
 - **SEC-F-88 behoben:** führende BOMs werden mit `lstrip` statt rekursiv abgelöst. Test `test_csv_tausende_bom_bricht_nicht_ab`.
 - **SEC-F-89 (niedrig, TASK-150):** Zeit ohne Zeitzone / tief verschachteltes JSON in der Katalogablage; setzt Schreibzugriff unter demselben Konto voraus, kommt ins Backlog (TASK-179).
+
+## Nachprüfung 3 (2026-12-20, R10, Commit 7f6cd71)
+
+> Umfang: SEC-F-87-Fix (`_DEZIMALFORMEL` in `_zellanfaenge`) und SEC-F-88-Fix (`lstrip` der führenden BOMs in `entschaerfe_csv`), `src/jarvis/core/ausgabe.py`. Außerdem geprüft: Normale Zellen bleiben byte-gleich. Nichts geändert außer diesem Abschnitt. Keine `.env`, nichts unter `~/.config/jarvis`, `~/.jarvis`, `~/.local/share/jarvis` gelesen. Kein Netz, kein Modell. Proben im Scratchpad `n3/` (`p.py`, `mk.py`, `fuzz.py`, `eqres.py`, `lo/in*`, `lo/out*`), HOME in Temp. LibreOffice headless mit eigenem Temp-Profil, `de_DE.UTF-8`, Sprache 1031, Import UTF-8, „Formeln auswerten“, Export „wie angezeigt“.
+
+### Prüfungen
+
+| Prüfung | Methode | Ergebnis |
+|---|---|---|
+| Tests des Umfangs | `pytest tests/test_ausgabe_haertung.py tests/test_ausgabe.py` | 238 passed |
+| Lint | `ruff check src tests` | All checks passed |
+| SEC-F-87 Belege | `=,1&A1`, `=,1&HYPERLINK(…&A1)` zitiert und unzitiert, ` =,1+1`, BOM/NBSP vor `=,`, `=,1+1` am Zeilenanfang; Trenner `;`, Tab, `|`; drei BOMs am Dateianfang | alle bekommen das `'` |
+| LibreOffice, Kontrolle | dieselben Zellen **ohne** Schutz: `a;=,1+1` → `1,1`, `a;=1,5+1` → `2,5`, `a;=1+2` → `3` | Formeln laufen, Orakel funktioniert |
+| LibreOffice, geschützt | die Belege oben nach `entschaerfe_csv`, je Trenner eine Datei | alle als Text (`'=,1&HYPERLINK(…)`), keine Formel |
+| SEC-F-88 | 5000 BOMs (Test), 200 000 BOMs + `=1+1,x` | kein `RecursionError`, 7,5 ms, `'` gesetzt, alle BOMs erhalten |
+| Fuzz Einfügung | 20 000 Zufallstexte (Formelzeichen, Trenner, Ziffern, `,` `.` `&`, Leerraum, BOM, NBSP, `"`, Zeilenumbruch, Funktionsnamen) | 0 Fälle, in denen sich mehr als eingefügte `'` ändert |
+| Fuzz gegen LibreOffice | 160 000 Zufallstexte; alle Zellen, die das projekteigene Orakel nach `entschaerfe_csv` noch als Formelanfang mit `=` meldet (Klasse SEC-F-85: `=;…`, `=|…`, `=,` ohne Ziffer), 1433 Zellen über vier Trenner, plus Handfälle `=, 1+1`, `=,\u00a01+1`, `=,(1+1)`, `=,.5+1`, `=,e1`, `=,,1` | 0 Formeln mit Ergebnis; alle `Fehler:…` oder Text |
+| Normale Zellen | `-,=,+,@`, `a,-,b`, `x;-`, `-5;-1,5;+2,25`, `1;-1,5`, `a,-,5,b`, `a;-1,5`, `a;+1,5`, `a;-1,5e3`, `a;-1,5%` | byte-gleich |
+| Normale Zellen, Rand | `-,5` und `+,5` am Zeilenanfang (Komma-CSV) | **verändert** → SEC-F-90 |
+| Vorzeichen + Dezimalkomma | `a;-1,5&A1`, `a;+1,5&A1`, `a;-1,5+1`, `a\t-1,5+1`, `a|+1,5*2`, `a;-12,75&HYPERLINK(…&A1)` | unverändert, Orakel meldet sie → SEC-F-91 |
+
+### SEC-F-87 geschlossen
+
+`_DEZIMALFORMEL.match(rest)` greift in jeder Lesart, auch wenn `teil` am Komma auf ein Zeichen schrumpft. Mit LibreOffice belegt: Ungeschützt läuft `=,1…` (`0,1`/`1,1`), geschützt erscheint die Zelle als Text, über `;`, Tab und `|`, zitiert und unzitiert, mit Leerraum und BOM davor. Die verbleibenden `=`-Anfänge der Klasse SEC-F-85 ergeben in LibreOffice ausnahmslos `Fehler:…` oder Text. Eine ausführbare Nutzlast ist dort nicht mehr bekannt.
+
+### SEC-F-88 geschlossen
+
+Kein Rekursionspfad mehr, Laufzeit linear. Test `test_csv_tausende_bom_bricht_nicht_ab` deckt den Fall ab.
+
+### SEC-F-90 (neu) CSV: `-` oder `+` als eigene Zelle vor einer Zahl wird verändert (`-,5` → `'-,5`)
+
+- Ort: `src/jarvis/core/ausgabe.py:120` (`_DEZIMALFORMEL` = `[=+\-@],\d`)
+- Beleg: `entschaerfe_csv("-,5,7\nx,-,5\n")` → `"'-,5,7\nx,-,5\n"`. LibreOffice (Trenner `,`) zeigt danach in A1 `'-` statt `-`. Ebenso `+,5` → `'+,5`. Vor 7f6cd71 blieb der Text byte-gleich. Mitten in der Zeile (`x,-,5`) bleibt er gleich, nur am Zeilenanfang oder hinter einem anderen Trennzeichen ändert er sich.
+- Wirkung: Das ist kein Sicherheitsrisiko, sondern zu viel Schutz. Es verletzt aber das Kriterium „Normale Zellen bleiben byte-gleich“. Ein `-` als Platzhalter in der ersten Spalte vor einer Zahl ist in Tabellen realistisch.
+- Vorschlag: `_DEZIMALFORMEL` auf `=` beschränken (`[=]` oder `=,\d`). Nachprüfung 2 hat belegt, dass LibreOffice `+,1&A1`, `-,1&A1` und `@,1&A1` als Text zeigt. Ein Test `-,5,7` byte-gleich gehört zu `test_csv_normale_zellen_bleiben_byte_gleich`.
+- Schweregrad: **niedrig**
+- Status: offen (mit TASK-148 beheben oder vom PO annehmen lassen)
+
+### SEC-F-91 (neu) CSV: Vorzeichen + Dezimalkomma + Operator (`-1,5&A1`) bleibt in den Lesarten `;`, Tab, `|` ungeschützt
+
+- Ort: `src/jarvis/core/ausgabe.py:118-120`. `teil` wird am ersten `,` abgeschnitten. `-1` ist dann eine Zahl, und `_DEZIMALFORMEL` greift nur bei `[=+-@],` direkt am Anfang.
+- Beleg: `a;-1,5&A1`, `a;+1,5*2`, `a;-12,75&HYPERLINK("https://a.invalid/?"&A1)` bleiben unverändert. Das projekteigene Orakel `_ungeschuetzte_zellen` meldet sie (`';'/False: '-1,5&A1'`). Der Fall bestand schon in b774f75, ist also kein Rückschritt.
+- Wirkung: LibreOffice wertet beim CSV-Import nur `=`-Anfänge aus. `-1,5+1`, `-1,5&A1` und `+1,5&A1` erscheinen dort als Text (geprüft, Kontrolle `=1+2` → `3`). Excel mit deutschem Gebietsschema liest `-`/`+` am Zellanfang als Formel; dort wäre `-1,5&HYPERLINK(…&A1)` wahrscheinlich ausführbar. Excel ist auf dem Gerät nicht vorhanden, und das Betriebsziel ist der Linux-Desktop.
+- Vorschlag: In der unzitierten Lesart ein führendes `[-+]\d+,\d+` als Ganzes nehmen und schützen, wenn danach bis zur nächsten Grenze `;|\r\n` noch etwas anderes als Ziffern, `,` oder Leerraum folgt. Dann bleiben `-1,5` und `-1,5,7` byte-gleich.
+- Schweregrad: **niedrig**
+- Status: offen, Backlog
+
+### Ergebnis je Fund
+
+| Fund | Schwere | Ticket | Status |
+|---|---|---|---|
+| SEC-F-87 | mittel | TASK-148 | geschlossen (LibreOffice-belegt) |
+| SEC-F-88 | niedrig | TASK-148 | geschlossen |
+| SEC-F-89 | niedrig | TASK-179 | offen, Backlog (nicht Teil dieser Prüfung) |
+| SEC-F-90 | niedrig | TASK-148 | offen (byte-gleich verletzt, kein Sicherheitsrisiko) |
+| SEC-F-91 | niedrig | TASK-148 / Backlog | offen, nur Excel-relevant |
+
+**G8 TASK-148:** bestanden. SEC-F-87 und SEC-F-88 sind geschlossen und mit Tests, Fuzz und LibreOffice belegt. Es gibt keine kritischen, hohen oder mittleren Befunde. Offen sind zwei niedrige: SEC-F-90 (zu viel Schutz für `-,5`, verletzt das Kriterium zur Byte-Gleichheit, soll vor Abschluss behoben oder vom PO angenommen werden) und SEC-F-91 (nur Excel, Backlog).
+
+URTEIL: G8 bestanden
+
+## Nachtrag der Umsetzung 3 (2026-12-20)
+- **SEC-F-90 behoben:** Die Dezimalkomma-Regel schützt `=,<Ziffer>` sowie `+`/`-`/`@`,`<Zahl>` nur, wenn danach ein Operator oder Buchstabe folgt (`+,5*2`, `-,5&A1`); `-,5,7` bleibt byte-gleich (Test `test_csv_vorzeichen_vor_zahl_bleibt_byte_gleich`). `+,5*2` bleibt geschützt, weil ein deutsches Excel `+` als Formelanfang liest.
+- **SEC-F-91 (niedrig):** Backlog, TASK-180.

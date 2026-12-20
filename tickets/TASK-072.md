@@ -4,7 +4,7 @@ id: TASK-072
 type: TASK
 title: "Prompt Rest: Schwärzen nach Normalisierung, Schwärzer Pflicht, Budgetgrenzen"
 level: C
-parent: STORY-012
+parent: EPIC-181
 depends_on: [TASK-060]
 sprint: null
 release: "0.1.0"
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T11:00:00Z, by: R4, event: created, to: backlog, note: "Restfunde aus TASK-060 (N-1..N-6, F-3, F-5)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

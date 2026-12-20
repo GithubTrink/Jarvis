@@ -3,7 +3,7 @@ id: TASK-142
 type: TASK
 title: "Stufe 1a: Härtung Auftragsordner des Arbeiters: ID-Prüfung, Rückfälle, defekte Aufträge, Aufbewahrung"
 level: C
-parent: EPIC-110
+parent: EPIC-181
 depends_on: []
 sprint: null
 release: "0.1.0"
@@ -15,6 +15,7 @@ change:
   summary: "Security SEC-F-09; Kritiker TASK-119 F-11"
 history:
   - { ts: 2026-12-19T00:00:00Z, by: R4, event: created, to: backlog, note: "Funde aus Kritiker- und Security-Review Welle 2" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

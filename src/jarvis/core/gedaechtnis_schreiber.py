@@ -472,50 +472,59 @@ class Schreiber:
     def bereinige(self) -> list[str]:
         """Vorzustände und Papierkorb nach ihrer Frist leeren (Vorgabe 30 Tage); Vorzustände zusätzlich auf die letzten
         ``versionen_laeufe`` Läufe. ``0`` heißt nie löschen; der Erststand bleibt immer. Jede endgültige Löschung steht
-        im Journal (TASK-136); Rückgabe: die gelöschten Pfade relativ zur Datenwurzel."""
+        im Journal (vorher ``geplant``, danach ``geloescht`` oder ``teilweise``, TASK-136); Symlinks werden nie
+        gefolgt. Rückgabe: die gelöschten Pfade relativ zur Datenwurzel."""
         f = self.fristen
+        journal = self.loeschjournal()
         geloescht: list[str] = []
         for art, tage in (("versionen", f.versionen_tage), ("papierkorb", f.papierkorb_tage)):
             ordner = self.gk / art
-            if not ordner.is_dir():
+            if not self.ohne_symlink(ordner) or not ordner.is_dir():
                 continue
             grenze = self._uhr.jetzt() - timedelta(days=tage)
-            laeufe = self._laufordner(ordner)
-            for pfad in laeufe if tage > 0 else ():
+            for pfad in self._laufordner(ordner) if tage > 0 else ():
                 zeit = _lauf_zeit(pfad.name)
                 if zeit is not None and zeit < grenze.replace(tzinfo=None):
-                    geloescht.append(self._entferne_lauf(pfad, art))
+                    geloescht += self._entferne_lauf(pfad, art, journal)
             if art == "versionen" and f.versionen_laeufe > 0:
                 rest = self._laufordner(ordner)
                 for pfad in rest[: max(0, len(rest) - f.versionen_laeufe)]:
-                    geloescht.append(self._entferne_lauf(pfad, art))
-        geloescht = [rel for rel in geloescht if rel]
-        self.journal_loeschungen(geloescht)
+                    geloescht += self._entferne_lauf(pfad, art, journal)
         return geloescht
+
+    def ohne_symlink(self, pfad: Path) -> bool:
+        """``True``, wenn kein Teil des Pfades unterhalb der Datenwurzel ein Symlink ist (SEC-F-51)."""
+        try:
+            teile = pfad.relative_to(self.wurzel).parts
+        except ValueError:
+            return False
+        gehe = self.wurzel
+        for teil in teile:
+            gehe = gehe / teil
+            if gehe.is_symlink():
+                return False
+        return True
 
     @staticmethod
     def _laufordner(ordner: Path) -> list[Path]:
-        return sorted(p for p in ordner.iterdir() if p.is_dir() and p.name != "erststand"
+        return sorted(p for p in ordner.iterdir() if p.is_dir() and not p.is_symlink() and p.name != "erststand"
                       and not p.name.startswith("."))
 
-    def _entferne_lauf(self, pfad: Path, art: str) -> str:
+    def _entferne_lauf(self, pfad: Path, art: str, journal: LoeschJournal) -> list[str]:
+        rel = f"brain/.gk/{art}/{pfad.name}"
+        try:
+            journal(rel, "geplant")  # zuerst die Absicht: ohne Journalzeile wird nichts gelöscht
+        except OSError:
+            return []
         shutil.rmtree(pfad, ignore_errors=True)
-        return "" if pfad.exists() else f"brain/.gk/{art}/{pfad.name}"
+        weg = not pfad.exists()
+        with contextlib.suppress(OSError):
+            journal(rel, "geloescht" if weg else "teilweise")
+        return [rel] if weg else []
 
-    def journal_loeschungen(self, pfade: list[str]) -> None:
-        """Eine Journalzeile je endgültig gelöschtem Pfad (``op: aufbewahrung``, ``status: geloescht``); unter der
-        Schreibsperre aufzurufen. Der Pfad ist relativ zur Datenwurzel."""
-        if not pfade:
-            return
-        jetzt = self._uhr.jetzt()
-        kennung = f"{jetzt:%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:6]}"
-        ordner = self.gk / "journal"
-        ordner.mkdir(parents=True, exist_ok=True)
-        with (ordner / f"{jetzt.date().isoformat()}.jsonl").open("a", encoding="utf-8") as datei:
-            for nr, rel in enumerate(pfade, 1):
-                zeile = {"lauf": kennung, "nr": nr, "zeit": jetzt.isoformat(), "op": "aufbewahrung", "datei": rel,
-                         "vorher_sha": None, "nachher_sha": None, "modell": "-", "status": "geloescht"}
-                datei.write(json.dumps(zeile, ensure_ascii=False) + "\n")
+    def loeschjournal(self) -> LoeschJournal:
+        """Journal für endgültige Löschungen eines Durchgangs (``op: aufbewahrung``); unter der Schreibsperre."""
+        return LoeschJournal(self)
 
     def _stand_voll(self) -> dict:
         try:
@@ -693,6 +702,28 @@ def _lauf_zeit(name: str) -> datetime | None:
         return datetime.strptime(name.split("-", 1)[0], "%Y%m%dT%H%M%S")
     except ValueError:
         return None
+
+
+class LoeschJournal:
+    """Schreibt Journalzeilen zu endgültigen Löschungen; ein Durchgang teilt sich Kennung und Zähler. Aufruf mit dem
+    Pfad (relativ zur Datenwurzel) und dem Status ``geplant``, ``geloescht`` oder ``teilweise``."""
+
+    def __init__(self, schreiber: Schreiber) -> None:
+        self._s = schreiber
+        self._kennung = f"{schreiber._uhr.jetzt():%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:6]}"
+        self._nr = 0
+
+    def __call__(self, rel: str, status: str) -> None:
+        jetzt = self._s._uhr.jetzt()
+        ordner = self._s.gk / "journal"
+        if not self._s.ohne_symlink(ordner):
+            raise OSError("Journalordner ist ein Symlink")
+        ordner.mkdir(parents=True, exist_ok=True)
+        self._nr += 1
+        zeile = {"lauf": self._kennung, "nr": self._nr, "zeit": jetzt.isoformat(), "op": "aufbewahrung", "datei": rel,
+                 "vorher_sha": None, "nachher_sha": None, "modell": "-", "status": status}
+        with (ordner / f"{jetzt.date().isoformat()}.jsonl").open("a", encoding="utf-8") as datei:
+            datei.write(json.dumps(zeile, ensure_ascii=False) + "\n")
 
 
 class Lauf:

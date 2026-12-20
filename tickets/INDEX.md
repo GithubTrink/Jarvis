@@ -181,3 +181,5 @@
 | TASK-177 | Messläufe Stufe 1: M1 echtes Modell (Spike-Startskript), Aufnahmen und Modelle zurückholen, Bildnachweise neu (M1, M3..M8) |
 | TASK-178 | Ring-Puls im Takt der Lautstärke umsetzen oder Anforderung per PO ändern |
 | TASK-179 | Katalogablage: Zeit ohne Zeitzone und tief verschachteltes JSON abfangen (SEC-F-89) |
+| TASK-180 | CSV-Schutz: Formelanfang mit Vorzeichen und Dezimalkomma hinter dem Schnitt am Komma (SEC-F-91) |
+| EPIC-181 | Nach der letzten Ausbaustufe: Härtung, Restbefunde, Zusatzfunktionen |

@@ -172,7 +172,7 @@ requirements:
   - id: SWR-UI-004
     parent: SYS-REQ-UI-001
     title: Pulsierender Ring
-    text: Während der Sprachausgabe muss der Ring der Anzeige (Ring statt Hintergrund: PO 2026-12-18, TASK-090/TASK-034) blau im Takt der Lautstärke pulsieren, ohne harte Lichtblitze.
+    text: Während der Sprachausgabe muss der Ring der Anzeige (Ring statt Hintergrund: PO 2026-12-18, TASK-090/TASK-034) blau mit fester, sanfter Periode (2 × 450 ms) pulsieren, ohne harte Lichtblitze (≤ 3 Wechsel/s); die Kopplung an die Lautstärke folgt nach der letzten Ausbaustufe (DEC-012, TASK-178).
     acceptance: Helligkeitsänderung ≤ 3 Wechsel pro Sekunde mit weichem Übergang (Prüfung gegen WCAG 2.3.1); Pulsieren nur während der Ausgabe.
     verification: [unit, review]
     source: [ANZ-11]

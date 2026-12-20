@@ -137,7 +137,8 @@ def test_jede_endgueltige_loeschung_steht_im_journal(tmp_path):
     dateien = {z["datei"] for z in journal(wurzel) if z.get("op") == "aufbewahrung"}
     assert dateien == {f"wortlaut/{alt.name}", f"brain/.gk/versionen/{version.name}",
                        f"brain/.gk/papierkorb/{korb.name}"}
-    assert all(z["status"] == "geloescht" for z in journal(wurzel) if z.get("op") == "aufbewahrung")
+    for datei in dateien:  # erst die Absicht, dann das Ergebnis (SEC-04)
+        assert [z["status"] for z in journal(wurzel) if z.get("datei") == datei] == ["geplant", "geloescht"]
 
 
 # ── Konfiguration: 0 heißt „nie löschen“ ────────────────────────────────────────────────────────────────

@@ -57,7 +57,8 @@ _LEER = (" \t\ufeff\u00a0\u200b\u200c\u200d\u2060\u3000\x0b\x0c\u00ad\x85\u2000\
 _ZELLGRENZE = ",;\t|\n\r"
 _TRENNER = (",", ";", "\t", "|")
 _ZAHL = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
-_DEZIMALFORMEL = re.compile(r"[=+\-@],\d")
+# ``=,1``, ``+,5*2``: Formel mit Dezimalkomma; ``-,5,7`` (Zelle ``-`` vor einer Zahl) bleibt unverändert
+_DEZIMALFORMEL = re.compile(r"=,\d|[+\-@],\d+[^\d,;|\s.]")
 _VERZ = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
 

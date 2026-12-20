@@ -3,7 +3,7 @@ id: TASK-151
 type: TASK
 title: "Stufe 1a: Härtung Prozessaufsicht Gedächtnis-Dienst (F-02..F-06 TASK-133, SEC-F-32..35 des Audits)"
 level: C
-parent: EPIC-110
+parent: EPIC-181
 depends_on: []
 sprint: null
 release: "0.1.0"
@@ -15,6 +15,7 @@ change:
   summary: "docs/reviews/REVIEW-2026-12-20-task-133-145.md F-02..F-07; docs/reviews/SECURITY-2026-12-20-task-133.md SEC-F-32..35 (Nummern des Audits)"
 history:
   - { ts: 2026-12-20T02:00:00Z, by: R4, event: created, to: backlog, note: "aus den Berichten vom 2026-12-20 (Zeit geschätzt)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

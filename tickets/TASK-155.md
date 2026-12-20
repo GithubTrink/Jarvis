@@ -3,7 +3,7 @@ id: TASK-155
 type: TASK
 title: "Stufe 1a: Härtung „Verlauf löschen“: Erststand-Randfall, Ordnerlinks, Suchindex, Kennungen, Sperrfrist (K-02..K-07, N-04, N-05, SEC-F-47/48)"
 level: C
-parent: EPIC-110
+parent: EPIC-181
 depends_on: [TASK-143]
 sprint: null
 release: "0.1.0"
@@ -15,6 +15,7 @@ change:
   summary: "docs/reviews/REVIEW-2026-12-20-task-140-141-143.md K-02..K-07, N-04, N-05; docs/reviews/SECURITY-2026-12-20-task-140-141-143.md SEC-F-47, SEC-F-48"
 history:
   - { ts: 2026-12-20T06:30:00Z, by: R4, event: created, to: backlog, note: "aus den Berichten vom 2026-12-20 (Zeit geschätzt)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

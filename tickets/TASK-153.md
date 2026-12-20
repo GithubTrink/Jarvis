@@ -3,7 +3,7 @@ id: TASK-153
 type: TASK
 title: "Stufe 1a: Härtung Filterregeln Tags/Anker: Ziffernregel nur für Tags, Anker-Filter auf echte Ankerformen, Datums-Fehlalarm"
 level: C
-parent: EPIC-110
+parent: EPIC-181
 depends_on: []
 sprint: null
 release: "0.1.0"
@@ -15,6 +15,7 @@ change:
   summary: "docs/reviews/REVIEW-2026-12-20-task-140-141-143.md F-02, F-07, N-01, N-02; TASK-141 „Weitere Funde (2. Prüfrunde)“"
 history:
   - { ts: 2026-12-20T05:00:00Z, by: R4, event: created, to: backlog, note: "aus den Berichten vom 2026-12-20 (Zeit geschätzt)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

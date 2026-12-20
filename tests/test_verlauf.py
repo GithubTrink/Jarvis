@@ -41,6 +41,9 @@ def test_mem004_wortlaut_nach_tag_acht_geloescht_zusammenfassung_bleibt_und_gest
     assert (tmp_path / "wortlaut" / "2026-12-17.jsonl").exists()  # der Wächter unten ist nur mit Vorbedingung wirksam
     uhr.vorspulen(timedelta(days=7))
     v.protokolliere("user", "heute")
+    assert (tmp_path / "wortlaut" / "2026-12-17.jsonl").exists()  # Schreiben löscht nichts mehr (TASK-136, F-01)
+    from jarvis.core.aufbewahrung import Aufbewahrung
+    Aufbewahrung(tmp_path, uhr, verlauf=v).taeglich()  # die Löschung gehört dem täglichen Auftrag, mit Journal
     assert not (tmp_path / "wortlaut" / "2026-12-17.jsonl").exists()
     assert (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").exists()
 

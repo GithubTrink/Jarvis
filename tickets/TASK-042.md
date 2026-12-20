@@ -4,7 +4,7 @@ id: TASK-042
 type: TASK
 title: "Antwortvorgabe: keine Aktion ohne Werkzeugergebnis bestätigen, keine geratenen Zeitangaben"
 level: C
-parent: STORY-009
+parent: EPIC-181
 depends_on: [TASK-018]
 sprint: null
 release: "0.1.0"
@@ -84,6 +84,7 @@ history:
   - { ts: 2026-12-17T16:05:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe ganze Stufe 1" }
   - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (wartet auf TASK-026: Kriterium 1 braucht den Orchestrator; PO-Entscheidung zur Verschiebung offen)" }
   - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: backlog, to: backlog, note: "Bewertung der offenen Tickets durch PO 2026-12-18: zurückgestellt, erst bei Bedarf (042/067 mit TASK-030)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

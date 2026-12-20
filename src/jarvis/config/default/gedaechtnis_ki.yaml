@@ -63,7 +63,9 @@ start: kern
 
 # Aufbewahrung (TASK-136, DEC-008): täglicher Auftrag `aufbewahrung` ohne Modell. 0 bedeutet NIE löschen (nicht sofort).
 # Der Erststand unter versionen/erststand/ wird nie bereinigt. Grenzen: wortlaut_tage 1..30, versionen_tage 1..365,
-# versionen_laeufe 10..10000, papierkorb_tage 1..365.
+# versionen_laeufe 10..10000, papierkorb_tage 30..365 (Jarvis sagt zu, Gelöschtes sei 30 Tage wiederherstellbar).
+# ACHTUNG wortlaut_tage: 0 hält den rohen Wortlaut der Gespräche (personenbezogen) unbegrenzt und auch in jedem
+# lokalen Stand der Platte; der Wortlaut kommt nie in die Sicherung. Nur setzen, wenn das gewollt ist.
 aufbewahrung:
   wortlaut_tage: 7              # Wortlaut des Gesprächs (wortlaut/)
   versionen_tage: 30            # Vorzustände (brain/.gk/versionen/)

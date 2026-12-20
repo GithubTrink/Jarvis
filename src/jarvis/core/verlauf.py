@@ -12,6 +12,7 @@ kommt durch). Alles Geschriebene läuft durch den Schwärzer (A-9).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
@@ -214,24 +215,32 @@ class Verlauf:
                 return ""
             stand[0] += 1
             stand[2] += 1
-        self.bereinige()
         return kennung
 
-    def bereinige(self, melde: Callable[[Path], None] | None = None) -> int:
+    def bereinige(self, journal: Callable[[str, str], None] | None = None) -> int:
         """Löscht Wortlaut, der älter als ``wortlaut_tage`` (Vorgabe 7) Tage ist (die Tageszusammenfassung bleibt);
-        ``0`` heißt nie löschen. ``melde`` bekommt jede endgültig gelöschte Datei (Journal, TASK-136)."""
-        if self._wortlaut_tage <= 0:
+        ``0`` heißt nie löschen. Das Löschen gehört dem Auftrag ``aufbewahrung`` (TASK-136); ``journal(pfad, status)``
+        bekommt je Datei ``geplant`` (vor dem Löschen, scheitert es, bleibt die Datei) und danach ``geloescht``
+        beziehungsweise ``fehlgeschlagen``. Symlinks (auch ``wortlaut/``) werden nie gefolgt."""
+        if self._wortlaut_tage <= 0 or self._wortlaut.is_symlink() or not self._wortlaut.is_dir():
             return 0
         grenze = self._uhr.jetzt().date() - timedelta(days=self._wortlaut_tage)
         entfernt = 0
         for muster in ("*.jsonl", "*.abschnitt"):
-            for pfad in self._wortlaut.glob(muster) if self._wortlaut.is_dir() else ():
+            for pfad in sorted(self._wortlaut.glob(muster)):
                 tag = _tag(pfad.stem)
-                if tag is None or tag >= grenze:
+                if tag is None or tag >= grenze or pfad.is_symlink():
                     continue
-                pfad.unlink(missing_ok=True)
-                if melde is not None:
-                    melde(pfad)
+                rel = f"wortlaut/{pfad.name}"
+                try:
+                    if journal is not None:
+                        journal(rel, "geplant")
+                    pfad.unlink(missing_ok=True)
+                except OSError:
+                    continue
+                if journal is not None:
+                    with contextlib.suppress(OSError):
+                        journal(rel, "geloescht" if not pfad.exists() else "fehlgeschlagen")
                 entfernt += muster == "*.jsonl"
         return entfernt
 
@@ -272,13 +281,17 @@ class Verlauf:
                 continue
         return aus
 
+    def _woche_tage(self) -> int:
+        """Tage für „woche“: höchstens eine Woche, nie mehr als der Wortlaut aufbewahrt wird (``0`` = nie gelöscht)."""
+        return min(WORTLAUT_TAGE, self._wortlaut_tage) if self._wortlaut_tage > 0 else WORTLAUT_TAGE
+
     def zeigen(self, zeitraum: str) -> tuple[str, str]:
         """(Markdown für die Anzeige, kurzer Sprechtext) für „heute“, „gestern“ oder „woche“."""
         if zeitraum not in _ZEITRAEUME:
             return "", KEIN_VERLAUF
         heute = self._uhr.jetzt().date()
         tage = [heute] if zeitraum == "heute" else [heute - timedelta(days=1)] if zeitraum == "gestern" else [
-            heute - timedelta(days=i) for i in range(WORTLAUT_TAGE)]
+            heute - timedelta(days=i) for i in range(self._woche_tage())]
         teile, erste = [], ""
         for tag in tage:
             zusammen = self._zusammenfassung(tag)

@@ -77,7 +77,8 @@ class Arbeiter:
         self._auftraege = Auftragsordner(self._wurzel / "gk", uhr)
         self._notbremse = Notbremse(self._wurzel / "gk", uhr)
         self._letzter_herzschlag: datetime | None = None
-        self.statistik = Tagstatistik(self._wurzel, uhr, schwelle=schwelle)
+        self.statistik = Tagstatistik(self._wurzel, uhr, schwelle=schwelle,
+                                     wortlaut_tage=(aufbewahrung or KiAufbewahrung()).wortlaut_tage)
         self.themenpflege = Themenpflege(self._wurzel, uhr, self._schreiber, self._auftraege, self.statistik,
                                          freigabe or Freigabe())
         self.tagpflege = Tagpflege(self._wurzel, uhr, self._schreiber, self._auftraege)

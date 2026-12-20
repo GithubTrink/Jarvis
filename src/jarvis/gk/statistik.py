@@ -51,10 +51,12 @@ def _stand(pfad: Path) -> str | None:
 
 
 class Tagstatistik:
-    def __init__(self, wurzel: Path, uhr: Uhr, *, schwelle: float = SCHWELLE) -> None:
+    def __init__(self, wurzel: Path, uhr: Uhr, *, schwelle: float = SCHWELLE,
+                 wortlaut_tage: int = WORTLAUT_TAGE) -> None:
         self._wurzel = Path(wurzel)
         self._uhr = uhr
         self.schwelle = schwelle
+        self._wortlaut_tage = wortlaut_tage  # wie ``aufbewahrung.wortlaut_tage``; 0 = nie gelöscht, alles zählt
         self._index = self._wurzel / "index.sqlite"
         self.gelesen = 0  # gelesene Quelldateien seit dem Start (Nachweis für den Abgleich)
 
@@ -71,7 +73,8 @@ class Tagstatistik:
 
     def _quellen(self) -> Iterator[tuple[str, str, Path]]:
         """``(Name, Quelle, Pfad)`` aller Dateien, die zählen: Wortlaut der letzten Tage, alle Tagesnotizen."""
-        grenze = (self._uhr.jetzt().date() - timedelta(days=WORTLAUT_TAGE)).isoformat()
+        grenze = ((self._uhr.jetzt().date() - timedelta(days=self._wortlaut_tage)).isoformat()
+                  if self._wortlaut_tage > 0 else "")
         for pfad in sorted((self._wurzel / "wortlaut").glob("*.jsonl")):
             if _DATUM.match(pfad.stem) and pfad.stem >= grenze:
                 yield f"wortlaut/{pfad.name}", "wortlaut", pfad

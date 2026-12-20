@@ -4,7 +4,7 @@ id: TASK-054
 type: TASK
 title: "IPC-Server härten: Zeilengröße beim Senden, zweite Instanz, Drosselung"
 level: C
-parent: STORY-012
+parent: EPIC-181
 depends_on: [TASK-019]
 sprint: null
 release: "0.1.0"
@@ -82,6 +82,7 @@ history:
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
   - { ts: 2026-12-18T09:00:00Z, by: R4, event: status, from: ready, to: blocked, note: "Kriterien 1-4 erfüllt (Kritiker, G8 bestanden); Kriterium 5 Systemtest nach TASK-035" }
   - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (wartet auf TASK-035: Systemtest ss, Socket 0600)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

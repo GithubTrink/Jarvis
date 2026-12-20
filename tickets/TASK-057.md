@@ -4,7 +4,7 @@ id: TASK-057
 type: TASK
 title: "Audioeingang härten: Quellbindung, Debug-Löschung über Neustart, Fehlerereignis"
 level: C
-parent: STORY-012
+parent: EPIC-181
 depends_on: [TASK-020]
 sprint: null
 release: "0.1.0"
@@ -81,6 +81,7 @@ history:
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
   - { ts: 2026-12-18T12:00:00Z, by: R4-BE, event: status, from: ready, to: blocked, note: "Kriterien 1-4 erfüllt (Kritiker G4/G7, G8 bestanden nach M-1/M-2); Kriterium 5 Gerätetest wartet auf PO" }
   - { ts: 2026-12-18T22:30:00Z, by: PO, event: status, to: backlog, note: "PO: zurück in den Backlog bis nach dem Prototyp-Durchstich; vorher: blocked (PO: Gerätetest echo-cancel am echten Mikrofon, Kriterium 5)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

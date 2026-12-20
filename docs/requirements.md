@@ -98,7 +98,7 @@ Befehle werden lokal und ohne Sprachmodell erkannt und sofort ausgeführt.
 | ANZ-08 | Die Anzeige kann ein Kamerabild mit Einblendungen zeigen. | K | 5 | F-08 |
 | ANZ-09 | Die Anzeige ist eine eigene Desktop-App (PySide6), die nur anzeigt – ohne Menüs, Symbolleisten oder Fensterrahmen. Sie darf einen ganzen Monitor füllen. | M | 1 | F-07, F-19 |
 | ANZ-10 | Die Anzeige lässt sich mit der Maus bedienen, z. B. ein gerendertes 3D-Modell drehen und zoomen. Später übernehmen Gesten diese Bedienung (FAE-02). | S | 3 | – |
-| ANZ-11 | Während der Sprachausgabe pulsiert der Ring der Anzeige blau im Takt der Lautstärke – sanft, ohne harte Lichtblitze. | M | 1 | F-49; Ring statt Hintergrund: PO 2026-12-18, TASK-090/TASK-034 |
+| ANZ-11 | Während der Sprachausgabe pulsiert der Ring der Anzeige blau mit fester, sanfter Periode (2 × 450 ms), ohne harte Lichtblitze (≤ 3 Wechsel/s); die Kopplung an die Lautstärke folgt nach der letzten Ausbaustufe (DEC-012, TASK-178). | M | 1 | F-49; Ring statt Hintergrund: PO 2026-12-18, TASK-090/TASK-034 |
 | ANZ-12 | **Schrittansicht:** Im Modus „Schritt für Schritt“ zeigt die Anzeige alle Schritte nummeriert, hebt den aktuellen hervor und markiert erledigte. | M | 1 | F-50 |
 | ANZ-13 | **Verlauf ansehen:** Auf Wunsch zeigt die Anzeige den Gesprächsverlauf scrollbar in einem eigenen Fenster. Ist unklar, welcher Teil gemeint ist, fragt Jarvis nach Zeitraum (heute, gestern …) oder Thema und stellt den Teil zusammen. | M | 1 | F-18 |
 

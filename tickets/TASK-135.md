@@ -3,7 +3,7 @@ id: TASK-135
 type: TASK
 title: "Stufe 1a: Härtung Gedächtnis: Injektions-Testsatz erweitern, Auffälligkeitsfilter, Katalog als Fremdinhalt"
 level: C
-parent: EPIC-110
+parent: EPIC-181
 depends_on: [TASK-121, TASK-120]
 sprint: null
 release: "0.1.0"
@@ -15,6 +15,7 @@ change:
   summary: "Stufe 1a, Zerlegung 1a-25 aus docs/discovery/stufe-1a-konzept.md §18"
 history:
   - { ts: 2026-12-19T00:00:00Z, by: R4, event: created, to: backlog, note: "aus Konzept Stufe 1a (1a-25)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

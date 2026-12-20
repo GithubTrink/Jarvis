@@ -240,7 +240,7 @@ def _pruefe_inhalt(datei: str, wert) -> None:
 
 
 AUFBEWAHRUNG_GRENZEN = {"wortlaut_tage": (1, 30), "versionen_tage": (1, 365), "versionen_laeufe": (10, 10000),
-                        "papierkorb_tage": (1, 365)}
+                        "papierkorb_tage": (30, 365)}
 BETRIEBSARTEN = frozenset({"probe", "auto"})
 STARTWEGE = frozenset({"kern", "extern"})
 EMPFAENGER = frozenset({"frei_extern", "anthropic", "lokal", "aus"})

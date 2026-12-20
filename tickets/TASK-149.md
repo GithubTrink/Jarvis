@@ -3,7 +3,7 @@ id: TASK-149
 type: TASK
 title: "Stufe 1a: Härtung Antworterkennung der Dateiausgabe (F-16, F-17)"
 level: C
-parent: EPIC-110
+parent: EPIC-181
 depends_on: []
 sprint: null
 release: "0.1.0"
@@ -15,6 +15,7 @@ change:
   summary: "docs/reviews/REVIEW-2026-12-20-haertung-144-145-146.md F-16, F-17"
 history:
   - { ts: 2026-12-20T02:00:00Z, by: R4, event: created, to: backlog, note: "aus den Berichten vom 2026-12-20 (Zeit geschätzt)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

@@ -47,13 +47,14 @@ REGELN: tuple[Regel, ...] = (
 
 class Aufbewahrung:
     def __init__(self, wurzel: Path, uhr: Uhr, fristen: KiAufbewahrung | None = None, *,
-                 schreiber: Schreiber | None = None, gleiche_ab: Sequence[Callable[[], None]] = (),
+                 schreiber: Schreiber | None = None, verlauf: Verlauf | None = None,
+                 gleiche_ab: Sequence[Callable[[], None]] = (),
                  melde: Callable[[str], None] | None = None) -> None:
         self._wurzel = Path(wurzel)
         self._uhr = uhr
         fristen = fristen or (schreiber.fristen if schreiber is not None else KiAufbewahrung())
         self._schreiber = schreiber or Schreiber(self._wurzel, uhr, fristen=fristen)
-        self._verlauf = Verlauf(self._wurzel, uhr, wortlaut_tage=fristen.wortlaut_tage)
+        self._verlauf = verlauf or Verlauf(self._wurzel, uhr, wortlaut_tage=fristen.wortlaut_tage)
         self._gleiche_ab = tuple(gleiche_ab)
         self._melde = melde
         self._hinweise: list[str] = []  # ohne ``melde``: Hinweise zum Abholen (Kern)
@@ -86,13 +87,11 @@ class Aufbewahrung:
 
     def _erledigt(self, tag: str) -> bool:
         stand = self._schreiber.stand_wert(STAND_SCHLUESSEL)
-        return isinstance(stand, dict) and str(stand.get("tag", "")) >= tag
+        return isinstance(stand, dict) and stand.get("tag") == tag
 
     def _bereinige(self) -> None:
         self._schreiber.bereinige()  # Vorzustände und Papierkorb; schreibt die Journalzeilen selbst
-        entfernt: list[str] = []
-        self._verlauf.bereinige(lambda pfad: entfernt.append(f"wortlaut/{pfad.name}"))
-        self._schreiber.journal_loeschungen(entfernt)
+        self._verlauf.bereinige(self._schreiber.loeschjournal())
         self._verlauf.gleiche_index_ab()
         for gleiche in self._gleiche_ab:
             gleiche()

@@ -4,7 +4,7 @@ id: TASK-053
 type: TASK
 title: "CI-Lieferkette: srt ohne ungehashten Build, pip-audit-Pflicht in der CI"
 level: C
-parent: STORY-012
+parent: EPIC-181
 depends_on: [TASK-038]
 sprint: null
 release: "0.1.0"
@@ -80,6 +80,7 @@ history:
   - { ts: 2026-12-17T19:00:00Z, by: R4, event: created, to: backlog, note: "Funde Kritiker TASK-038" }
   - { ts: 2026-12-17T23:30:00Z, by: PO, event: status, from: backlog, to: ready, note: "Freigabe PO: alle Backlog-Tickets" }
   - { ts: 2026-12-18T18:00:00Z, by: PO, event: status, from: ready, to: backlog, note: "Bewertung der offenen Tickets durch PO 2026-12-18: zurückgestellt, erst bei Bedarf (042/067 mit TASK-030)" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung

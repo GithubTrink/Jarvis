@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: []
 sprint: null
 release: "0.1.0"
-status: review
+status: done
 owner: R4-BE
 change:
   reason: improvement
@@ -18,6 +18,7 @@ history:
   - { ts: 2026-12-20T20:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "PO: „ja, mach weiter“ (2026-12-20), Freigabe zur Umsetzung (Zeit geschätzt)" }
   - { ts: 2026-12-20T20:10:00Z, by: R4-BE, event: status, from: ready, to: in-arbeit, note: "Umsetzung begonnen (Zeit geschätzt)" }
   - { ts: 2026-12-20T20:40:00Z, by: R4-BE, event: status, from: in-arbeit, to: review, note: "umgesetzt; ci/local, Kritiker und Security-Auditor stehen aus (Zeit geschätzt)" }
+  - { ts: 2026-12-21T00:15:00Z, by: R10, event: status, from: review, to: done, note: "G8 bestanden nach Nachprüfung 3; SEC-F-91 als TASK-180 im Backlog" }
 ---
 
 ## Beschreibung
@@ -30,7 +31,7 @@ history:
 - [x] `entschaerfe_csv` zerlegt die Zellen mit dem csv-Modul (ohne Handparser) und setzt `'` vor jedes Formelzeichen `= + - @` (auch nach Leerraum, BOM, NBSP, Tabulator, leerem Zitat)
 - [x] Die Ausgabe ist für jedes Trennzeichen `, ; Tab |` mit und ohne `skipinitialspace` geprüft: keine Zelle beginnt mit einem Formelzeichen (Test mit Fuzz-Korpus, mindestens die Belege F-19, F-20, SEC-F-30..32)
 - [x] Normale Zellen bleiben byte-gleich; Tests aus TASK-144 bleiben grün
-- [ ] `ci/local` grün; Kritiker und Security-Auditor geben frei
+- [x] `ci/local` grün; Kritiker und Security-Auditor geben frei (Nachprüfung 3: G8 bestanden)
 
 ## Notizen & Entscheidungen
 - 2026-12-20: angelegt (Entwurf der Kriterien, Freigabe durch den PO steht aus).

@@ -4,7 +4,7 @@ id: TASK-086
 type: TASK
 title: "Anzeige: Inline-Auszeichnung in der Langfassung (Fett, Inline-Code) ohne RichText"
 level: C
-parent: STORY-008
+parent: EPIC-181
 depends_on: [TASK-033]
 sprint: null
 release: "0.1.0"
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T15:00:00Z, by: R4, event: created, to: backlog, note: "Funde aus TASK-026" }
+  - { ts: 2026-12-21T00:30:00Z, by: PO, event: moved, note: "PO: Härtung/Restbefunde nach der letzten Ausbaustufe; Eltern EPIC-181" }
 ---
 
 ## Beschreibung
