@@ -410,7 +410,7 @@ def test_swr_core_008_mute_ignoriert_aeusserungen_und_weiter_hebt_ihn_auf():
     _lauf(ablauf())
 
 
-def test_swr_core_008_weiter_in_19_von_20_aufnahmen():
+def test_swr_core_008_logik_weiter_zaehlt_19_von_20_fake_texten_keine_aufnahmen():
     async def ablauf():
         texte = ["Jarvis weiter"] * 19 + ["Jarvis Wetter"]
         vosk = FakeErkenner(*texte)

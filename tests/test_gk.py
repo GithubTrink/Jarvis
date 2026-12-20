@@ -52,7 +52,8 @@ def test_kern_mit_nicht_startendem_arbeiter_arbeitet_wie_vorher(tmp_path):
     g, ordner, _ = aufbau(tmp_path)  # kein Herzschlag = kein Arbeiter
     assert g.aufraeumen(DIALOG) is not None
     assert (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").exists()
-    assert "Bello" in (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
+    assert "Bello" in _eingang(tmp_path)  # TASK-152: Vorschlag statt Profil
+    assert not (tmp_path / "memory" / "users" / "stefan.md").exists()
     assert dateien(ordner.offen) == []
 
 
@@ -145,7 +146,7 @@ def test_merk_dir_wirkt_sofort_auch_bei_lebendem_arbeiter(tmp_path):
 def _rueckfall_geprueft(tmp_path, g):
     notiz = (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").read_text(encoding="utf-8")
     assert notiz.count("Es ging um den Cronjob.") == 1
-    profil = (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
+    profil = _eingang(tmp_path)  # TASK-152: Merkpunkt aus der Zusammenfassung ist Vorschlag, nicht Profil
     assert profil.count("Bello") == 1
     assert "quelle: rueckfall" in (tmp_path / "brain" / "memory" / "_eingang" / "unsortiert.md").read_text(
         encoding="utf-8")
@@ -229,7 +230,7 @@ def test_arbeiter_fuehrt_den_testplan_ueber_den_schreiber_aus_ohne_netz(tmp_path
     themen = list((tmp_path / "brain" / "memory" / "themen").glob("memory_*.md"))
     assert len(themen) == 1  # Test-Plan: ein Thema mit einem Fakt aus dem Auftrag
     assert "Bello" in themen[0].read_text(encoding="utf-8")
-    assert "Bello" in (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
+    assert "Bello" in _eingang(tmp_path)  # TASK-152: Vorschlag statt Profil
     assert dateien(ordner.ergebnisse) == [] and len(dateien(ordner.erledigt)) == 1
     zeilen = [json.loads(z) for p in (tmp_path / "brain" / ".gk" / "journal").glob("*.jsonl")
               for z in p.read_text(encoding="utf-8").splitlines()]
@@ -260,11 +261,17 @@ def test_der_arbeiter_hat_keinen_openrouter_schluessel_und_keinen_netzcode():
 
 
 def _profil(tmp_path):
-    return "".join(p.read_text(encoding="utf-8") for p in sorted((tmp_path / "memory" / "users").glob("*.md")))
+    # TASK-152 (SEC-F-31): Merkpunkte aus Zusammenfassungen sind Vorschlag im Eingang, nicht Profil
+    return _eingang(tmp_path)
+
+
+def _eingang(tmp_path):
+    datei = tmp_path / "brain" / "memory" / "_eingang" / "vorschlaege.md"
+    return datei.read_text(encoding="utf-8") if datei.is_file() else ""
 
 
 def _journalzeilen(tmp_path):
-    return (tmp_path / "memory" / "journal.jsonl").read_text(encoding="utf-8").splitlines()
+    return [z for z in _eingang(tmp_path).splitlines() if "Merkpunkt aus Zusammenfassung" in z]
 
 
 def test_frist_laeuft_ab_waehrend_der_arbeiter_plant_dann_schreibt_nur_der_rueckfall(tmp_path):

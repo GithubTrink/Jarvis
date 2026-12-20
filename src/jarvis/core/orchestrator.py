@@ -41,6 +41,7 @@ from jarvis.core.text import antwort_text, normalisiere
 from jarvis.core.verlauf import Verlauf
 from jarvis.model.port import Abbruchsignal, Modell, Nutzung
 
+WIEDERHERSTELLEN_BEITRAG_MAX = 2000  # Zeichen je wiederhergestelltem Beitrag (SEC-F-82)
 DIALOG_MAX = 20  # Beiträge (je Frage und Antwort einer), älteste fallen heraus
 OFFLINE_MELDUNG = "Ich bin gerade offline. Befehle gehen weiter, Fragen später wieder."
 EBENEN = ("ebene_1", "ebene_2", "ebene_3")
@@ -101,6 +102,30 @@ class Orchestrator:
         self._dialog: list[Beitrag] = []
         self._dialog_tage: set[str] = set()  # Tage, deren Inhalt im Gesprächsspeicher steht (SEC-F-46)
         self.offline = False
+
+    def stelle_wieder_her(self) -> int:
+        """Nach einem Neustart des Kerns: Gesprächsspeicher aus dem Wortlaut des laufenden Abschnitts (SWR-CORE-017).
+
+        Gibt die Zahl der Beiträge zurück. Ein bereits begonnener Dialog wird nicht überschrieben."""
+        if self._verlauf is None:
+            return 0
+        with self._sperre:
+            if self._dialog:
+                return 0
+            beitraege = [Beitrag(rolle, text[:WIEDERHERSTELLEN_BEITRAG_MAX])
+                         for rolle, text in self._verlauf.letzter_dialog(DIALOG_MAX)]
+            gesamt_max = self._gedaechtnis.e.verdichten_ab_zeichen if self._gedaechtnis is not None else 6000
+            while len(beitraege) > 1 and sum(len(b.text) for b in beitraege) > gesamt_max:
+                beitraege.pop(0)  # die ältesten fallen heraus, bis die Gesamtlänge passt
+            while beitraege and beitraege[0].rolle != "user":  # der Dialog beginnt mit einer Frage
+                beitraege.pop(0)
+            if not beitraege:
+                return 0
+            self._dialog = beitraege
+            if self._gedaechtnis is not None:
+                self._dialog_tage.add(self._gedaechtnis.jetzt().date().isoformat())
+                self._zuletzt, self._aufgeraeumt = self._gedaechtnis.jetzt(), False
+            return len(beitraege)
 
     def ordne_zu(self, text: str) -> Weg:
         return Weg.MODELL if self._befehle.erkenne(text) is None else Weg.BEFEHL

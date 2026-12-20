@@ -13,12 +13,15 @@ Das Modell liefert höchstens Titel und Format; Pfad, Dateiname und Inhalt besti
 - PDF (TASK-127): Der geschwärzte Text geht an einen kurzlebigen Hilfsprozess (``jarvis.core.pdf``); schlägt er fehl,
   wird vor dem Reservieren des Namens abgebrochen – es bleibt keine Teildatei zurück. Ist ``md`` in der Positivliste,
   legt der Kern stattdessen Markdown ab und meldet es (``Geschrieben.ersatz``, DEC-008, Konzept FF-14).
-- CSV: Zellen, die mit ``= + - @`` oder Tabulator beginnen, bekommen ein ``'`` vorangestellt (Formelschutz).
+- CSV: Zellen, die in irgendeiner Lesart (Trennzeichen ``, ; Tab |``) mit ``= + - @`` beginnen, bekommen ein ``'``
+  vor das Formelzeichen (Formelschutz, csv-Modul, TASK-148).
 """
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 import logging
 import os
@@ -47,8 +50,12 @@ ENDUNG = {"md": "md", "pdf": "pdf", "txt": "txt", "csv": "csv", "json": "json", 
 _REINER_TEXT = ("txt", "csv", "json", "yaml")
 _FORMEL = "=+-@"
 _ZEILENENDE = "\n\r"
-_LEER = " \t\ufeff\u00a0"  # führende „unsichtbare“ Zeichen einer Zelle
+# führende „unsichtbare“ Zeichen einer Zelle (SEC-F-79): BOM, NBSP, Nullbreite (U+200B..200D, U+2060), VT, FF, weicher
+# Bindestrich, Unicode-Leerraum (U+2000..200A, 202F, 205F, 3000, 1680, 180E, 85, 2028/2029)
+_LEER = (" \t\ufeff\u00a0\u200b\u200c\u200d\u2060\u3000\x0b\x0c\u00ad\x85\u2000\u2001\u2002\u2003\u2004\u2005\u2006"
+         "\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u1680\u180e")
 _ZELLGRENZE = ",;\t|\n\r"
+_TRENNER = (",", ";", "\t", "|")
 _ZAHL = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
 _VERZ = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
@@ -76,61 +83,86 @@ def dateiname_aus_titel(titel: str) -> str:
     return rein or "notiz"
 
 
+def _zellanfaenge(text: str, kandidaten: list[int], marke: str, zitiert: frozenset[int] = frozenset()) -> set[int]:
+    """Welche Kandidaten (Positionen eines Formelzeichens) stehen in irgendeiner Lesart am Anfang einer Zelle?
+
+    Vor jeden Kandidaten kommt ``marke``; das csv-Modul liest den Text mit jedem Trennzeichen, mit und ohne
+    ``skipinitialspace``. Beginnt eine gelesene Zelle (nach Leerraum) mit der Marke, ist der Kandidat ein Zellanfang.
+    Die Marken bleiben in Lesereihenfolge; so wird die Zelle dem Kandidaten zugeordnet, ohne Positionen zu verfolgen.
+    Steht der Kandidat direkt hinter einem Anführungszeichen (``zitiert``), sind Zeilenumbruch, Tab und Trennzeichen
+    Zellinhalt: dann wird die ganze Zelle geprüft und nicht an der ersten Zellgrenze abgeschnitten (SEC-F-77).
+    """
+    gefunden: set[int] = set()
+    markiert: list[str] = []
+    letzte = 0
+    for p in kandidaten:
+        markiert.append(text[letzte:p])
+        markiert.append(marke)
+        letzte = p
+    markiert.append(text[letzte:])
+    voll = "".join(markiert)
+    for trenner in _TRENNER:
+        for skip in (False, True):
+            nummer = 0  # Zahl der Marken in den bisher gelesenen Zellen = Index des nächsten Kandidaten
+            try:
+                for zeile in csv.reader(io.StringIO(voll, newline=""), delimiter=trenner, skipinitialspace=skip):
+                    for zelle in zeile:
+                        anzahl = zelle.count(marke)
+                        if anzahl and zelle.lstrip(_LEER).startswith(marke):
+                            rest = zelle.replace(marke, "").lstrip(_LEER)
+                            if kandidaten[nummer] in zitiert:
+                                teil = rest
+                            else:
+                                # Tab bleibt Zellinhalt: in den Lesarten mit anderem Trenner ist ``=<Tab>x`` eine Formel
+                                teil = re.split(r"[,;|\r\n]", rest, maxsplit=1)[0]
+                            if len(teil) > 1 and not _ZAHL.fullmatch(teil):
+                                gefunden.add(kandidaten[nummer])
+                        nummer += anzahl
+            except csv.Error:  # z. B. zu große Zelle: im Zweifel alle Kandidaten schützen
+                return set(kandidaten)
+    return gefunden
+
+
 def entschaerfe_csv(text: str) -> str:
     """Stellt Zellen, die wie eine Formel beginnen, ein ``'`` voran (Tabellenkalkulation führt sonst Formeln aus).
 
-    Zellgrenzen sind ``,`` ``;`` Tabulator ``|`` und Zeilenende. Führende Leerzeichen und Tabulatoren zählen nicht:
-    Entscheidend ist das erste andere Zeichen der Zelle. Reine Zahlen (``-5``) und einzelne Zeichen (``-``) bleiben
-    unverändert; Anführungszeichen und ``""`` zählen mit.
+    Lesart-unabhängig (TASK-148): Der Text wird mit dem csv-Modul für jedes Trennzeichen (``,`` ``;`` Tab ``|``) mit und
+    ohne ``skipinitialspace`` gelesen. Beginnt in irgendeiner Lesart eine Zelle nach Leerraum (Leerzeichen, Tab, BOM,
+    NBSP) mit ``= + - @``, steht das ``'`` am Anfang des Leerraums vor diesem
+    Zeichen (nach der letzten Zellgrenze, also auch nach einem Tabulator). Reine Zahlen (``-5``) und einzelne Zeichen
+    (``-``) sowie alle anderen Zellen bleiben byte-gleich.
     """
-    aus: list[str] = []
-    n = len(text)
-    i = 0
-    anfang = True
-    zitiert = False
-    while i < n:
-        c = text[i]
-        if zitiert:
-            aus.append(c)
-            if c == '"':
-                if i + 1 < n and text[i + 1] == '"':
-                    aus.append('"')
-                    i += 1
-                else:
-                    zitiert = False
-            i += 1
+    if text.startswith("\ufeff"):  # BOM am Dateianfang: das csv-Modul läse ``\ufeff"`` sonst als unzitiertes Feld
+        return "\ufeff" + entschaerfe_csv(text[1:])
+    kandidaten: list[int] = []
+    zitiert: set[int] = set()
+    stellen: dict[int, int] = {}  # Kandidat → Einfügestelle (Anfang des führenden Leerraums nach der Zellgrenze)
+    for p, c in enumerate(text):
+        if c not in _FORMEL:
             continue
-        if anfang and c not in _ZEILENENDE:
-            j = i
-            while j < n and text[j] in _LEER:
-                j += 1
-            if j < n and text[j] == '"':
-                aus.append(text[i:j + 1])
-                zitiert = True
-                anfang = False
-                # Inhalt bis zum schließenden Anführungszeichen; ``""`` ist ein Zeichen der Zelle (CSV-Escape)
-                inhalt = re.match(r'(?:[^"]|"")*', text[j + 1:]).group(0).replace('""', '"')  # type: ignore[union-attr]
-                inhalt = inhalt.lstrip(_LEER)
-                if len(inhalt) > 1 and inhalt[0] in _FORMEL and not _ZAHL.fullmatch(inhalt):
-                    aus.append("'")
-                i = j + 1
-                continue
-            if j < n and text[j] in _FORMEL and text[j] not in _ZEILENENDE:
-                ende = next((k for k in range(j, n) if text[k] in _ZELLGRENZE), n)
-                zelle = text[j:ende]
-                if len(zelle) > 1 and not _ZAHL.fullmatch(zelle):
-                    aus.append("'")
-                aus.append(text[i:j])  # führende Leerzeichen/Tabulatoren gehören zur Zelle
-                i = j
-                anfang = False
-                continue
-        aus.append(c)
-        if c in _ZELLGRENZE:
-            anfang = True
-        elif not (anfang and c in _LEER):  # führende Leerzeichen lassen die Zelle im Anfangszustand
-            anfang = False
-            anfang = False
-        i += 1
+        q = p - 1
+        while q >= 0 and text[q] in _LEER and text[q] not in _ZELLGRENZE:
+            q -= 1
+        if q < 0 or text[q] in _ZELLGRENZE or text[q] == '"':
+            kandidaten.append(p)
+            stellen[p] = q + 1
+            z = p - 1
+            while z >= 0 and text[z] in _LEER:  # in der zitierten Zelle ist auch ein Tab nur Inhalt
+                z -= 1
+            if z >= 0 and text[z] == '"':
+                zitiert.add(p)
+    if not kandidaten:
+        return text
+    marke = next((chr(c) for c in range(0xE000, 0xF8FF) if chr(c) not in text), None)
+    # ohne freie Marke (unrealistisch) werden alle Kandidaten geschützt
+    treffer = set(kandidaten) if marke is None else _zellanfaenge(text, kandidaten, marke, frozenset(zitiert))
+    aus: list[str] = []
+    letzte = 0
+    for stelle in sorted(stellen[p] for p in treffer):
+        aus.append(text[letzte:stelle])
+        aus.append("'")
+        letzte = stelle
+    aus.append(text[letzte:])
     return "".join(aus)
 
 

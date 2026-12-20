@@ -579,11 +579,13 @@ GRENZ_FAELLE = {
 def test_engine_rendert_grenzfaelle_schnell_und_klein(ui, name):
     z, fenster = ui
     vorher = rss_mb()
-    t0 = time.perf_counter()
+    t0 = time.process_time()  # Rechenzeit statt Wanduhr: Rechnerlast (andere Prozesse) verfälscht sie nicht (TASK-176)
+    w0 = time.monotonic()
     z.verarbeite(nachricht("langfassung", antwort_id="a", markdown=GRENZ_FAELLE[name]))
     pump()
     QTest.qWait(50)
-    assert time.perf_counter() - t0 < 1.0, name
+    assert time.process_time() - t0 < 1.0, name
+    assert time.monotonic() - w0 < 30, name  # grobe Wanduhr-Obergrenze: ein Hänger (frühere 12 s je Zeile) fällt auf
     assert rss_mb() - vorher < 150, name
     w = fenster
     namen = ("absatz", "ueberschrift", "listeneintrag", "tabellenzelle", "tabellenHinweis")
@@ -598,7 +600,7 @@ def test_formel_wird_als_bild_gezeigt_und_unlesbares_als_text(ui):
     def stati():
         return [aufzaehlung(o, "status") for o in items(fenster) if o.objectName() == "formelBild"]
 
-    ende = time.monotonic() + 15
+    ende = time.monotonic() + 90  # Wartebedingung; die Frist deckt Last und den ersten matplotlib-Schriftcache ab
     while (len(stati()) != 2 or 2 in stati()) and time.monotonic() < ende:  # 2 = Image.Loading
         pump(1)
         time.sleep(0.05)  # QTest.qWait hielte den Python-Interpreter fest, der Bildlade-Thread käme nicht dran

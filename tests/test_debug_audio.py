@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from jarvis.config.schema import Vad
-from jarvis.pfade import debug_verzeichnis
+from jarvis.pfade import debug_verzeichnis, jarvis_home
 from jarvis.voice.audio_in import Audioeingang, DateiQuelle
 from jarvis.voice.debug_audio import DebugMitschnitt, datenverzeichnis
 from jarvis.voice.vad import EnergieVad
@@ -30,7 +30,9 @@ def _daten() -> Path:
 
 
 def _alle_dateien() -> list[Path]:
-    return [p for p in _daten().rglob("*") if p.is_file()]
+    """Alle Dateien im Debugverzeichnis und im gesamten Datenverzeichnis ``jarvis_home()`` (SWR-VOICE-008)."""
+    gefunden = {p for wurzel in (_daten(), jarvis_home()) if wurzel.exists() for p in wurzel.rglob("*") if p.is_file()}
+    return sorted(gefunden)
 
 
 def _dialog(uhr: SimulierteUhr, *, debug: bool, mute_ab: int | None = None) -> tuple[Audioeingang, list]:

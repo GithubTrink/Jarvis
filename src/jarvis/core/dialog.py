@@ -38,12 +38,6 @@ STOPP_NACHFASSEN_S = 0.05  # ein Ausgabeblock (tts.BLOCK_S)
 MAX_MESSPUNKTE = 200
 _WEITER = ["jarvis", "weiter"]
 
-#: Regel für den Systemprompt; die Prompt-Assembly nimmt sie in den festen Teil.
-REGEL_NACHFRAGEN = (
-    "Ist eine Anfrage mehrdeutig oder fehlt eine Angabe, die du brauchst, stelle eine kurze Rückfrage, "
-    "statt eine Annahme zu treffen."
-)
-
 log = logging.getLogger("jarvis.dialog")
 
 

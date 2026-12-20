@@ -366,3 +366,83 @@ def test_stop_kehrt_auch_mit_nicht_lesendem_client_zurueck(kurz_run):
         assert not server.verbunden
 
     lauf(ablauf())
+
+
+# ── Peer-Prüfung per SO_PEERCRED (TASK-173, SWR-CORE-022) ───────
+
+
+def test_fremde_uid_wird_abgewiesen_und_die_bestehende_anzeige_bleibt(kurz_run, caplog):
+    """Zusätzlich zu den Dateirechten: ein Peer mit anderer UID (simuliert) bekommt weder Abbild noch Platz."""
+    async def ablauf():
+        fremd = {"an": False}
+        server = await mit_server(peer=lambda sock: 4711 if fremd["an"] else os.getuid())
+        try:
+            eigene = await Client.verbinde(server.pfad)
+            await eigene.sende(hallo())
+            assert (await eigene.lies())["typ"] == "zustand_voll"
+            fremd["an"] = True
+            eindringling = await Client.verbinde(server.pfad)
+            await eindringling.sende(hallo())
+            assert await eindringling.getrennt() and eindringling.roh == b""  # nichts gesendet, getrennt
+            await eindringling.schliessen()
+            assert server.verbunden  # die eigene Anzeige wurde nicht ersetzt
+            fremd["an"] = False
+            await eigene.sende(hallo(1))
+            assert (await eigene.lies())["typ"] == "zustand_voll"
+            await eigene.schliessen()
+        finally:
+            await server.stop()
+
+    with caplog.at_level(logging.DEBUG, logger="jarvis.ipc"):
+        lauf(ablauf())
+    assert "abgewiesen (uid=4711)" in caplog.text
+
+
+def test_unbekannte_uid_wird_abgewiesen(kurz_run):
+    """Lässt sich die UID nicht ermitteln, gilt: abweisen (Fail-closed)."""
+    async def ablauf():
+        server = await mit_server(peer=lambda sock: None)
+        try:
+            client = await Client.verbinde(server.pfad)
+            await client.sende(hallo())
+            assert await client.getrennt() and client.roh == b""
+            await client.schliessen()
+            assert not server.verbunden
+        finally:
+            await server.stop()
+
+    lauf(ablauf())
+
+
+def test_eigene_uid_wird_mit_echtem_so_peercred_angenommen(kurz_run):
+    """Ohne Simulation: die Standardprüfung liest die UID wirklich vom Socket (eigener Prozess = eigene UID)."""
+    async def ablauf():
+        server = await mit_server()
+        try:
+            client = await Client.verbinde(server.pfad)
+            await client.sende(hallo())
+            assert (await client.lies())["typ"] == "zustand_voll"
+            await client.schliessen()
+        finally:
+            await server.stop()
+
+    lauf(ablauf())
+
+
+def test_peer_uid_liest_die_uid_des_gegenuebers_und_meldet_fehler_als_none():
+    import socket
+
+    from jarvis.ipc.server import peer_uid
+
+    a, b = socket.socketpair()
+    try:
+        assert peer_uid(a) == os.getuid() == peer_uid(b)
+    finally:
+        a.close()
+        b.close()
+    assert peer_uid(a) is None  # geschlossener Socket
+    tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        assert peer_uid(tcp) is None  # kein Unix-Socket: keine Credentials
+    finally:
+        tcp.close()

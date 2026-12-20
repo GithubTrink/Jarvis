@@ -39,6 +39,11 @@ def _preis(wert: object) -> str | None:
     return wert if isinstance(wert, str) and _PREIS.match(wert) else None
 
 
+def _hauptpreis(wert: object) -> str | None:
+    """Fehlt der Preis (nicht vorhanden oder ``null``), ist es ``None``; ist er unlesbar, ``"?"`` (nicht frei, F-14)."""
+    return None if wert is None else _preis(wert) or "?"
+
+
 def _zahl(wert: object) -> float | None:
     try:
         zahl = float(wert)  # type: ignore[arg-type]
@@ -100,8 +105,8 @@ def _eintrag(roh: object) -> dict | None:
         "id": kennung,
         "name": "".join(c for c in name if c.isprintable()),
         "kontext": kontext if isinstance(kontext, int) and not isinstance(kontext, bool) and kontext >= 0 else 0,
-        "preis_prompt": _preis(preise.get("prompt")),
-        "preis_completion": _preis(preise.get("completion")),
+        "preis_prompt": _hauptpreis(preise.get("prompt")),
+        "preis_completion": _hauptpreis(preise.get("completion")),
         "preise_weitere": _weitere_preise(preise),
         "parameter": [p for p in parameter[:50] if isinstance(p, str) and _PARAMETER.match(p)]
         if isinstance(parameter, list) else [],
@@ -137,6 +142,10 @@ def http_abruf(client: Any, basis_url: str) -> bytes:
     return b"".join(teile)
 
 
+# Schema der Ablage. 1: unlesbarer Hauptpreis wurde als ``None`` gespeichert (bei ``:free`` frei); 2: ``"?"`` (F-09)
+SCHEMA = 2
+
+
 class Katalog:
     def __init__(self, ordner: Path, uhr: Uhr, abruf: Callable[[], bytes], *, erneuern_h: float = 24.0) -> None:
         self._datei = Path(ordner) / "katalog.json"
@@ -148,9 +157,12 @@ class Katalog:
     def _gespeichert(self) -> tuple[datetime, list[dict]] | None:
         try:
             daten = json.loads(self._datei.read_text(encoding="utf-8"))
+            # alte oder unbrauchbare Ablage: neu abrufen, bis dahin gilt nichts als frei
+            if not isinstance(daten, dict) or daten.get("schema") != SCHEMA:
+                return None
             zeit = datetime.fromisoformat(daten["abruf"])
             modelle = [e for e in (_eintrag({"id": m["id"], **_zurueck(m)}) for m in daten["modelle"]) if e]
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return None
         return zeit, modelle
 
@@ -174,7 +186,7 @@ class Katalog:
 
     def _speichere(self, zeit: datetime, modelle: list[dict]) -> None:
         self._datei.parent.mkdir(parents=True, exist_ok=True)
-        text = json.dumps({"abruf": zeit.isoformat(), "modelle": modelle}, ensure_ascii=False)
+        text = json.dumps({"schema": SCHEMA, "abruf": zeit.isoformat(), "modelle": modelle}, ensure_ascii=False)
         fd, temp = tempfile.mkstemp(prefix=".", suffix=".tmp", dir=self._datei.parent)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as datei:

@@ -241,8 +241,10 @@ def test_merk_dir_bis_vergiss_ueber_den_dialog_belegt_suche_eingang_und_antwort(
     themen = list((tmp_path / "brain" / "memory" / "themen").glob("*.md"))
     assert themen and any("Zebrafink" in p.read_text(encoding="utf-8") for p in themen)
     eingang = tmp_path / EINGANG
-    eingang.parent.mkdir(parents=True, exist_ok=True)
-    eingang.write_text("# Vorschläge\n\n- Der Zebrafink Karl braucht Futter\n", encoding="utf-8")
+    # TASK-152: Der MERKEN-Satz liegt schon als Vorschlag im Eingang (vom Schreiber); eine Handänderung der Datei
+    # würde „Mensch gewinnt“ auslösen, daher kommt die zweite Zeile über den Schreiber wie ein weiterer Vorschlag.
+    with g._schreiber.lauf() as lauf:
+        lauf.haenge_an(EINGANG, "- Der Zebrafink Karl braucht Futter\n", "vorschlag")
     verlauf = Verlauf(tmp_path, uhr)
     suche = verlauf.suchen("Zebrafink")[0]
     assert "Zebrafink" in suche and "Thema" in suche and "Eingang" in suche  # Suche belegt Thema und Eingang

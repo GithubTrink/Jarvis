@@ -91,10 +91,10 @@ history:
 - **Abhängigkeiten / Risiken:** G1 und G2 freigegeben (2026-12-16); Reihenfolge über `depends_on` der Tasks.
 
 ## Akzeptanzkriterien
-- [ ] SWR-UI-001: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, Vollbild auf dem per Konfiguration (anzeige.monitor) gewählten Monitor, ohne Angabe auf dem primären; Absturz der Anzeige beendet den Kern nicht.
+- [ ] SWR-UI-001: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, ist ein kleines Kernfenster (Ring, Zustand, Modus, Kosten; Entscheidung PO 2026-12-18, TASK-090) oben rechts auf dem per Konfiguration (anzeige.monitor) gewählten Monitor, ohne Angabe auf dem primären; Langfassung, Schritte und Zusatzinhalte öffnen in eigenen Fenstern; Absturz der Anzeige beendet den Kern nicht.
 - [ ] SWR-UI-002: Jeder Zustandswechsel des Kerns erscheint ≤ 200 ms später in der Statusleiste; alle sechs Angaben sichtbar (Screenshot auf virtuellem Desktop).
 - [ ] SWR-UI-003: Markdown mit allen vier Elementen wird korrekt gerendert (Screenshot-Vergleich auf virtuellem Desktop).
-- [ ] SWR-UI-004: Helligkeitsänderung ≤ 3 Wechsel pro Sekunde mit weichem Übergang (Prüfung gegen WCAG 2.3.1); Pulsieren nur während der Ausgabe.
+- [ ] SWR-UI-004: Der Ring pulsiert nur während der Sprachausgabe (Entscheidung Ring-Symbol, TASK-090); Helligkeitsänderung ≤ 3 Wechsel pro Sekunde mit weichem Übergang (Prüfung gegen WCAG 2.3.1); Pulsieren nur während der Ausgabe.
 - [ ] SWR-UI-005: Bei 5 Schritten und aktuellem Schritt 3 sind 1–2 als erledigt, 3 als aktuell markiert (Screenshot).
 - [ ] SWR-UI-006: „Was haben wir heute besprochen?“ öffnet den Verlauf von heute; „Zeig den Verlauf“ ohne Zeitraum löst eine Rückfrage aus.
 - [ ] SWR-UI-007: Mit Debug an erscheint der erkannte Text ≤ 200 ms nach Erkennung; mit Debug aus nicht.

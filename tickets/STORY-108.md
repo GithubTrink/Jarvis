@@ -4,7 +4,7 @@ id: STORY-108
 type: STORY
 title: "Stufe 2: Arbeitsspur und E-Mail über MCP (Weg C)"
 level: C
-parent: STORY-008
+parent: EPIC-002
 depends_on: [SPIKE-104]
 sprint: null
 release: "0.2.0"
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T17:00:00Z, by: PO, event: created, to: implementation, note: "PO-Wunsch Layout Kernfenster" }
+  - { ts: 2026-12-20T20:30:00Z, by: R4, event: moved, note: "PO-Delegation 2026-12-20: Stufe-2-Story unter EPIC-002 statt unter STORY-008 (Zeit geschätzt)" }
 ---
 # STORY-108
 
@@ -95,3 +96,5 @@ history:
 - 2026-12-19 PO: Kritisch bei Bash nur sudo, shutdown, reboot; alles andere erlaubt. Löschen von Dateien und Ordnern ist überall erlaubt (Dateiwerkzeuge und Bash). SIC-12 bleibt für Mails, Senden, Bestellen.
 - 2026-12-19 PO: E-Mails löscht Jarvis nur auf ausdrückliche Aufforderung des Nutzers; SIC-12 (Klick) bleibt für Mails bestehen, bis der PO es aufhebt.
 - 2026-12-19 PO: E-Mail-Löschen nach Aufforderung per Sprache genügt, keine Klick-Bestätigung. Das Kriterium „kritische Aktion nur mit Klick (SIC-12)“ gilt nur noch für Senden und Bestellen und ist bei der Freigabe von STORY-108 anzupassen.
+
+- 2026-12-20: PO-Delegation 2026-12-20: als Stufe-2-Story unter EPIC-002.

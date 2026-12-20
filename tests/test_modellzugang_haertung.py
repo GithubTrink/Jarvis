@@ -159,6 +159,59 @@ def test_preisfelder_mit_namen_von_prompt_und_completion_ueberschreiben_sich_nie
     assert ist_frei(frisch[0]) is False and ist_frei(aus_ablage[0]) is False
 
 
+@pytest.mark.parametrize("preise", [
+    {"prompt": "0.00000000000015", "completion": "0.00000000000015"}, {"prompt": "1000", "completion": "1000"},
+    {"prompt": "abc", "completion": "abc"}, {"prompt": "abc"}, {"completion": "1000"},
+    {"prompt": "0", "completion": "abc"}, {"prompt": "abc", "completion": "0"}, {"prompt": "$0", "completion": None},
+])
+def test_free_mit_unlesbarem_hauptpreis_gilt_nicht_als_frei_frisch_und_aus_der_ablage(tmp_path, preise):
+    roh = json.dumps({"data": [{"id": "a/m:free", "name": "x", "context_length": 32000, "pricing": preise}]}).encode()
+    uhr = SimulierteUhr(START)
+    frisch = Katalog(tmp_path, uhr, lambda: roh).laden()
+
+    def kaputt():
+        raise KatalogFehler("aus")
+
+    aus_ablage = Katalog(tmp_path, uhr, kaputt).laden()
+    assert ist_frei(frisch[0]) is False and ist_frei(aus_ablage[0]) is False
+
+
+def test_ablage_mit_altem_schema_wird_nicht_als_frei_gewertet_sondern_neu_abgerufen(tmp_path):
+    """F-09 (TASK-150): Vor dem Fix gespeichert war ein unlesbarer Hauptpreis ``None`` und damit bei ``:free`` frei."""
+    uhr = SimulierteUhr(START)
+    alt = {"abruf": uhr.jetzt().isoformat(),
+           "modelle": [{"id": "a/m:free", "name": "x", "kontext": 32000, "preis_prompt": None,
+                        "preis_completion": None, "preise_weitere": {}, "parameter": []}]}
+    (tmp_path / "katalog.json").write_text(json.dumps(alt), encoding="utf-8")
+
+    def kaputt():
+        raise KatalogFehler("aus")
+
+    assert Katalog(tmp_path, uhr, kaputt).laden() is None  # alte Ablage: kein brauchbarer Stand, nichts gilt als frei
+    roh = json.dumps({"data": [{"id": "a/m:free", "name": "x", "context_length": 32000,
+                                "pricing": {"prompt": "abc", "completion": "abc"}}]}).encode()
+    neu = Katalog(tmp_path, uhr, lambda: roh).laden()  # frischer Abruf ersetzt die Ablage
+    assert ist_frei(neu[0]) is False
+    assert json.loads((tmp_path / "katalog.json").read_text(encoding="utf-8"))["schema"] >= 2
+    assert ist_frei(Katalog(tmp_path, uhr, kaputt).laden()[0]) is False
+
+
+def test_fehlende_hauptpreise_bleiben_bei_free_frei_auch_aus_der_ablage(tmp_path):
+    for preise in (None, {}, {"prompt": None, "completion": None}):
+        roh = {"id": "a/m:free", "name": "x", "context_length": 1}
+        if preise is not None:
+            roh["pricing"] = preise
+        daten = json.dumps({"data": [roh]}).encode()
+        uhr = SimulierteUhr(START)
+        frisch = Katalog(tmp_path, uhr, lambda d=daten: d).laden(erzwingen=True)
+
+        def kaputt():
+            raise KatalogFehler("aus")
+
+        aus_ablage = Katalog(tmp_path, uhr, kaputt).laden()
+        assert ist_frei(frisch[0]) and ist_frei(aus_ablage[0])
+
+
 def test_alle_felder_null_oder_fehlend_bleibt_frei():
     assert ist_frei(_eintrag("a/m", {"prompt": "0", "completion": "0", "request": "0", "image": 0,
                                      "web_search": "0.0", "internal_reasoning": "0"}))

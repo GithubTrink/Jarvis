@@ -5,3 +5,11 @@ Description=Jarvis: Sicherung von Gedächtnis und Verlauf
 Type=oneshot
 WorkingDirectory=%h/NetworkDrives/Projekte/PRG_DesktopTools/Jarvis
 ExecStart=%h/NetworkDrives/Projekte/PRG_DesktopTools/Jarvis/.venv/bin/python -m jarvis.sicherung
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+# Schreibt nur ins Sicherungsziel und (Sperre) in die Datenwurzel (SEC-F-83). Hinweis NTFS: Der Arbeitsbaum liegt auf
+# NTFS (alle Dateien 0777); die Unit startet daraus mit ``python -m``.
+ProtectSystem=strict
+ReadWritePaths=%h/.jarvis %h/NetworkDrives/Projekte/Backup/Jarvis
+RestrictAddressFamilies=AF_UNIX

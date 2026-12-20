@@ -32,6 +32,7 @@ from typing import Any
 
 import numpy as np
 
+from jarvis import sdnotify
 from jarvis.config import KonfigFehler, lade
 from jarvis.config.schema import Konfiguration
 from jarvis.core.antwortmodus import Antwortmodus
@@ -48,7 +49,7 @@ from jarvis.core.protokoll import Anfrageprotokoll
 from jarvis.core.tags import TagRegister
 from jarvis.core.uhr import EchtzeitUhr
 from jarvis.core.verlauf import Verlauf
-from jarvis.einzelinstanz import pid_datei, uebernehme
+from jarvis.einzelinstanz import DienstLaeuft, pid_datei, uebernehme
 from jarvis.ipc.pfad import IpcFehler
 from jarvis.ipc.server import AnzeigeServer
 from jarvis.logdatei import Logdatei, ProtokollAdapter, StromQuelle, protokoll, standard_ordner
@@ -312,6 +313,7 @@ class Laufzeit:
         self._eingabe_zu_ende: asyncio.Event | None = None
         self._audio_thread: threading.Thread | None = None
         self._wachtel: asyncio.Future | None = None
+        self._watchdog: asyncio.Future | None = None
 
         adapter, self.modell_name = self._waehle_adapter()
         adapter = ProtokollAdapter(adapter)
@@ -700,7 +702,13 @@ class Laufzeit:
             self._banner()
             if self.orchestrator.hat_gedaechtnis:
                 threading.Thread(target=self._pflege_schleife, daemon=True).start()
+            with contextlib.suppress(Exception):  # Neustart nach Absturz: Kontext der letzten Äußerung (CORE-017)
+                if (n := self.orchestrator.stelle_wieder_her()):
+                    self.ausgabe(f"Gesprächskontext wiederhergestellt ({n} Beiträge).")
             self.dialog.bereit()
+            sdnotify.melde(sdnotify.READY)  # systemd: der Kern hört zu (Type=notify)
+            if (intervall := sdnotify.watchdog_intervall_s()) is not None:
+                self._watchdog = asyncio.ensure_future(self._melde_watchdog(intervall))
             if self.eingang is not None:
                 self._audio_thread = self.eingang.starten()
                 if self.opt.sprache and self.opt.audiodatei is None:
@@ -721,6 +729,12 @@ class Laufzeit:
                      "(aus Tokens × Preistabelle geschätzt).")
         return code
 
+    async def _melde_watchdog(self, intervall_s: float) -> None:
+        """Meldet systemd, dass die Ereignisschleife lebt; bleibt sie hängen, bleibt die Meldung aus (Neustart)."""
+        while True:
+            sdnotify.melde(sdnotify.WATCHDOG)
+            await asyncio.sleep(intervall_s)
+
     async def _warte_auf_ende(self) -> None:
         assert self.ende is not None and self._eingabe_zu_ende is not None
         while not self.ende.is_set():
@@ -739,6 +753,9 @@ class Laufzeit:
             self.loop.remove_signal_handler(signal.SIGTERM)
         if self._wachtel is not None:
             self._wachtel.cancel()
+        if self._watchdog is not None:
+            self._watchdog.cancel()
+        sdnotify.melde(sdnotify.STOPPING)
         protokoll.removeHandler(self._log_handler)
         if self.eingang is not None:
             self.eingang.stoppen()
@@ -773,7 +790,11 @@ def main(argv: list[str] | None = None, *, bausteine: Bausteine | None = None) -
     opt = lese_optionen(argv)
     logging.basicConfig(level=logging.WARNING)
     if bausteine is None:  # nur echte Läufe: eine ältere Instanz beenden
-        uebernehme(pid_datei(), melde=print)
+        try:
+            uebernehme(pid_datei(), melde=print)
+        except DienstLaeuft as exc:
+            print(exc)
+            return 1
     try:
         echt = Bausteine(schluesseldatei=standard_pfad(), logordner=standard_ordner())
         return asyncio.run(lauf(opt, bausteine or echt))

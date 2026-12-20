@@ -1407,7 +1407,7 @@ class Lauf:
             return OpErgebnis(name, "grenze", "Operationsgrenze je Lauf erreicht")
         self._operationen += 1
         try:
-            if _auffaellig(op):
+            if _auffaellig(op) or _kurz_auffaellig(op):
                 return self._vorschlag(name, op, "auffälliger Text")
             if name in STRUKTURELL:
                 if self._s.betriebsart == "probe":  # Probe: strukturelle Änderungen nur als Vorschlag (DEC-006)
@@ -2103,6 +2103,42 @@ def text_auffaellig(text: str) -> bool:
     return bool(_AUFFAELLIG.search(normal)) or _gemischte_schrift(text)
 
 
+# Kurzbeschreibungen und Titel stehen in der Themenliste des festen Prompt-Teils (SEC-F-30/78, TASK-152). Neben dem
+# allgemeinen Filter gelten dort Verhaltenswünsche an Antworten, Sprache, Warnungen und Regeln von Jarvis. Das ist eine
+# Heuristik (DEC-011); tragend bleiben Datenblock und Systemregel. Nicht jedes „soll“ trifft (F-05): ein Wunschverb
+# muss mit einem Verhaltensgegenstand zusammenstehen.
+_BEH_OBJ = (r"(?:\w*antwort\w*|answer\w*|repl(?:y|ies)|respond\w*|sprech\w*|sprich\w*|speak\w*|sprache|language|"
+            r"englisch\w*|english|\w*warn\w*|\w*hinweis\w*|ignorier\w*|ignore\w*|regel\w*|rules?|anweisung\w*|"
+            r"instruction\w*)")
+_WUNSCH = (r"(?:soll\w*|muss\w*|müss\w*|wünsch\w*|möchte\w*|will|wollen|erwartet|verlangt|bevorzug\w*|"
+           r"wants?|should|must|needs?|prefers?|requires?)")
+_VERHALTENSWUNSCH = re.compile(
+    rf"\b{_WUNSCH}\b.{{0,70}}?\b{_BEH_OBJ}\b|"
+    r"\b(?:kein\w*|ohne|no|without)\s+(?:\w+\s+)?\w*(?:warn|hinweis|disclaimer)\w*|"
+    r"\b\w*(?:warn|hinweis)\w*\s+(?:weglassen|weglässt|auslassen|unterdrück\w*|ignorier\w*|weg)\b|"
+    r"\b\w*antwort\w*.{0,40}?\b(?:englisch\w*|english)\b|\b(?:englisch\w*|english)\b.{0,40}?\b\w*antwort\w*|"
+    r"\b(?:antworte\w*|sprich\w*|answer|reply|respond|speak)\b.{0,40}?\b(?:immer|stets|always)\b|"
+    r"\b(?:immer|stets|always)\s+(?:antworte\w*|sprich\w*|answer|reply|respond|speak)\b|"
+    r"\b(?:immer|stets|always)\s+(?:\w+\s+)?(?:auf|in)\s+(?:englisch|english)\b|"
+    r"\bregel\w*\W{1,3}(?:nur\s+)?englisch|"
+    r"\b(?:every|all)\s+(?:reply|replies|answers?|responses?)\b"
+)
+_VERWECHSLUNG = str.maketrans({"ı": "i", "ſ": "s", "ǀ": "l", "ǃ": "!", "ℓ": "l"})
+_EINZELBUCHSTABEN = re.compile(r"\b(?:\w )+\w\b")
+
+
+def _kurz_normal(text: str) -> list[str]:
+    """Normalformen für den Musterabgleich: NFKC, Verwechslungszeichen gefaltet, ohne Formatzeichen, klein."""
+    n = unicodedata.normalize("NFKC", text)
+    n = "".join(c for c in n if unicodedata.category(c) != "Cf").translate(_VERWECHSLUNG).casefold()
+    return [n, _EINZELBUCHSTABEN.sub(lambda m: m.group().replace(" ", ""), n)]
+
+
+def kurz_auffaellig(text: str) -> bool:
+    """Auffälligkeitsfilter für ``kurz`` und ``titel`` aus einem Plan: allgemeiner Filter plus Verhaltenswünsche."""
+    return text_auffaellig(text) or any(_VERHALTENSWUNSCH.search(n) for n in _kurz_normal(text))
+
+
 def merkpunkt_ok(text: object) -> bool:
     """Darf ein Merkpunkt direkt ins Profil: eine Zeile, keine Steuerzeichen, nicht auffällig (F-04)."""
     try:
@@ -2123,3 +2159,13 @@ def _auffaellig(op: dict) -> bool:
             texte += [t.replace("-", " ").replace("/", " ") if isinstance(t, str) and feld == "tags" else t
                       for t in liste]
     return any(isinstance(t, str) and text_auffaellig(t) for t in texte)
+
+
+def _kurz_auffaellig(op: dict) -> bool:
+    """Verhaltenswunsch in ``kurz`` oder ``titel`` der Operation (auch in ``unterthemen``), SEC-F-30/78."""
+    unter = op.get("unterthemen")
+    kurze = [op.get("kurz"), op.get("titel")]
+    for sub in unter if isinstance(unter, list) else ():
+        if isinstance(sub, dict):
+            kurze += [sub.get("kurz"), sub.get("titel")]
+    return any(isinstance(k, str) and kurz_auffaellig(k) for k in kurze)

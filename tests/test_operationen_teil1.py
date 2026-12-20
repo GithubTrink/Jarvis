@@ -393,7 +393,7 @@ def test_arbeiter_fuehrt_im_abschnitt_nur_die_erlaubten_operationen_aus_und_lehn
     assert "Läuft um drei." in cron and "Nächtliche Sicherung um drei." not in cron
     assert "[[memory_netz]]" not in cron and "Oder vier?" not in cron
     # SEC-F-20 (PO 2026-12-20): profil_ergaenzen aus dem Plan landet als Vorschlag, nicht im Profil
-    assert "Mag Cronjobs." not in (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
+    assert not (tmp_path / "memory" / "users" / "stefan.md").exists()  # TASK-152: auch „MERKEN:“ ist nur Vorschlag
     assert "Mag Cronjobs." in vorschlaege(tmp_path)
     assert "bereich_vorschlagen" not in vorschlaege(tmp_path)
     abgelehnt = {z["op"] for z in journal(tmp_path) if z["status"] == "abgelehnt"}

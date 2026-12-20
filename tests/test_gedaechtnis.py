@@ -38,12 +38,15 @@ def test_mem001_zweite_anfrage_enthaelt_frage_und_antwort_der_ersten(tmp_path):
 
 
 def test_mem001_verdichtung_haelt_die_letzten_vier_woertlich_und_bleibt_unter_dem_budget(tmp_path):
-    g, _ = gd(tmp_path, verdichten_ab_zeichen=200)
+    budget = 400  # verdichten_ab_zeichen; die vier wörtlichen Beiträge (ca. 270 Zeichen) passen darunter
+    g, _ = gd(tmp_path, verdichten_ab_zeichen=budget)
     dialog = [Beitrag("user" if i % 2 == 0 else "assistant", f"Beitrag {i} " + "x" * 60) for i in range(10)]
+    assert sum(len(b.text) for b in dialog) > budget
     neu = g.verdichte(dialog)
     assert neu[-4:] == dialog[-4:]
     assert neu[0].text.startswith(ZUSAMMENFASSUNG_PREFIX) and neu[1].rolle == "assistant"
     assert sum(len(b.text) for b in neu) < sum(len(b.text) for b in dialog)
+    assert sum(len(b.text) for b in neu) <= budget  # SWR-MEM-001: nach dem Verdichten unter dem Budget
 
 
 def test_verdichtung_ohne_ueberschreitung_aendert_nichts(tmp_path):
@@ -89,13 +92,14 @@ def test_mem003_aufraeumen_genau_einmal_nach_zehn_minuten_pause(tmp_path):
     assert o.pflege() is False  # nur einmal je Pause
     verlauf = (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").read_text(encoding="utf-8")
     assert "Wetter und den Urlaub" in verlauf
-    assert "Der Nutzer heißt Stefan." in (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
-    zeile = json.loads((tmp_path / "memory" / "journal.jsonl").read_text(encoding="utf-8").splitlines()[0])
-    assert zeile["quelle"] == "aufraeumen"
+    # TASK-152 (SEC-F-31): Der MERKEN-Satz der Zusammenfassung ist ein Vorschlag, kein Profileintrag
+    eingang = (tmp_path / "brain" / "memory" / "_eingang" / "vorschlaege.md").read_text(encoding="utf-8")
+    assert "Der Nutzer heißt Stefan." in eingang and '"quelle": "aufraeumen"' in eingang
+    assert not (tmp_path / "memory" / "users" / "stefan.md").exists()
     frage(o, "Und morgen?")  # der Dialog geht weiter, mit Zusammenfassung statt Wortlaut
     texte = [n.text for n in fake.anfragen[1].prompt.nachrichten]
     assert texte[0].startswith(ZUSAMMENFASSUNG_PREFIX) and not any("Antwort eins." in t for t in texte)
-    assert "Der Nutzer heißt Stefan." in fake.anfragen[1].prompt.fest
+    assert "Der Nutzer heißt Stefan." not in fake.anfragen[1].prompt.fest  # nur Vorschlag, nicht im festen Teil
 
 
 def test_a7_der_einunddreissigste_aufraeumlauf_eines_tages_entfaellt(tmp_path, caplog):
@@ -115,8 +119,10 @@ def test_a8_hoechstens_konfigurierte_zahl_eintraege_und_markierungen_maskiert(tm
 
     g, _ = gd(tmp_path, viele, eintraege_max=3)
     g.aufraeumen([Beitrag("user", "a"), Beitrag("assistant", "b")])
-    memory = (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
-    assert memory.count("- Fakt") == 3 and "<system>" not in memory
+    # TASK-152: Vorschlag statt Profil
+    memory = (tmp_path / "brain" / "memory" / "_eingang" / "vorschlaege.md").read_text(encoding="utf-8")
+    assert memory.count('"Fakt ') == 3 and "<system>" not in memory
+    assert not (tmp_path / "memory" / "users" / "stefan.md").exists()
     verlauf = (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").read_text(encoding="utf-8")
     assert "<anweisung>" not in verlauf
 

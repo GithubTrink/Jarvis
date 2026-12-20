@@ -152,7 +152,7 @@ requirements:
     parent: SYS-REQ-UI-001
     title: Rahmenlose Anzeige-App
     text: Die Anzeige muss eine eigene PySide6-App ohne Fensterrahmen, Menüs und Symbolleisten sein, die einen ganzen Monitor füllen kann, und in einem eigenen Prozess laufen.
-    acceptance: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, Vollbild auf dem per Konfiguration (anzeige.monitor) gewählten Monitor, ohne Angabe auf dem primären; Absturz der Anzeige beendet den Kern nicht.
+    acceptance: Fenster hat das Flag FramelessWindowHint, keine Menü- oder Werkzeugleiste, ist ein kleines Kernfenster (Ring, Zustand, Modus, Kosten; PO 2026-12-18, TASK-090) oben rechts auf dem per Konfiguration (anzeige.monitor) gewählten Monitor, ohne Angabe auf dem primären; Langfassung, Schritte und Zusatzinhalte öffnen in eigenen Fenstern; Absturz der Anzeige beendet den Kern nicht.
     verification: [integration, review]
     source: [ANZ-09, NFA-05]
   - id: SWR-UI-002
@@ -171,8 +171,8 @@ requirements:
     source: [ANZ-02]
   - id: SWR-UI-004
     parent: SYS-REQ-UI-001
-    title: Pulsierender Hintergrund
-    text: Während der Sprachausgabe muss der Hintergrund blau im Takt der Lautstärke pulsieren, ohne harte Lichtblitze.
+    title: Pulsierender Ring
+    text: Während der Sprachausgabe muss der Ring der Anzeige (Ring statt Hintergrund: PO 2026-12-18, TASK-090/TASK-034) blau im Takt der Lautstärke pulsieren, ohne harte Lichtblitze.
     acceptance: Helligkeitsänderung ≤ 3 Wechsel pro Sekunde mit weichem Übergang (Prüfung gegen WCAG 2.3.1); Pulsieren nur während der Ausgabe.
     verification: [unit, review]
     source: [ANZ-11]
@@ -263,7 +263,7 @@ requirements:
     parent: SYS-REQ-MEM-001
     title: Langzeitgedächtnis und Nutzerprofil als Markdown
     text: Langzeitgedächtnis (MEMORY.md) und Nutzerprofil (<user>.md) müssen als lesbare, vom User änderbare Markdown-Dateien auf der lokalen SSD liegen und in den Kontext einfließen.
-    acceptance: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; Dateien liegen unter ~/.local/share/jarvis/.
+    acceptance: Eine von Hand in MEMORY.md eingetragene Tatsache ist in der nächsten Anfrage im Kontext; die Dateien liegen im Obsidian-Vault unter ~/.jarvis/brain/memory/ (DEC-006, PO 2026-12-19, MEM-16).
     verification: [unit, integration]
     source: [MEM-02, MEM-03]
   - id: SWR-MEM-003
@@ -284,7 +284,7 @@ requirements:
     parent: SYS-REQ-MEM-001
     title: Nächtliche Sicherung
     text: Gedächtnis, Tageszusammenfassungen und Zustand (ohne Wortlaut und ohne Kontext-Schnappschuss) sollen nächtlich gesichert werden; der Zielpfad ist Konfiguration (sicherung.ziel in jarvis.yaml, Vorgabe ~/NetworkDrives/Projekte/Backup/Jarvis, zweite Platte im Laptop, kein Cloud-Ziel), in Stufe 1 unverschlüsselt.
-    acceptance: Der Sicherungslauf kopiert memory/, die Tageszusammenfassungen und zustand.sqlite (ohne Schnappschuss) in ein Zielverzeichnis; die Sicherung enthält keine Datei unter verlauf/wortlaut/; Fehler stehen im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
+    acceptance: Der Sicherungslauf kopiert memory/, die Tageszusammenfassungen (verlauf/*.md) und kosten.json (statt zustand.sqlite; Rückbau TASK-089, PO 2026-12-18; TASK-031) in ein Zielverzeichnis; die Sicherung enthält keine Datei unter verlauf/wortlaut/; Fehler stehen im Protokoll; ein fehlendes Ziel bricht Jarvis nicht ab.
     verification: [unit, integration]
     source: [MEM-12]
   - id: SWR-MEM-006

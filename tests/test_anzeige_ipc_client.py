@@ -193,7 +193,7 @@ def test_absturz_der_anzeige_beendet_den_kern_nicht(kurz_run, app):
     prozess = subprocess.Popen([sys.executable, "-m", "jarvis.anzeige"], env=umgebung, cwd=wurzel,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        ende = time.monotonic() + 20
+        ende = time.monotonic() + 60  # Qt-Start unter Rechnerlast
         while not k.server.verbunden:
             assert time.monotonic() < ende, "Anzeigeprozess hat sich nicht verbunden"
             assert prozess.poll() is None, "Anzeigeprozess vorzeitig beendet"

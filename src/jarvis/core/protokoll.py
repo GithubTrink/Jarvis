@@ -14,6 +14,7 @@ from pathlib import Path
 
 from jarvis.config.schema import Preise
 from jarvis.core.uhr import Uhr
+from jarvis.model.laufkosten import kosten_usd as kosten_nach_preis
 from jarvis.model.port import Nutzung
 from jarvis.sec.schwaerzung import Schwaerzer
 
@@ -35,8 +36,7 @@ class Anfrageprotokoll:
         preis = self._preise.modelle.get(modell_id) if self._preise and modell_id else None
         if preis is None:
             return None
-        return (n.eingabe * preis.eingabe + n.ausgabe * preis.ausgabe
-                + n.cache_lesen * preis.cache_lesen + n.cache_schreiben * preis.cache_schreiben) / 1e6
+        return kosten_nach_preis(preis, n)
 
     def schreibe(self, **felder: object) -> None:
         jetzt = self._uhr.jetzt()

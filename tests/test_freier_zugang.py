@@ -806,3 +806,13 @@ def test_app_startet_den_arbeiter_bei_aktiv_true_und_beendet_ihn_am_ende(tmp_pat
 
 def test_app_startet_den_arbeiter_nicht_bei_aktiv_false(tmp_path):
     assert _app_lauf(tmp_path, False) == []
+
+
+@pytest.mark.parametrize("inhalt", ["[]", "null", '"x"', "1", '{"schema": 2, "abruf": "x", "modelle": [1]}'])
+def test_unbrauchbare_katalogablage_gilt_als_nicht_vorhanden(tmp_path, inhalt):
+    """SEC-F-86: eine Ablage, die kein JSON-Objekt ist, bricht ``laden`` nicht ab."""
+    k, _ = katalog(tmp_path, katalog_roh)
+    k.laden()  # legt die Ablage an
+    (tmp_path / "gk" / "katalog.json").write_text(inhalt, encoding="utf-8")
+    assert k._gespeichert() is None
+    assert len(k.laden(erzwingen=True)) == 4  # frischer Abruf funktioniert weiter

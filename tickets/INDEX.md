@@ -172,3 +172,11 @@
 | TASK-168 | Stufe 1a: Zwischenspeicher des Journals schlank halten und mit großem Journal messen (K F-07) |
 | TASK-169 | Stufe 1a: Rücknahme per Sprachbefehl: neuer KI-Lauf zwischen Auswahl und Schreibsperre (SEC-F-70 Rest) |
 | TASK-170 | Prozess: „Test zuerst“ und Aktivitätsprotokoll auch bei parallelen Strängen nachweisen (K F-06) |
+| TASK-171 | Injektions-Testsatz für MEMORY.md wiederherstellen (SWR-CORE-021, Security-Invariante A1/A7) |
+| TASK-172 | Ring-Puls: Test und Nachweis für SWR-UI-004 (Pulsieren nur während der Ausgabe, ≤ 3 Wechsel/s) |
+| TASK-173 | Unix-Socket des IPC: Peer-Prüfung (SO_PEERCRED) und `ss`-Nachweis (SWR-CORE-022) |
+| TASK-174 | Kriterientexte der Storys an PO-Entscheidungen angleichen (VOICE-002/-006, UI-001, UI-004, MEM-002, MEM-005) |
+| TASK-175 | Testschärfung Stufe 1: CORE-001, CORE-008, CORE-015, CORE-019, UI-006, MEM-001, MEM-006, VOICE-008 |
+| TASK-176 | Zwei instabile Anzeige-Tests unter Rechnerlast stabilisieren |
+| TASK-177 | Messläufe Stufe 1: M1 echtes Modell (Spike-Startskript), Aufnahmen und Modelle zurückholen, Bildnachweise neu (M1, M3..M8) |
+| TASK-178 | Ring-Puls im Takt der Lautstärke umsetzen oder Anforderung per PO ändern |

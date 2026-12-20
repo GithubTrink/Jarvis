@@ -12,7 +12,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable, Iterator
 
-from jarvis.config.schema import Preise
+from jarvis.config.schema import Preis, Preise
 from jarvis.model.port import (
     Abbruchsignal,
     Abgebrochen,
@@ -25,6 +25,12 @@ from jarvis.model.port import (
 )
 
 MELDUNG = "Kostengrenze des Laufs erreicht"
+
+
+def kosten_usd(preis: Preis, nutzung: Nutzung) -> float:
+    """Die eine Kostenformel (USD je Mio. Token, vier Tokenarten); Protokoll und Laufkosten rechnen damit."""
+    return (nutzung.eingabe * preis.eingabe + nutzung.ausgabe * preis.ausgabe
+            + nutzung.cache_lesen * preis.cache_lesen + nutzung.cache_schreiben * preis.cache_schreiben) / 1e6
 
 
 class Laufkosten:
@@ -68,8 +74,7 @@ class Laufkosten:
         return (zeichen / 2 * max(preis.eingabe, preis.cache_schreiben) + anfrage.max_tokens * preis.ausgabe) / 1e6
 
     def _buche(self, preis, nutzung: Nutzung) -> None:
-        kosten = (nutzung.eingabe * preis.eingabe + nutzung.ausgabe * preis.ausgabe
-                  + nutzung.cache_lesen * preis.cache_lesen + nutzung.cache_schreiben * preis.cache_schreiben) / 1e6
+        kosten = kosten_usd(preis, nutzung)
         with self._sperre:
             self.summe_usd += kosten
             self.aufrufe += 1

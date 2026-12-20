@@ -1,0 +1,22 @@
+[Unit]
+Description=Jarvis: Anzeige (eigener Prozess, spricht nur über den Unix-Socket mit dem Kern)
+After=graphical-session.target
+PartOf=graphical-session.target
+# Bewusst kein Requires=/BindsTo= auf jarvis-kern: Beenden oder Absturz der Anzeige ändert den Kernzustand nicht
+# (SWR-CORE-017), und der Kern läuft auch ohne Anzeige weiter.
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Service]
+Type=simple
+WorkingDirectory=%h/NetworkDrives/Projekte/PRG_DesktopTools/Jarvis
+ExecStart=%h/NetworkDrives/Projekte/PRG_DesktopTools/Jarvis/.venv/bin/python -m jarvis.anzeige
+Restart=always
+RestartSec=1
+UMask=0077
+NoNewPrivileges=yes
+# Keine Schlüssel, keine EnvironmentFile: die Anzeige braucht nur DISPLAY/WAYLAND_DISPLAY der Sitzung
+# (``systemctl --user import-environment DISPLAY XAUTHORITY``).
+
+[Install]
+WantedBy=graphical-session.target

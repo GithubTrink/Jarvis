@@ -46,7 +46,7 @@ Personenbezogene Daten Dritter (Gespräche über Familie, Kollegen) können im D
 | Zugang | Authentisierung | Autorisierung |
 |---|---|---|
 | Sprache (Raummikrofon) | keine – jede Stimme gilt als Creator (E-47/SIC-09, bewusst akzeptiert); Schutz: Mute | Stufe 1 kann nur reden, Verlauf anzeigen und Kosten verursachen; kein Zugriff auf Dateien außerhalb der Jarvis-Daten |
-| Anzeige ↔ Kern (Socket) | Betriebssystem: Dateirechte 0600, Peer-UID = eigene UID | Anzeige darf nur Bedienereignisse senden (`docs/ipc-api.md` §2) |
+| Anzeige ↔ Kern (Socket) | Betriebssystem: Dateirechte 0600, Peer-UID = eigene UID (SO_PEERCRED, TASK-173) | Anzeige darf nur Bedienereignisse senden (`docs/ipc-api.md` §2) |
 | Kern → Anthropic | API-Schlüssel | Ausgabenlimit der API-Organisation (ohne automatische Aufladung, E-54) + eigenes Budget (SWR-CORE-016) |
 | Dateien (Gedächtnis, Konfiguration) | Benutzerkonto | Jarvis schreibt nur Jarvis-Pfade |
 

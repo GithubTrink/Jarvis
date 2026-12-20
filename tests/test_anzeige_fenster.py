@@ -263,3 +263,86 @@ def test_kreuz_oben_rechts_beendet_jarvis(ui):
                      QPoint(int(p.x() + kreuz.width() / 2), int(p.y() + kreuz.height() / 2)))
     pump()
     assert angefordert == [True]
+
+
+# ── SWR-UI-004 (TASK-172): Ring-Puls nur beim Sprechen, ≤ 3 Wechsel/s, weicher Übergang ──
+
+
+def _kern(fenster):
+    obj = fenster.findChild(QObject, "kernSymbol")
+    assert obj is not None, "kernSymbol"
+    return obj
+
+
+def _messe_puls(z, fenster, zustand, dauer, evidenz=None):
+    """Setzt den Zustand und tastet ``puls`` des Rings nach Wanduhr ab; liefert [(t, puls)]."""
+    z.verarbeite(nachricht("zustand", zustand=zustand, thema=None, offline=False))
+    pump(2)
+    kern = _kern(fenster)
+    proben = []
+    t0 = time.monotonic()
+    naechste_aufnahme = 0.0
+    while (t := time.monotonic() - t0) < dauer:
+        pump(1)
+        proben.append((t, float(kern.property("puls"))))
+        if evidenz is not None and t >= naechste_aufnahme:
+            evidenz.append((t, float(kern.property("puls")), fenster.grabWindow()))
+            naechste_aufnahme += 0.15
+        time.sleep(0.01)
+    return proben
+
+
+def _wechsel(proben, eps=0.004):
+    """Zahl der Richtungswechsel der Helligkeit (Hoch- auf Runterlauf und umgekehrt) in den Proben."""
+    richtung, n = 0, 0
+    for (_, a), (_, b) in zip(proben, proben[1:], strict=False):
+        if abs(b - a) <= eps:
+            continue
+        r = 1 if b > a else -1
+        if richtung and r != richtung:
+            n += 1
+        richtung = r
+    return n
+
+
+@pytest.mark.zeit  # misst nach Wanduhr (F-06): die volle Prüfung führt ihn getrennt aus
+def test_ring_puls_nur_beim_sprechen_und_hoechstens_drei_wechsel_pro_sekunde(ui):
+    z, uhr, fenster = ui
+    # ausserhalb des Sprechens steht der Puls still (Kern.qml: Animation läuft nur bei art == speak)
+    for zustand in ("zuhoeren", "arbeiten", "mute"):
+        proben = _messe_puls(z, fenster, zustand, 0.6)
+        assert {p for _, p in proben} == {0.0}, zustand
+    # Sprechen: der Puls bewegt sich über die ganze Spanne
+    bilder = []
+    proben = _messe_puls(z, fenster, "sprechen", 3.6, evidenz=bilder if EVIDENZ else None)
+    werte = [p for _, p in proben]
+    assert max(werte) > 0.9 and min(werte) < 0.1 and all(0.0 <= p <= 1.0 for p in werte)
+    # höchstens 3 Helligkeitswechsel je Sekunde, in jedem Ein-Sekunden-Fenster (WCAG 2.3.1)
+    for start in range(0, int(proben[-1][0]) - 1):
+        fenster_proben = [pr for pr in proben if start <= pr[0] < start + 1]
+        assert _wechsel(fenster_proben) <= 3, start
+    # weicher Übergang, keine Sprünge: Steigung unter 6/s (Sinus: 3,5/s, gemessen 4,2; ein Sprung > 20/s)
+    # (Steigung über ≥ 50 ms, damit Zeitjitter der Abtastung kleine Abstände nicht aufbläht; ein Sprung wäre ≫ 10/s)
+    steigung = max(abs(b - a) / (tb - ta)
+                   for i, (ta, a) in enumerate(proben)
+                   for tb, b in [next(((t, w) for t, w in proben[i + 1:] if t - ta >= 0.05), (ta, a))]
+                   if tb > ta)
+    assert steigung < 6.0, steigung
+    # nach dem Sprechen endet der Puls: der Wert bleibt stehen
+    ende = _messe_puls(z, fenster, "zuhoeren", 0.6)
+    assert len({p for t, p in ende if t > 0.1}) == 1
+    if EVIDENZ:
+        ziel = Path(EVIDENZ)
+        ziel.mkdir(parents=True, exist_ok=True)
+        for alt in ziel.glob("SWR-UI-004_*"):  # nur ein Lauf im Ordner (F-07)
+            alt.unlink()
+        (ziel / "SWR-UI-004_puls.csv").write_text(
+            "t_s;puls\n" + "\n".join(f"{t:.3f};{p:.4f}" for t, p in proben) + "\n", encoding="utf-8")
+        for i, (t, p, bild) in enumerate(bilder[:24]):
+            assert bild.save(str(ziel / f"SWR-UI-004_ring_{i:02d}_t{t:.2f}_puls{p:.2f}.png"))
+        (ziel / "SWR-UI-004_messung.txt").write_text(
+            f"Proben: {len(proben)}; Wechsel je Sekunde: "
+            + ", ".join(str(_wechsel([pr for pr in proben if s <= pr[0] < s + 1]))
+                        for s in range(0, int(proben[-1][0]) - 1))
+            + f"; maximale Steigung: {steigung:.2f}/s; Spanne: {min(werte):.2f}..{max(werte):.2f}\n",
+            encoding="utf-8")

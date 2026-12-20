@@ -4,7 +4,7 @@ id: SPIKE-104
 type: SPIKE
 title: "Spike Arbeitsspur: Agent SDK mit eigener Konfiguration messen"
 level: C
-parent: STORY-008
+parent: STORY-108
 depends_on: []
 sprint: null
 release: "0.2.0"
@@ -79,6 +79,7 @@ links:
 history:
   - { ts: 2026-12-18T17:00:00Z, by: PO, event: created, to: implementation, note: "PO-Wunsch Layout Kernfenster" }
   - { ts: 2026-12-19T00:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "PO: geplant, Durchführung erst in Stufe 2 (nicht Stufe 1/1a)" }
+  - { ts: 2026-12-20T20:30:00Z, by: R4, event: moved, note: "PO-Delegation 2026-12-20: umgehängt von STORY-008 nach STORY-108 (Stufe 2); blockiert die Abnahme von STORY-008 nicht (Abnahmeübersicht) (Zeit geschätzt)" }
 ---
 # SPIKE-104
 
@@ -94,3 +95,5 @@ history:
 - [ ] Abschottung gegen `~/.claude` belegt (Test oder Messprotokoll)
 - 2026-12-19 PO: SPIKE-104 wird erst in Stufe 2 durchgeführt (nicht in Stufe 1 und nicht in Stufe 1a). Status bleibt backlog.
 - 2026-12-19 PO: ready = geplant; Durchführung erst in Stufe 2, nicht vorher starten (auch nicht in Stufe 1a). Ohne PO-Freigabe je Messlauf keine echten Modellaufrufe.
+
+- 2026-12-20: PO-Delegation 2026-12-20: nach STORY-108 (Stufe 2) umgehängt.

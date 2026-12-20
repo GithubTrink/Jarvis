@@ -85,7 +85,13 @@ def test_mem006_suche_ueber_ein_jahr_zusammenfassungen_unter_0_2_sekunden(tmp_pa
         (tmp_path / "verlauf" / f"{tag}.md").write_text(f"# {tag}\nThema {i}: Garten, Auto, Kochen, Projekt{i}.\n",
                                                           encoding="utf-8")
     v = Verlauf(tmp_path, SimulierteUhr(START))
+    # Wortlaut der letzten 7 Tage (SWR-MEM-006: „Zusammenfassungen und Wortlaut über ein Jahr“)
+    for i in range(7):
+        v.protokolliere("user", f"Wortlaut {i}: Frage zu Garten, Auto, Kochen und Wortlautprojekt{i}")
+        v.protokolliere("assistant", f"Antwort {i}: Das ist eine längere Antwort über Garten und Auto.")
     v.suchen("Garten")  # erster Aufruf baut den Index
+    assert "Wortlautprojekt3" in v.suchen("Wortlautprojekt3")[0]  # der Wortlaut liegt wirklich im Datensatz
+    assert "Projekt200" in v.suchen("Projekt200")[0]
     zeiten = []
     for _ in range(5):
         start = time.perf_counter()
@@ -115,7 +121,36 @@ def test_ui006_lokale_aktion_verlauf_zeigen_oeffnet_das_fenster_und_spricht_die_
     ausgabe = frage(o, "Was haben wir heute besprochen?")
     assert any(n["typ"] == "fenster_oeffnen" and n["art"] == "verlauf" and "Vorhin gefragt" in n["markdown"]
                for n in gesendet)
-    assert ausgabe and "Wortwechsel" in " ".join(ausgabe) or "Verlauf" in " ".join(ausgabe)
+    text = " ".join(ausgabe)
+    assert ausgabe and ("Wortwechsel" in text or "Verlauf" in text)  # Klammern: Operatorrangfolge (TASK-175)
+
+
+def test_ui006_zeig_den_verlauf_ohne_zeitraum_loest_die_rueckfrage_aus_und_oeffnet_kein_fenster(tmp_path):
+    """Das Modell fragt zurück (rueckfrage=true, keine lokale Aktion): kein Fenster, die Frage wird gesprochen."""
+    v = Verlauf(tmp_path, SimulierteUhr(START))
+    v.protokolliere("user", "Vorhin gefragt")
+    m = json.loads(meta())
+    m["rueckfrage"] = True
+    rueckfrage = Antwort("<sprechtext>Für welchen Zeitraum soll ich den Verlauf zeigen?</sprechtext><anzeige></anzeige>"
+                         f"<meta>{json.dumps(m)}</meta>")
+    o, fake, sprecher, befehle = bauen(rueckfrage, verlauf=v)
+    gesendet = []
+    befehle._anzeige = gesendet.append
+    ausgabe = " ".join(frage(o, "Zeig den Verlauf"))
+    assert "Für welchen Zeitraum" in ausgabe
+    assert not [n for n in gesendet if n["typ"] == "fenster_oeffnen"]
+    assert fake.aufrufe == 1  # genau ein Modellaufruf, danach wartet der Dialog auf die Antwort des Nutzers
+
+
+def test_ui006_verlauf_zeigen_ohne_zeitraum_vom_modell_oeffnet_kein_fenster(tmp_path):
+    """Auch wenn das Modell die Aktion ohne Zeitraum anfordert, führt der Kern nichts aus (Schema A-3)."""
+    v = Verlauf(tmp_path, SimulierteUhr(START))
+    v.protokolliere("user", "Vorhin gefragt")
+    o, fake, sprecher, befehle = bauen(aktion("verlauf_zeigen", zeitraum=""), verlauf=v)
+    gesendet = []
+    befehle._anzeige = gesendet.append
+    frage(o, "Zeig den Verlauf")
+    assert not [n for n in gesendet if n["typ"] == "fenster_oeffnen"]
 
 
 def test_lokale_aktion_suchen_und_leerer_suchtext(tmp_path):

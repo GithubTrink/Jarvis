@@ -161,6 +161,28 @@ class Verlauf:
                     log.error("Abschnittsmarke nicht gespeichert: %s", type(exc).__name__)
             return f"{datum}-{stand[1]:02d}"
 
+    def letzter_dialog(self, maximal: int) -> list[tuple[str, str]]:
+        """Frage-und-Antwort-Zeilen des laufenden Abschnitts von heute (``(rolle, text)``, älteste zuerst), höchstens
+        ``maximal``: Grundlage, den Gesprächsspeicher nach einem Neustart des Kerns wiederherzustellen (SWR-CORE-017).
+        Befehle zählen nicht (sie gehören nie in den Dialog); nach dem Aufräumen beginnt ein neuer, leerer Abschnitt."""
+        datum = self._uhr.jetzt().date()
+        with self._sperre:
+            abschnitt = f"{datum.isoformat()}-{self._stand_von(datum.isoformat())[1]:02d}"
+        zeilen: list[dict] = []
+        letzte_frage = None
+        for d in self._wortlaut_tag(datum):
+            if not (isinstance(d, dict) and d.get("abschnitt") == abschnitt and d.get("art") != "befehl"
+                    and isinstance(d.get("text"), str)):
+                continue
+            if d.get("rolle") == "user":
+                letzte_frage = d.get("id")
+            elif not (d.get("rolle") == "assistant" and letzte_frage and d.get("zu") == letzte_frage):
+                continue  # Antworten nur zur davor stehenden Frage (SEC-F-82); andere Rollen nie
+            zeilen.append(d)
+        # wie der Normalweg maskiert: der Wortlaut könnte nachträglich von Hand verändert worden sein
+        return [(str(d["rolle"]), self._schwaerzer.schwaerze(d["text"])) for d in zeilen[-maximal:]] \
+            if maximal > 0 else []
+
     def protokolliere(self, rolle: str, text: str, *, zu: str | None = None, art: str | None = None,
                       thema: str | None = None, tags: list[str] | None = None, tags_quelle: str | None = None) -> str:
         """Hängt eine Zeile an den Wortlaut des Tages an; gibt ihre Kennung zurück (leer, wenn nichts geschrieben)."""

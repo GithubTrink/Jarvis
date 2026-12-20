@@ -277,6 +277,34 @@ def test_laufkosten_bucht_nach_nutzung_und_meldet():
     assert k.summe_usd == pytest.approx(preis) and gebucht == [k.summe_usd] and not k.erreicht
 
 
+def test_swr_core_015_sollwert_mit_allen_vier_tokenarten_fuer_beide_wege():
+    """SWR-CORE-015: Kosten je Anfrage weichen höchstens 1 % vom Sollwert ab, alle vier Tokenarten zählen.
+
+    Sollwert von Hand: Haiku 0,10 / 0,50 / 0,125 / 0,01 USD je Mio. (Eingabe/Ausgabe/Cache schreiben/Cache lesen).
+    """
+    from datetime import UTC, datetime
+
+    from jarvis.core.protokoll import Anfrageprotokoll
+    from jarvis.model.port import Abbruchsignal, Nutzung
+    from tests.hilfen import SimulierteUhr
+
+    modell = "claude-haiku-5-5"
+    nutzung = Nutzung(eingabe=2_000_000, ausgabe=1_000_000, cache_lesen=10_000_000, cache_schreiben=4_000_000)
+    soll = 2 * 0.10 + 1 * 0.50 + 10 * 0.01 + 4 * 0.125  # = 1,30 USD
+    assert soll == pytest.approx(1.30)
+    # Weg 1: Protokoll (Kosten je Anfrage)
+    ist_protokoll = Anfrageprotokoll(Path("/nicht/benutzt"), SimulierteUhr(datetime(2026, 12, 1, tzinfo=UTC)),
+                                     preise=KONF.preise).kosten_usd(modell, nutzung)
+    assert ist_protokoll == pytest.approx(soll, rel=0.01)
+    # Weg 2: Laufkosten (Buchung im Lauf) mit denselben Zahlen über den Adapter
+    adapter = FakeModell([Antwort("x", eingabe_tokens=2_000_000, ausgabe_tokens=1_000_000,
+                                  cache_lesen=10_000_000, cache_schreiben=4_000_000)])
+    k = Laufkosten(adapter, KONF.preise, None)
+    list(k.sende(_anfrage(modell), Abbruchsignal()))
+    assert k.summe_usd == pytest.approx(soll, rel=0.01)
+    assert k.summe_usd == pytest.approx(ist_protokoll)  # beide Wege rechnen mit derselben Formel
+
+
 def test_laufkosten_bricht_vor_dem_aufruf_ab_wenn_die_schaetzung_die_grenze_sprengt():
     grenze_erreicht: list[bool] = []
     adapter = _fake_adapter()

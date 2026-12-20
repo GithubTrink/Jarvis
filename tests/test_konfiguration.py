@@ -71,3 +71,27 @@ def test_fehlende_eskalationsebene_wird_abgelehnt(tmp_path):
     schreibe(tmp_path, "modelle.yaml", "ebenen:\n  ebene_9: { anbieter: anthropic, id: x, max_tokens: 10 }\n")
     k = lade(tmp_path)
     assert set(k.modelle.ebenen) >= set(EBENEN)  # Standard bleibt, Datei ignoriert oder ergänzt
+
+
+def test_swr_core_019_befehlswort_satzgrenze_und_modellname_wirken_nach_neustart(tmp_path):
+    """SWR-CORE-019: Änderung in den Nutzerdateien wirkt nach „Neustart“ (neues ``lade``), ohne Codeänderung."""
+    from jarvis.core.antwortmodus import Antwortmodus
+    from jarvis.core.befehle import Befehlssatz
+    from tests.fakes import FakeSprecher
+
+    vorher = lade(tmp_path / "leer")
+    assert vorher.antwort.kurz_saetze_max == 3
+    assert vorher.modelle.ebenen["ebene_1"].id != "mein-testmodell"
+
+    schreibe(tmp_path, "befehle.yaml", 'befehle:\n  lauter: { woerter: ["dreh auf"] }\n')
+    schreibe(tmp_path, "antwort.yaml", "kurz:\n  saetze_max: 2\n")
+    schreibe(tmp_path, "modelle.yaml",
+             "ebenen:\n  ebene_1: { anbieter: anthropic, id: mein-testmodell, max_tokens: 321 }\n")
+    k = lade(tmp_path)  # Neustart: Dateien werden neu gelesen
+    assert k.warnungen == ()
+    assert k.antwort.kurz_saetze_max == 2
+    assert k.modelle.ebenen["ebene_1"].id == "mein-testmodell"
+    assert k.modelle.ebenen["ebene_1"].max_tokens == 321
+    satz = Befehlssatz(k.befehle, Antwortmodus(k.antwort), FakeSprecher(), lambda _n: None)
+    treffer = satz.erkenne("dreh auf")
+    assert treffer is not None and treffer.name == "lauter"

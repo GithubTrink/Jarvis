@@ -72,6 +72,7 @@ Window {
         spacing: 14
 
         Kern {
+            objectName: "kernSymbol"
             anchors.horizontalCenter: parent.horizontalCenter
             groesse: 240
             art: zustand.symbolFarbe

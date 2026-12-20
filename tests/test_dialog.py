@@ -23,7 +23,6 @@ import pytest
 
 from jarvis.config.schema import Vad
 from jarvis.core.dialog import (
-    REGEL_NACHFRAGEN,
     ZWISCHENMELDUNG_TEXT,
     Anfrage,
     Dialog,
@@ -904,8 +903,12 @@ def test_swr_voice_006_messpunkte_der_kette_im_protokoll(caplog):
 
 
 def test_swr_core_001_regel_nachfragen_statt_raten():
-    assert "mehrdeutig" in REGEL_NACHFRAGEN and "Rückfrage" in REGEL_NACHFRAGEN
-    assert "Annahme" in REGEL_NACHFRAGEN
+    """Geprüft wird der wirklich gesendete Systemtext (``systemtext()``), nicht eine Konstante."""
+    from jarvis.core.prompt import systemtext
+
+    text = systemtext(3)
+    assert "mehrdeutig" in text and "nachfragen statt raten" in text
+    assert "Sprechtext ist dann die Rückfrage" in text and "rueckfrage ist true" in text
 
 
 def test_weiter_im_mute_wird_auch_bei_hoerfehler_im_rufnamen_erkannt():

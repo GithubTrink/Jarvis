@@ -634,6 +634,17 @@ def uebernehme(lauf: Lauf, nutzer: str, tag: str, jetzt: datetime, eintraege: li
     anker = f"^g-{kennung}" if kennung else None
     if anker and any(z.rstrip() == anker for z in (lauf.lies(rel) or "").splitlines()):  # zeilengenau (SEC-F-36)
         return "schon_wirksam"
+    # SEC-F-31 (TASK-152, PO 2026-12-20): Nur der ausdrückliche Merkwunsch des Nutzers (Quelle ``befehl``,
+    # „Merk dir …“)
+    # schreibt direkt. Alles aus Zusammenfassung, Arbeiter und Rückfall ist Modelltext: Vorschlag in ``_eingang/``.
+    if quelle != "befehl":
+        inhalt: dict[str, object] = {"tag": tag, "merken": list(eintraege), "quelle": quelle}
+        if kennung:
+            inhalt["kennung"] = kennung
+            if f'"kennung": "{kennung}"' in (lauf.lies("brain/memory/_eingang/vorschlaege.md") or ""):
+                return "schon_wirksam"  # Wiederholung desselben Auftrags: kein zweiter Vorschlag
+        lauf.vorschlag_ablegen("profil_ergaenzen", inhalt, "Merkpunkt aus Zusammenfassung")
+        return "vorschlag"
     # Merkpunkte aus Modellhand sind Fremdinhalt (TASK-145, F-04): Anweisungen, Verweise und Sonderzeichen gehen als
     # Vorschlag nach ``_eingang/`` (der Text bleibt dort erhalten), nie in das Profil, das im festen Prompt-Teil steht.
     auffaellig = [e for e in eintraege if not merkpunkt_ok(e)]

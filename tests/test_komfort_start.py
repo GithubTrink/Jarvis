@@ -8,6 +8,8 @@ import sys
 import time
 from types import SimpleNamespace
 
+import pytest
+
 from jarvis.einzelinstanz import pid_datei, uebernehme
 from jarvis.sec.schluesseldatei import NAME, lade_schluessel
 from jarvis.voice.audio_in import lade_echo_cancel
@@ -291,3 +293,48 @@ def test_messung_hat_zehn_saetze_und_waehlt_die_rohe_quelle(monkeypatch):
     monkeypatch.setattr(messung_stt, "_pactl", lambda *_a: (
         "1\talsa_output.x.monitor\t-\t-\tIDLE\n2\techo-cancel-source\t-\t-\tIDLE\n3\talsa_input.mic\t-\t-\tIDLE\n"))
     assert messung_stt.rohe_quelle() == "alsa_input.mic"
+
+
+# ── F-03 (TASK-035): Handstart beendet den laufenden Dienst nicht ─────────────────────────────────────────
+
+def test_handstart_beendet_den_laufenden_dienst_nicht_und_meldet_es_klar(tmp_path):
+    from jarvis.einzelinstanz import DienstLaeuft
+
+    datei = tmp_path / "jarvis.pid"
+    dienst = _schlaefer()
+    try:
+        datei.write_text(f"{dienst.pid}\ndienst\n", encoding="ascii")
+        with pytest.raises(DienstLaeuft) as exc:
+            uebernehme(datei, melde=lambda _t: None, ist_jarvis=lambda _p: True, umgebung={})
+        assert "systemctl --user stop jarvis-kern" in str(exc.value)
+        time.sleep(0.2)
+        assert dienst.poll() is None  # läuft weiter
+        assert datei.read_text().splitlines()[0] == str(dienst.pid)  # Sperre unverändert
+    finally:
+        dienst.kill()
+
+
+def test_der_dienst_selbst_traegt_die_marke_ein_und_loest_eine_alte_instanz_ab(tmp_path):
+    datei = tmp_path / "jarvis.pid"
+    alt = _schlaefer()
+    try:
+        datei.write_text(f"{alt.pid}\ndienst\n", encoding="ascii")
+        dienst_umgebung = {"NOTIFY_SOCKET": "/run/user/1000/systemd/notify"}
+        uebernehme(datei, frist_s=5, ist_jarvis=lambda _p: True, umgebung=dienst_umgebung)
+        assert alt.wait(5) is not None
+        assert datei.read_text().splitlines() == [str(os.getpid()), "dienst"]
+    finally:
+        alt.kill()
+
+
+def test_main_meldet_den_laufenden_dienst_und_endet_mit_1(monkeypatch, capsys):
+    from jarvis import app
+    from jarvis.einzelinstanz import DienstLaeuft
+
+    def laeuft(*_a, **_k):
+        raise DienstLaeuft("Der Dienst läuft.")
+
+    monkeypatch.setattr(app, "uebernehme", laeuft)
+    monkeypatch.setattr(app, "lese_optionen", lambda argv: SimpleNamespace())
+    assert app.main([]) == 1
+    assert "Der Dienst läuft." in capsys.readouterr().out

@@ -40,7 +40,7 @@ requirements:
     title: Anzeige mit Statusleiste
     text: >-
       Eine rahmenlose Desktop-Anzeige zeigt dauerhaft eine Statusleiste und stellt Langfassungen,
-      Schrittansicht und Verlauf aufbereitet dar; während Jarvis spricht, pulsiert der Hintergrund blau.
+      Schrittansicht und Verlauf aufbereitet dar; während Jarvis spricht, pulsiert der Ring blau im Takt der Lautstärke.
     source: [ANZ-01, ANZ-02, ANZ-09, ANZ-11, ANZ-12, ANZ-13, SPR-03]
     epic: EPIC-002
     story: STORY-008

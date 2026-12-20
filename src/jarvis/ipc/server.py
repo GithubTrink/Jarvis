@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import socket
+import struct
 from collections.abc import Callable
 from contextlib import suppress
 from datetime import UTC, datetime
@@ -25,6 +26,16 @@ PUFFER = 256  # Nachrichten im Sendepuffer
 _KOPF = ("v", "typ", "id", "zeit")
 
 log = logging.getLogger("jarvis.ipc")
+
+
+def peer_uid(sock: socket.socket) -> int | None:
+    """UID des Gegenübers eines Unix-Sockets per ``SO_PEERCRED``; ``None``, wenn sie sich nicht ermitteln lässt."""
+    try:
+        roh = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+        uid = struct.unpack("3i", roh)[1]
+        return uid if uid >= 0 else None  # -1: keine Credentials (nicht verbunden)
+    except (OSError, AttributeError, struct.error):
+        return None
 
 
 def _jetzt() -> datetime:
@@ -51,6 +62,8 @@ class AnzeigeServer:
         max_zeile: int = MAX_ZEILE,
         puffer: int = PUFFER,
         jetzt: Callable[[], datetime] = _jetzt,
+        peer: Callable[[socket.socket], int | None] = peer_uid,
+        erlaubte_uid: int | None = None,
     ) -> None:
         self._zustand_quelle = zustand_quelle
         self._schwaerzer = schwaerzer
@@ -59,6 +72,8 @@ class AnzeigeServer:
         self._max_zeile = max_zeile
         self._puffer = puffer
         self._jetzt = jetzt
+        self._peer = peer  # zusätzlich zu den Dateirechten 0600/0700 (SWR-CORE-022); in Tests ersetzbar
+        self._erlaubte_uid = os.getuid() if erlaubte_uid is None else erlaubte_uid
         self._server: asyncio.Server | None = None
         self._verbindung: _Verbindung | None = None
         self._aufgaben: set[asyncio.Task] = set()
@@ -113,6 +128,9 @@ class AnzeigeServer:
         aufgabe = asyncio.current_task()
         self._aufgaben.add(aufgabe)
         try:
+            if not self._peer_erlaubt(writer):
+                writer.transport.abort()
+                return
             if self._verbindung is not None:
                 log.info("IPC: neue Anzeige ersetzt die bisherige Verbindung")
                 self._trenne(self._verbindung)
@@ -127,6 +145,15 @@ class AnzeigeServer:
                 self._trenne(verbindung)
         finally:
             self._aufgaben.discard(aufgabe)
+
+    def _peer_erlaubt(self, writer: asyncio.StreamWriter) -> bool:
+        """Nur der eigene Benutzer darf sich verbinden; ist die UID nicht zu ermitteln, wird abgewiesen."""
+        sock = writer.get_extra_info("socket")
+        uid = self._peer(sock) if sock is not None else None
+        if uid == self._erlaubte_uid:
+            return True
+        log.warning("IPC: Verbindung eines fremden oder unbekannten Benutzers abgewiesen (uid=%s)", uid)
+        return False
 
     async def _lies(self, reader: asyncio.StreamReader, verbindung: _Verbindung) -> None:
         while verbindung.offen:
