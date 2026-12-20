@@ -754,16 +754,14 @@ def baue_umgebung(echt: bool, lauf: str) -> Umgebung:
     schwaerzer = Schwaerzer()
     kosten_pfad = ERGEBNISSE / ("SPIKE-063-kosten.csv" if echt else "SPIKE-063-PROBE-kosten.csv")
     if echt:
-        from jarvis.sec.geheimnisse import GeheimnisFehlt, UmgebungsQuelle
-
         from jarvis.model.anthropic_adapter import SCHLUESSEL, erzeuge
 
-        quelle = UmgebungsQuelle(schwaerzer, (SCHLUESSEL,))
-        try:
-            inner = erzeuge(quelle, konf.modelle.zeitlimits_s)
-        except GeheimnisFehlt:
-            raise SystemExit(f"{SCHLUESSEL} ist nicht gesetzt – kein Aufruf, keine Kosten. Start im Projektstamm:\n"
-                             "  ( set -a; . ./.env; set +a; $PY spikes/SPIKE-063/messung.py messen )") from None
+        schluessel = os.environ.get(SCHLUESSEL, "")  # vom Startskript gesetzt; wird nie ausgegeben
+        if not schluessel:
+            raise SystemExit(f"{SCHLUESSEL} ist nicht gesetzt – kein Aufruf, keine Kosten. Start nur über "
+                             "spikes/echt-messen SPIKE-063 messen")
+        schwaerzer.registriere(schluessel)
+        inner = erzeuge(schluessel, konf.modelle.zeitlimits_s)
     else:
         kosten_pfad.unlink(missing_ok=True)
         inner = ProbeAdapter()
