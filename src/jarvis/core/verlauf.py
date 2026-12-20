@@ -18,6 +18,7 @@ import re
 import shutil
 import sqlite3
 import threading
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -72,8 +73,10 @@ def _tag(name: str) -> date | None:
 
 
 class Verlauf:
-    def __init__(self, wurzel: Path, uhr: Uhr, schwaerzer: Schwaerzer | None = None) -> None:
+    def __init__(self, wurzel: Path, uhr: Uhr, schwaerzer: Schwaerzer | None = None, *,
+                 wortlaut_tage: int = WORTLAUT_TAGE) -> None:
         self._wurzel = Path(wurzel)
+        self._wortlaut_tage = wortlaut_tage  # 0 = nie löschen (TASK-136)
         self._uhr = uhr
         self._schwaerzer = schwaerzer or Schwaerzer()
         self._verlauf = self._wurzel / "verlauf"
@@ -214,20 +217,31 @@ class Verlauf:
         self.bereinige()
         return kennung
 
-    def bereinige(self) -> int:
-        """Löscht Wortlaut, der älter als 7 Tage ist (die Tageszusammenfassung bleibt)."""
-        grenze = self._uhr.jetzt().date() - timedelta(days=WORTLAUT_TAGE)
+    def bereinige(self, melde: Callable[[Path], None] | None = None) -> int:
+        """Löscht Wortlaut, der älter als ``wortlaut_tage`` (Vorgabe 7) Tage ist (die Tageszusammenfassung bleibt);
+        ``0`` heißt nie löschen. ``melde`` bekommt jede endgültig gelöschte Datei (Journal, TASK-136)."""
+        if self._wortlaut_tage <= 0:
+            return 0
+        grenze = self._uhr.jetzt().date() - timedelta(days=self._wortlaut_tage)
         entfernt = 0
-        for pfad in self._wortlaut.glob("*.jsonl") if self._wortlaut.is_dir() else ():
-            tag = _tag(pfad.stem)
-            if tag is not None and tag < grenze:
+        for muster in ("*.jsonl", "*.abschnitt"):
+            for pfad in self._wortlaut.glob(muster) if self._wortlaut.is_dir() else ():
+                tag = _tag(pfad.stem)
+                if tag is None or tag >= grenze:
+                    continue
                 pfad.unlink(missing_ok=True)
-                entfernt += 1
-        for pfad in self._wortlaut.glob("*.abschnitt") if self._wortlaut.is_dir() else ():
-            tag = _tag(pfad.stem)
-            if tag is not None and tag < grenze:
-                pfad.unlink(missing_ok=True)
+                if melde is not None:
+                    melde(pfad)
+                entfernt += muster == "*.jsonl"
         return entfernt
+
+    def gleiche_index_ab(self) -> None:
+        """Gleicht den Suchindex mit den Dateien ab (gelöschter Wortlaut verschwindet aus dem Index, TASK-136)."""
+        try:
+            with self._sperre, self._db() as db:
+                self._synchronisiere(db)
+        except sqlite3.Error as exc:
+            log.error("Index nicht abgeglichen: %s", type(exc).__name__)
 
     # ── Lesen ───────────────────────────────────────────────────
 

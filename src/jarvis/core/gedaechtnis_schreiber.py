@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 
+from jarvis.config.schema import KiAufbewahrung
 from jarvis.core.notbremse import Notbremse
 from jarvis.core.tags import (
     TagRegister,
@@ -48,7 +49,6 @@ from jarvis.core.uhr import Uhr
 from jarvis.sec.schwaerzung import Schwaerzer
 
 AUFBEWAHRUNG_TAGE = 30  # Papierkorb und Vorzustände (DEC-008); der Erststand bleibt dauerhaft (nie bereinigt)
-VERSIONEN_MAX = 200
 FAKT_MAX = 300
 KURZ_MAX = 300
 TITEL_MAX = 60
@@ -420,7 +420,8 @@ def schreibsperre(wurzel: Path, frist: float | None = None) -> Iterator[None]:
 
 class Schreiber:
     def __init__(self, wurzel: Path, uhr: Uhr, schwaerzer: Schwaerzer | None = None, *, modell: str = "lokal",
-                 grenzen: Grenzen | None = None, nutzer: str = "stefan", betriebsart: str = "auto") -> None:
+                 grenzen: Grenzen | None = None, nutzer: str = "stefan", betriebsart: str = "auto",
+                 fristen: KiAufbewahrung | None = None) -> None:
         if betriebsart not in BETRIEBSARTEN:
             raise ValueError(f"Betriebsart unbekannt: {betriebsart}")
         self.wurzel = Path(wurzel)
@@ -428,6 +429,7 @@ class Schreiber:
         self._schwaerzer = schwaerzer or Schwaerzer()
         self._modell = modell
         self.grenzen = grenzen or Grenzen()
+        self.fristen = fristen or KiAufbewahrung()  # Aufbewahrung (TASK-136); 0 = nie löschen
         self.nutzer = nutzer
         # probe | auto: steuert die strukturellen Operationen (TASK-125); Teil 1 wirkt in beiden Arten direkt
         self.betriebsart = betriebsart
@@ -467,24 +469,53 @@ class Schreiber:
                 shutil.copytree(quelle, zwischen / name, ignore=_erststand_ignore)
         zwischen.rename(ziel)
 
-    def bereinige(self) -> None:
-        """Vorzustände und Papierkorb nach 30 Tagen leeren; Vorzustände zusätzlich auf die letzten 200 Läufe."""
-        grenze = self._uhr.jetzt() - timedelta(days=AUFBEWAHRUNG_TAGE)
-        for art in ("versionen", "papierkorb"):
+    def bereinige(self) -> list[str]:
+        """Vorzustände und Papierkorb nach ihrer Frist leeren (Vorgabe 30 Tage); Vorzustände zusätzlich auf die letzten
+        ``versionen_laeufe`` Läufe. ``0`` heißt nie löschen; der Erststand bleibt immer. Jede endgültige Löschung steht
+        im Journal (TASK-136); Rückgabe: die gelöschten Pfade relativ zur Datenwurzel."""
+        f = self.fristen
+        geloescht: list[str] = []
+        for art, tage in (("versionen", f.versionen_tage), ("papierkorb", f.papierkorb_tage)):
             ordner = self.gk / art
             if not ordner.is_dir():
                 continue
-            laeufe = sorted(p for p in ordner.iterdir() if p.is_dir() and p.name != "erststand"
-                            and not p.name.startswith("."))
-            for pfad in laeufe:
+            grenze = self._uhr.jetzt() - timedelta(days=tage)
+            laeufe = self._laufordner(ordner)
+            for pfad in laeufe if tage > 0 else ():
                 zeit = _lauf_zeit(pfad.name)
                 if zeit is not None and zeit < grenze.replace(tzinfo=None):
-                    shutil.rmtree(pfad, ignore_errors=True)
-            if art == "versionen":
-                rest = sorted(p for p in ordner.iterdir() if p.is_dir() and p.name != "erststand"
-                              and not p.name.startswith("."))
-                for pfad in rest[: max(0, len(rest) - VERSIONEN_MAX)]:
-                    shutil.rmtree(pfad, ignore_errors=True)
+                    geloescht.append(self._entferne_lauf(pfad, art))
+            if art == "versionen" and f.versionen_laeufe > 0:
+                rest = self._laufordner(ordner)
+                for pfad in rest[: max(0, len(rest) - f.versionen_laeufe)]:
+                    geloescht.append(self._entferne_lauf(pfad, art))
+        geloescht = [rel for rel in geloescht if rel]
+        self.journal_loeschungen(geloescht)
+        return geloescht
+
+    @staticmethod
+    def _laufordner(ordner: Path) -> list[Path]:
+        return sorted(p for p in ordner.iterdir() if p.is_dir() and p.name != "erststand"
+                      and not p.name.startswith("."))
+
+    def _entferne_lauf(self, pfad: Path, art: str) -> str:
+        shutil.rmtree(pfad, ignore_errors=True)
+        return "" if pfad.exists() else f"brain/.gk/{art}/{pfad.name}"
+
+    def journal_loeschungen(self, pfade: list[str]) -> None:
+        """Eine Journalzeile je endgültig gelöschtem Pfad (``op: aufbewahrung``, ``status: geloescht``); unter der
+        Schreibsperre aufzurufen. Der Pfad ist relativ zur Datenwurzel."""
+        if not pfade:
+            return
+        jetzt = self._uhr.jetzt()
+        kennung = f"{jetzt:%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:6]}"
+        ordner = self.gk / "journal"
+        ordner.mkdir(parents=True, exist_ok=True)
+        with (ordner / f"{jetzt.date().isoformat()}.jsonl").open("a", encoding="utf-8") as datei:
+            for nr, rel in enumerate(pfade, 1):
+                zeile = {"lauf": kennung, "nr": nr, "zeit": jetzt.isoformat(), "op": "aufbewahrung", "datei": rel,
+                         "vorher_sha": None, "nachher_sha": None, "modell": "-", "status": "geloescht"}
+                datei.write(json.dumps(zeile, ensure_ascii=False) + "\n")
 
     def _stand_voll(self) -> dict:
         try:

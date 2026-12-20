@@ -36,6 +36,7 @@ from jarvis import sdnotify
 from jarvis.config import KonfigFehler, lade
 from jarvis.config.schema import Konfiguration
 from jarvis.core.antwortmodus import Antwortmodus
+from jarvis.core.aufbewahrung import Aufbewahrung
 from jarvis.core.ausgabe import Ausgabe as Dateiausgabe
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import ZWISCHENMELDUNG_TEXT, Dialog, Zustand
@@ -339,10 +340,12 @@ class Laufzeit:
                      if wurzel is not None and ki.aktiv else None)  # ``aktiv: false``: kein Arbeiter (TASK-119)
         gedaechtnis = None if wurzel is None else Gedaechtnis(
             wurzel, EchtzeitUhr(), modell_zusammenfasser(self.modell), schwaerzer=self.schwaerzer,
-            auftraege=auftraege)
+            auftraege=auftraege, fristen=ki.aufbewahrung,
+            aufbewahrung=Aufbewahrung(wurzel, EchtzeitUhr(), ki.aufbewahrung))
         if gedaechtnis is not None:
             self.befehle.gedaechtnis_zuruecknehmen = gedaechtnis.zuruecknehmen_letzten  # „Gedächtnis zurücknehmen“
-        verlauf = None if wurzel is None else Verlauf(wurzel, EchtzeitUhr(), self.schwaerzer)
+        verlauf = None if wurzel is None else Verlauf(
+            wurzel, EchtzeitUhr(), self.schwaerzer, wortlaut_tage=ki.aufbewahrung.wortlaut_tage)
         ausgabe = None if wurzel is None else Dateiausgabe(self.konf.ausgabe, wurzel, EchtzeitUhr(), self.schwaerzer)
         tags = None if wurzel is None else TagRegister(wurzel / "brain", EchtzeitUhr(), self.schwaerzer)
         bauer = PromptBauer(EchtzeitUhr(), saetze_max=self.konf.antwort.kurz.saetze_max,

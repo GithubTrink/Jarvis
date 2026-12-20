@@ -185,6 +185,16 @@ class KiGrenzen:
 
 
 @dataclass(frozen=True)
+class KiAufbewahrung:
+    """Aufbewahrungsfristen (TASK-136, Konzept §7.1, §9.12); ``0`` bedeutet **nie löschen**, nicht sofort löschen."""
+
+    wortlaut_tage: int = 7          # 0 oder 1..30
+    versionen_tage: int = 30        # 0 oder 1..365
+    versionen_laeufe: int = 200     # 0 oder 10..10000
+    papierkorb_tage: int = 30       # 0 oder 1..365
+
+
+@dataclass(frozen=True)
 class KiDatenklassen:
     """Empfänger je Datenklasse (TASK-128, SIC-17, DEC-005): ``frei_extern | anthropic | lokal | aus``.
 
@@ -211,6 +221,7 @@ class GedaechtnisKiKonf:
     namensersatz: bool = False      # Teil von TASK-109; hier nur false zulässig
     gruppen_schwelle: float = 0.6   # Ähnlichkeit, ab der zwei Tags eine Gruppe bilden (TASK-124)
     fakt_meldung_schwelle: int = 10  # mehr Fakt-Operationen je Lauf: Meldung (TASK-164)
+    aufbewahrung: KiAufbewahrung = field(default_factory=KiAufbewahrung)  # TASK-136
     start: str = "kern"             # kern: Kindprozess des Kerns | extern: eigene Systemd-Unit (TASK-133, DEC-008)
 
 

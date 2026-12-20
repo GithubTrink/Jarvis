@@ -180,3 +180,4 @@
 | TASK-176 | Zwei instabile Anzeige-Tests unter Rechnerlast stabilisieren |
 | TASK-177 | Messläufe Stufe 1: M1 echtes Modell (Spike-Startskript), Aufnahmen und Modelle zurückholen, Bildnachweise neu (M1, M3..M8) |
 | TASK-178 | Ring-Puls im Takt der Lautstärke umsetzen oder Anforderung per PO ändern |
+| TASK-179 | Katalogablage: Zeit ohne Zeitzone und tief verschachteltes JSON abfangen (SEC-F-89) |

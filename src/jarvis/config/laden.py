@@ -239,6 +239,8 @@ def _pruefe_inhalt(datei: str, wert) -> None:
         _pruefe_ki(wert)
 
 
+AUFBEWAHRUNG_GRENZEN = {"wortlaut_tage": (1, 30), "versionen_tage": (1, 365), "versionen_laeufe": (10, 10000),
+                        "papierkorb_tage": (1, 365)}
 BETRIEBSARTEN = frozenset({"probe", "auto"})
 STARTWEGE = frozenset({"kern", "extern"})
 EMPFAENGER = frozenset({"frei_extern", "anthropic", "lokal", "aus"})
@@ -294,6 +296,10 @@ def _pruefe_ki(ki) -> None:
     for feld in ("anfragen_je_tag", "anfragen_je_minute", "laeufe_je_tag", "operationen_je_lauf"):
         if getattr(ki.grenzen, feld) < 1:
             raise _Ungueltig(f"grenzen.{feld}", "ganze Zahl ≥ 1 erwartet")
+    for feld, (unten, oben) in AUFBEWAHRUNG_GRENZEN.items():  # 0 = nie löschen (TASK-136)
+        wert = getattr(ki.aufbewahrung, feld)
+        if isinstance(wert, bool) or not isinstance(wert, int) or not (wert == 0 or unten <= wert <= oben):
+            raise _Ungueltig(f"aufbewahrung.{feld}", f"0 (nie löschen) oder ganze Zahl von {unten} bis {oben} erwartet")
 
 
 def _pruefe_betrag(schluessel: str, wert: float | None, maximum: float | None = None) -> None:

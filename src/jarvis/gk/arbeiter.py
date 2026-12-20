@@ -13,6 +13,8 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+from jarvis.config.schema import KiAufbewahrung
+from jarvis.core.aufbewahrung import Aufbewahrung
 from jarvis.core.gedaechtnis import schreibe_verlauf, uebernehme
 from jarvis.core.gedaechtnis_schreiber import Lauf, Schreiber, SchreiberFehler, slug
 from jarvis.core.gk_auftrag import Auftragsordner
@@ -63,7 +65,7 @@ class Arbeiter:
     def __init__(self, wurzel: Path, uhr: Uhr, planer: Planer, *, name: str = "arbeiter", modell: str = "fake",
                  nutzer: str = "stefan", schwaerzer: Schwaerzer | None = None, schwelle: float = SCHWELLE,
                  freigabe: Freigabe | None = None, betriebsart: str = "auto",
-                 fakt_schwelle: int = FAKT_SCHWELLE) -> None:
+                 fakt_schwelle: int = FAKT_SCHWELLE, aufbewahrung: KiAufbewahrung | None = None) -> None:
         self._wurzel = Path(wurzel)
         self._fakt_schwelle = fakt_schwelle
         self._uhr = uhr
@@ -71,7 +73,7 @@ class Arbeiter:
         self.name = name
         self._nutzer = nutzer
         self._schreiber = Schreiber(self._wurzel, uhr, schwaerzer or Schwaerzer(), modell=modell, nutzer=nutzer,
-                                    betriebsart=betriebsart)
+                                    betriebsart=betriebsart, fristen=aufbewahrung)
         self._auftraege = Auftragsordner(self._wurzel / "gk", uhr)
         self._notbremse = Notbremse(self._wurzel / "gk", uhr)
         self._letzter_herzschlag: datetime | None = None
@@ -79,6 +81,9 @@ class Arbeiter:
         self.themenpflege = Themenpflege(self._wurzel, uhr, self._schreiber, self._auftraege, self.statistik,
                                          freigabe or Freigabe())
         self.tagpflege = Tagpflege(self._wurzel, uhr, self._schreiber, self._auftraege)
+        self.aufbewahrung = Aufbewahrung(self._wurzel, uhr, schreiber=self._schreiber,
+                                         melde=self._auftraege.hinweis_schreiben,
+                                         gleiche_ab=(self.statistik.aktualisiere,))
 
     def herzschlag(self) -> None:
         self._auftraege.herzschlag_schreiben()
@@ -149,6 +154,7 @@ class Arbeiter:
     def lauf_einmal(self) -> int:
         """Ein Durchgang: Herzschlag, dann alle offenen Aufträge; Anzahl der bearbeiteten Aufträge."""
         self.herzschlag()
+        self._pflege_anstossen(self.aufbewahrung.taeglich)  # ohne Modell: gilt auch bei Notbremse
         if self._bremse():  # Aufträge bleiben liegen und gehen über die Frist in den Rückfall
             return 0
         anzahl = 0
@@ -179,7 +185,7 @@ class Arbeiter:
         try:
             erzeuge()
         except Exception as exc:  # die Pflege ist nachrangig: sie darf den Arbeiter nie stoppen
-            log.error("Themenpflege nicht angestoßen: %s", type(exc).__name__)
+            log.error("Pflege nicht angestoßen: %s", type(exc).__name__)
 
     def _bearbeite_themenpflege(self, auftrag: dict) -> None:
         """Plan des Modells für die Themenpflege; nur die vier erlaubten Operationen werden ausgeführt.

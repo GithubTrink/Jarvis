@@ -122,7 +122,8 @@ def main(argv: list[str] | None = None, *, vorbereiten: Callable[[], None] = ber
         planer = fake_planer
     arbeiter = Arbeiter(wurzel, uhr, planer, modell="frei" if konf.aktiv else "fake", schwaerzer=schwaerzer,
                         freigabe=Freigabe(konf.datenklassen), schwelle=konf.gruppen_schwelle,
-                        betriebsart=konf.betriebsart, fakt_schwelle=konf.fakt_meldung_schwelle)
+                        betriebsart=konf.betriebsart, fakt_schwelle=konf.fakt_meldung_schwelle,
+                        aufbewahrung=konf.aufbewahrung)
     if a.einmal:
         sperre = Instanzsperre(wurzel / "gk")  # SEC-F-25: auch ein Einzellauf nur, wenn kein anderer Arbeiter läuft
         if not sperre.halte():

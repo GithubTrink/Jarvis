@@ -60,3 +60,12 @@ fakt_meldung_schwelle: 10
 # extern = eigene Systemd-Unit jarvis-gedaechtnis (systemd/, Anleitung docs/gedaechtnis-dienst.md): der Kern startet
 # dann keinen Arbeiter und verlässt sich auf Unit, Herzschlag und Rückfall. Installieren der Unit macht nur der Mensch.
 start: kern
+
+# Aufbewahrung (TASK-136, DEC-008): täglicher Auftrag `aufbewahrung` ohne Modell. 0 bedeutet NIE löschen (nicht sofort).
+# Der Erststand unter versionen/erststand/ wird nie bereinigt. Grenzen: wortlaut_tage 1..30, versionen_tage 1..365,
+# versionen_laeufe 10..10000, papierkorb_tage 1..365.
+aufbewahrung:
+  wortlaut_tage: 7              # Wortlaut des Gesprächs (wortlaut/)
+  versionen_tage: 30            # Vorzustände (brain/.gk/versionen/)
+  versionen_laeufe: 200         # höchstens so viele Läufe mit Vorzuständen
+  papierkorb_tage: 30           # gelöschte Dateien (brain/.gk/papierkorb/)

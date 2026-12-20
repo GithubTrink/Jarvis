@@ -19,7 +19,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from jarvis.config.schema import KiAufbewahrung
 from jarvis.core.gedaechtnis_schreiber import (
     AUFBEWAHRUNG_TAGE,
     EINGANG,
@@ -55,6 +57,9 @@ from jarvis.core.themen import (
 )
 from jarvis.core.uhr import Uhr
 from jarvis.sec.schwaerzung import Schwaerzer
+
+if TYPE_CHECKING:  # ``aufbewahrung`` importiert ``verlauf``, das wiederum ``gedaechtnis``
+    from jarvis.core.aufbewahrung import Aufbewahrung
 
 log = logging.getLogger("jarvis.gedaechtnis")
 
@@ -110,12 +115,14 @@ def _text(beitraege: Sequence[Beitrag]) -> str:
 class Gedaechtnis:
     def __init__(self, wurzel: Path, uhr: Uhr, zusammenfasser: Callable[[str], str] | None = None, *,
                  schwaerzer: Schwaerzer | None = None, einstellungen: Einstellungen | None = None,
-                 auftraege: Auftragsordner | None = None) -> None:
+                 auftraege: Auftragsordner | None = None, fristen: KiAufbewahrung | None = None,
+                 aufbewahrung: Aufbewahrung | None = None) -> None:
         self._wurzel = Path(wurzel)
         self._uhr = uhr
         self._zusammenfasser = zusammenfasser
         self._schwaerzer = schwaerzer or Schwaerzer()
-        self._schreiber = Schreiber(self._wurzel, uhr, self._schwaerzer)  # einzige Schreibstelle (TASK-116)
+        self._schreiber = Schreiber(self._wurzel, uhr, self._schwaerzer, fristen=fristen)  # einzige Schreibstelle
+        self._aufbewahrung = aufbewahrung  # Auftrag ``aufbewahrung`` des Kerns, wenn der Arbeiter aus ist (TASK-136)
         self.e = einstellungen or Einstellungen()
         self._laeufe: dict[str, int] = {}
         self._auftraege = auftraege  # ``None`` = kein Arbeiter (``aktiv: false``): Verhalten wie vorher
@@ -513,6 +520,11 @@ class Gedaechtnis:
 
     def gk_pflege(self) -> None:
         """Pflegeschleife (alle 30 s): Ergebnisse abholen, bei Frist/Herzschlag/„kein Modell“ selbst übernehmen."""
+        if self._aufbewahrung is not None and (self._auftraege is None or not self._auftraege.lebt()):
+            try:
+                self._aufbewahrung.taeglich(DIALOG_FRIST_S)  # höchstens einmal je Tag; belegte Sperre: später
+            except Exception as exc:  # die Pflege darf das Gespräch nie stören
+                log.error("Aufbewahrung fehlgeschlagen: %s", type(exc).__name__)
         if self._auftraege is None:
             return
         _, rueckfaelle = self._auftraege.pflege()
@@ -521,7 +533,8 @@ class Gedaechtnis:
 
     def gk_hinweise(self) -> list[str]:
         """Kurze Meldungen des Arbeiters (z. B. abgelehnter Schlüssel) zur einmaligen Anzeige."""
-        return self._auftraege.hinweise_abholen() if self._auftraege is not None else []
+        eigene = self._aufbewahrung.hinweise_abholen() if self._aufbewahrung is not None else []
+        return eigene + (self._auftraege.hinweise_abholen() if self._auftraege is not None else [])
 
     def _rueckfall(self, auftrag: dict) -> None:
         """Bisheriges Verfahren über den Schreiber; Vermerk ``quelle: rueckfall`` in ``_eingang/unsortiert.md``."""
