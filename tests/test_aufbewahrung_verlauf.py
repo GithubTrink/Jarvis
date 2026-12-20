@@ -372,3 +372,14 @@ def test_sec_f_52_wiederholen_spricht_nach_dem_loeschen_nichts_vom_geloeschten(t
     frage(o, "Lösche den Verlauf von heute")
     assert "peinlich" not in " ".join(frage(o, "Wiederholen")).lower()
     assert not o._letzte and not o._letzte_tags and o._befehle.letzte_langfassung() is None
+
+
+def test_antwort_zu_gestern_nennt_die_notiz_von_heute_zu_heute_nicht(tmp_path):
+    """K-08 (PO: die Notiz von heute bleibt): Inhalt von gestern kann in ihr stehen, die Antwort sagt es ehrlich."""
+    o, fake, g, v, uhr = _lauf_mit_geheimnis(tmp_path)
+    o.pflege(erzwingen=True)  # Zusammenfassung des Gesprächs liegt in der Notiz
+    uhr.vorspulen(86400)
+    gestern = frage(o, "Lösche den Verlauf von gestern")
+    assert "Notiz von heute" in gestern[0]
+    heute = frage(o, "Lösche den Verlauf von heute")
+    assert "Notiz von heute" not in heute[0]

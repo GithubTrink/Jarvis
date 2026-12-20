@@ -255,7 +255,9 @@ class Orchestrator:
             return (f"Verlauf gelöscht. Er liegt {AUFBEWAHRUNG_TAGE} Tage im Papierkorb, der Wortlaut des Tages "
                     "eingeschlossen, und lässt sich in dieser Zeit wiederherstellen; danach ist er endgültig weg. "
                     "In älteren Sicherungsständen kann die Zusammenfassung noch stehen, bis sie rotieren. "
-                    "Gemerkte Punkte im Profil bleiben; dafür sag „Vergiss …“.")
+                    "Gemerkte Punkte im Profil bleiben; dafür sag „Vergiss …“."
+                    + (" Was davon in die Notiz von heute eingeflossen ist, bleibt dort."
+                       if woerter[-1] == "gestern" else ""))
         if woerter[:1] == ["vergiss"]:
             rest = [w for w in woerter[1:] if w not in ("dass", "bitte", "was", "ich", "gesagt", "habe", "über")]
             if not rest:

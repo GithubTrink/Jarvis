@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: []
 sprint: null
 release: "0.1.0"
-status: review
+status: done
 owner: R4-BE
 change:
   reason: new_feature
@@ -25,6 +25,7 @@ history:
   - { ts: 2026-12-20T00:00:00Z, by: R4-BE, event: status, from: in-arbeit, to: review, note: "Rot zuerst (Probe: löschen, weitere Frage, pflege erzwingen: zeigen heute enthielt den gelöschten Inhalt, Profil das MERKEN, Modellkontext den Inhalt, Auftrag des Tages blieb offen). Umsetzung: Orchestrator._vergiss_dialog (Dialog verworfen, wenn er Inhalt des gelöschten Tages hält; Tage werden mitgeführt), Gedaechtnis.tag_von, Auftragsordner.verwirf_tag (offen/in_arbeit/zurueckgestellt/rueckfall plus Ergebnisse, als erledigt markiert). SEC-F-47 nur geprüft, nicht geändert. Tests 5 neu in test_aufbewahrung_verlauf.py" }
   - { ts: 2026-12-20T00:00:00Z, by: R4-BE, event: status, from: review, to: in-arbeit, note: "SEC-F-49..52 beheben (Nachtest, K-02..K-07); Test zuerst" }
   - { ts: 2026-12-20T00:00:00Z, by: R4-BE, event: status, from: in-arbeit, to: review, note: "Rot zuerst (5 Tests in test_aufbewahrung_verlauf.py: SEC-F-49 Mitternacht, 50b Rückfall, 50c Thread, 51 Tagprüfung/Ordnerlink, 52 Wiederholen). Umsetzung: pflege() vereinigt _dialog_tage (|=); Löschbefehl und _vergiss_dialog unter Orchestrator-_sperre (schließt sich mit pflege aus); Gedaechtnis._rueckfall prüft unter der Schreibsperre Auftragsordner.im_rueckfall; verwirf_tag erzwingt ISO-Datum (ValueError) und überspringt Ordnerlinks; _vergiss_dialog leert _letzte, _letzte_tags und Langfassungen (Befehlssatz.vergiss_langfassungen). OFFEN: test_sec_f_50c prüft auch das Profil und bleibt rot, weil Verlauf löschen MERKEN-Punkte nie aus dem Profil entfernt (Entscheidung PO nötig)" }
+  - { ts: 2026-12-20T07:30:00Z, by: R4, event: status, from: review, to: done, note: "Kritiker (Nachtest) und Security-Audit bestanden; K-08 vom PO entschieden: Notiz von heute bleibt, Antwort nennt es (Zeit geschätzt); Folgeticket TASK-155" }
 ---
 
 ## Beschreibung
@@ -44,3 +45,4 @@ history:
 - 2026-12-20 (SEC-F-46): Nach „Lösche den Verlauf von heute/gestern“ wird der Gesprächsspeicher des Orchestrators verworfen, sofern er Inhalt dieses Tages hält (der Orchestrator führt die Tage des Inhalts mit; ein Tag lässt sich nicht herauslösen, es wird der ganze Speicher verworfen). Offene Arbeiter-Aufträge des Tages werden verworfen und als erledigt markiert (`Auftragsordner.verwirf_tag`). Danach stimmt „endgültig weg“ für Zusammenfassung, Profil und Modellkontext. Grenze: Hat ein Arbeiter einen Auftrag bereits geschrieben, bevor gelöscht wird, löscht der Befehl dieses Ergebnis wie jede Tageszusammenfassung; liefert er danach noch, wird das Ergebnis verworfen (`liefere` nur bei gehaltenem Auftrag). Siehe Review: `docs/reviews/SECURITY-2026-12-20-task-140-141-143.md` SEC-F-46.
 - SEC-F-47 (Erststand beim ersten Lauf enthält die gelöschte Alt-Zusammenfassung): geprüft, nicht geändert. Die Antwort nennt den Erststand nicht und „danach ist er endgültig weg“ stimmt in diesem Randfall nicht; eine saubere Korrektur braucht Eingriff in den Schreiber (Folgeticket).
 - 2026-12-20 (PO, DEC-010 Ergänzung, Variante 2): Das Löschen betrifft Tagesnotiz, Wortlaut, Gesprächsspeicher und offene Aufträge, nicht das Profil; die Antwort nennt „Vergiss …“. Test `test_sec_f_50c…` prüft deshalb Tagesnotiz (außerhalb des Papierkorbs) und Modellkontext; die Antwort enthält den Profil-Hinweis.
+- 2026-12-20 (PO, K-08): Nach „Lösche den Verlauf von gestern“ bleibt die Notiz von heute unangetastet; die Antwort sagt: „Was davon in die Notiz von heute eingeflossen ist, bleibt dort.“ Test `test_antwort_zu_gestern_nennt_die_notiz_von_heute_zu_heute_nicht` (zuerst rot).

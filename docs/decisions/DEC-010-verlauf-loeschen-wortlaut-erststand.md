@@ -7,3 +7,4 @@
 - **Folgen:** Die Antwort auf „Lösche den Verlauf“ darf nur zusagen, was gilt; Sicherungsstände (rotierend, bis zu 14) und der Erststand werden darin ehrlich genannt, soweit sie den Tag enthalten. Kriterium 3 von TASK-143 und die Auflage SEC-F-37 sind damit entschieden.
 - **Restrisiko:** Der Erststand enthält gelöschte oder vergessene Altinhalte unbegrenzt. Wer etwas wirklich entfernen will, muss den Erststand von Hand löschen.
 - **Ergänzung (PO 2026-12-20, Variante 2):** „Lösche den Verlauf“ entfernt Tagesnotiz, Wortlaut, Gesprächsspeicher und offene Arbeiter-Aufträge des Tages, **nicht** gemerkte Punkte im Nutzerprofil. Dafür dient „Vergiss …“; die Antwort sagt das ausdrücklich.
+- **Ergänzung (PO 2026-12-20, K-08):** Nach „Lösche den Verlauf von gestern“ über Mitternacht bleibt die Notiz von heute unangetastet; die Antwort nennt das.
