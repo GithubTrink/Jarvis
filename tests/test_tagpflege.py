@@ -545,3 +545,129 @@ def test_freitextfelder_des_registers_gelangen_nur_in_normalform_in_auftrag_und_
     md = lauf_uebersicht(tmp_path)
     assert "## Gefälschte" not in md and "[[memory_fake]]" not in md and "../../.gk" not in md and "]] [[" not in md
     assert "[[memory_cron]]" in md
+
+
+# ── TASK-162: Handänderungen anderer Spalten, Rücknahme-Grund, kein Schreibweg am Schreiber vorbei ──────────
+
+
+VORSCHLAEGE = "brain/memory/_eingang/vorschlaege.md"
+
+
+def _vorschlaege(tmp_path):
+    ziel = tmp_path / VORSCHLAEGE
+    return ziel.read_text(encoding="utf-8") if ziel.exists() else ""
+
+
+def test_handaenderung_an_bereich_synonymen_und_anzahl_wird_vorschlag_nicht_register(tmp_path):
+    register_schreiben(tmp_path, {"cron": eintrag(bereich="technik"), "linux": eintrag(synonyme=["gnu"])})
+    lauf_uebersicht(tmp_path)
+    vorher = register_lesen(tmp_path)
+    _tags_md_aendern(tmp_path, "cron", "| technik |", "| privat |")
+    _tags_md_aendern(tmp_path, "linux", "| gnu |", "| gnu, tux |")
+    _tags_md_aendern(tmp_path, "linux", "| 3 |", "| 99 |")
+    text = lauf_uebersicht(tmp_path)
+    assert register_lesen(tmp_path) == vorher  # das Register ist nicht von Hand zu ändern
+    vorschlag = _vorschlaege(tmp_path)
+    assert "privat" in vorschlag and "tux" in vorschlag and "99" in vorschlag
+    assert "cron" in vorschlag and "linux" in vorschlag and "tag_handaenderung" in vorschlag
+    assert "| privat |" not in text and "| 99 |" not in text  # Tags.md ist wieder aus dem Register erzeugt
+    zeilen = [json.loads(z) for p in (tmp_path / "brain" / ".gk" / "journal").glob("*.jsonl")
+              for z in p.read_text(encoding="utf-8").splitlines()]
+    assert any(z["op"] == "tag_handaenderung" and z["status"] == "vorschlag" for z in zeilen)
+
+
+def test_handaenderung_wird_nur_einmal_vorgeschlagen(tmp_path):
+    register_schreiben(tmp_path, {"cron": eintrag(bereich="technik"), "linux": eintrag()})
+    lauf_uebersicht(tmp_path)
+    _tags_md_aendern(tmp_path, "cron", "| technik |", "| privat |")
+    lauf_uebersicht(tmp_path)
+    erst = _vorschlaege(tmp_path)
+    lauf_uebersicht(tmp_path)
+    lauf_uebersicht(tmp_path)
+    assert _vorschlaege(tmp_path) == erst and erst.count("privat") == 1
+
+
+def test_nur_notiz_und_fest_und_aenderung_des_registers_seit_dem_erzeugen_sind_kein_vorschlag(tmp_path):
+    register_schreiben(tmp_path, {"cron": eintrag(), "linux": eintrag()})
+    lauf_uebersicht(tmp_path)
+    ziel = _tags_md_aendern(tmp_path, "cron", "| aktiv |", "| fest |")
+    text = ziel.read_text(encoding="utf-8")
+    zeile = next(z for z in text.splitlines() if z.startswith("| linux |"))
+    ziel.write_text(text.replace(zeile, zeile[:-1].rstrip() + " meine Notiz |"), encoding="utf-8")
+    register_schreiben(tmp_path, {"cron": eintrag(anzahl=9), "linux": eintrag(anzahl=8)})  # Zähler laufen weiter
+    lauf_uebersicht(tmp_path)
+    assert _vorschlaege(tmp_path) == ""
+
+
+def test_handaenderung_in_gesperrter_tags_md_erzeugt_keinen_vorschlag(tmp_path):
+    register_schreiben(tmp_path, {"cron": eintrag(bereich="technik"), "linux": eintrag()})
+    lauf_uebersicht(tmp_path)
+    ziel = _tags_md_aendern(tmp_path, "cron", "| technik |", "| privat |")
+    ziel.write_text(ziel.read_text(encoding="utf-8").replace("verwaltet: jarvis", "verwaltet: mensch"),
+                    encoding="utf-8")
+    lauf_uebersicht(tmp_path)
+    assert _vorschlaege(tmp_path) == ""
+
+
+def test_ruecknahme_nach_spaeterer_registeraenderung_nennt_einen_eigenen_grund(tmp_path):
+    zwei_tags(tmp_path)
+    _, erster = ausfuehren(tmp_path, [syn("linux", "technik/linux")])
+    ausfuehren(tmp_path, [bereich("technik/linux", "technik")])  # späterer Lauf ändert das Register erneut
+    ergebnis = schreiber(tmp_path).zuruecknehmen(erster)
+    assert REGISTER in ergebnis.konflikte
+    vorschlag = _vorschlaege(tmp_path)
+    assert "späteren Lauf" in vorschlag and "Register" in vorschlag
+    assert "von Hand geändert" not in vorschlag
+
+
+def test_register_hat_keinen_schreibweg_am_schreiber_vorbei(tmp_path):
+    assert not hasattr(TagRegister, "schreibe_uebersicht")
+
+
+# ── Korrekturrunde 1 (F-03, F-06, SEC-F-69) ─────────────────────────────────────────────────────
+
+
+def _tag_lauf_mit_uebersicht(tmp_path, op):
+    r = TagRegister(tmp_path / "brain", SimulierteUhr(START), Schwaerzer())
+    with schreiber(tmp_path).lauf() as lauf:
+        lauf.fuehre_aus([op], set())
+        lauf.schreibe_tags_uebersicht(r)
+        return lauf.id
+
+
+def test_ruecknahme_eines_tag_laufs_loest_keinen_falschen_handaenderungs_vorschlag_aus(tmp_path):
+    zwei_tags(tmp_path)
+    lauf_uebersicht(tmp_path)
+    kennung = _tag_lauf_mit_uebersicht(tmp_path, bereich("linux", "technik"))
+    assert schreiber(tmp_path).zuruecknehmen(kennung).status == "ok"
+    lauf_uebersicht(tmp_path)  # der nächste Lauf: niemand hat von Hand etwas geändert
+    assert _vorschlaege(tmp_path) == ""
+
+
+def test_ruecknahme_nach_spaeterem_tag_lauf_nennt_auch_fuer_tags_md_den_eigenen_grund(tmp_path):
+    zwei_tags(tmp_path)
+    lauf_uebersicht(tmp_path)
+    erster = _tag_lauf_mit_uebersicht(tmp_path, syn("linux", "technik/linux"))
+    _tag_lauf_mit_uebersicht(tmp_path, bereich("technik/linux", "technik"))
+    ergebnis = schreiber(tmp_path).zuruecknehmen(erster)
+    assert REGISTER in ergebnis.konflikte and "brain/memory/Tags.md" in ergebnis.konflikte
+    vorschlag = _vorschlaege(tmp_path)
+    assert vorschlag.count("späteren Lauf") == 2 and "von Hand geändert" not in vorschlag
+
+
+def test_gesperrter_eingang_und_handaenderung_in_tags_md_brechen_den_arbeiter_nicht_ab(tmp_path):
+    viele_tags(tmp_path)
+    lauf_uebersicht(tmp_path)
+    _tags_md_aendern(tmp_path, "cron", "| 2 |", "| 99 |")
+    eingang = tmp_path / VORSCHLAEGE
+    eingang.parent.mkdir(parents=True, exist_ok=True)
+    eingang.write_text("---\ngesperrt: true\n---\n# Meine Vorschläge\n", encoding="utf-8")
+    vorher = eingang.read_bytes()
+    a, _, ordner = aufbau(tmp_path, ModellPlaner(Zugang(json.dumps(SYN_PLAN))))
+    a.tagpflege.taeglich()
+    assert a.lauf_einmal() == 1  # wirft nicht (MenschGewinnt wird gefangen)
+    assert eingang.read_bytes() == vorher  # der gesperrte Eingang bleibt, wie er ist
+    assert len(list(ordner.ergebnisse.glob("*.json"))) == 1 and ergebnis_von(ordner)["status"] == "ok"
+    zeilen = [json.loads(z) for p in (tmp_path / "brain" / ".gk" / "journal").glob("*.jsonl")
+              for z in p.read_text(encoding="utf-8").splitlines()]
+    assert any(z["op"] == "tag_handaenderung" and z["status"] == "vorschlag_nicht_abgelegt" for z in zeilen)

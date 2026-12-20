@@ -165,6 +165,26 @@ def lese_handaenderungen(text: str, bekannt: Iterable[str]) -> tuple[dict[str, s
     return notizen, fest
 
 
+def tabellenzellen(e: Mapping) -> tuple[str, str, str]:
+    """Bereich, Synonyme und Anzahl eines Registereintrags, wie sie in ``Tags.md`` stehen (Spalten, die der Mensch nicht
+    ändert; TASK-162)."""
+    return (_zelle(e.get("bereich")), ", ".join(_zelle(s) for s in e.get("synonyme") or ()),
+            str(e.get("anzahl", 0)))
+
+
+def lese_tabellenzellen(text: str, bekannt: Iterable[str]) -> dict[str, tuple[str, str, str]]:
+    """Bereich, Synonyme und Anzahl je Tag aus ``Tags.md`` (nur Tags des Registers, ``bekannt``)."""
+    bekannt = set(bekannt)
+    zellen_je_tag: dict[str, tuple[str, str, str]] = {}
+    for zeile in text.splitlines():
+        if not zeile.startswith("| ") or zeile.startswith("|---"):
+            continue
+        zellen = [z.strip() for z in zeile.strip().strip("|").split("|")]
+        if len(zellen) >= len(SPALTEN) and zellen[0] in bekannt:
+            zellen_je_tag[zellen[0]] = (zellen[1], zellen[4], zellen[5])
+    return zellen_je_tag
+
+
 def _normalname(name: str) -> bool:
     """Nur Namen in Normalform gelangen in Vorrat und Übersicht (nie Zeilenumbrüche oder Anweisungstext)."""
     return normalisiere_tag(name) == [name]
@@ -353,8 +373,8 @@ class TagRegister:
         daten = self.lese()
         zeilen = ["---", "typ: tag-uebersicht", "verwaltet: jarvis", "schema: 1", "---", "# Tags", "",
                   "Diese Übersicht wird aus `.gk/tags.json` erzeugt und ist nicht von Hand zu pflegen, außer in der "
-                  "Spalte „Notiz“ und mit dem Status `fest`; alles andere wird beim nächsten Erzeugen "
-                  "überschrieben.", "",
+                  "Spalte „Notiz“ und mit dem Status `fest`; Änderungen anderer Spalten werden nicht "
+                  "übernommen, sondern als Vorschlag in `_eingang/` abgelegt.", "",
                   "Bereiche: " + ", ".join(b for b in _bereiche_aus(daten) if _BEREICH.fullmatch(b)), ""]
         for status, titel in (("fest", "Feste Tags"), ("aktiv", "Aktive Tags"), ("kandidat", "Kandidaten"),
                               ("ruhend", "Ruhende Tags"), ("ersetzt", "Ersetzte Tags")):
@@ -364,9 +384,9 @@ class TagRegister:
             zeilen += [f"## {titel}", "", "| " + " | ".join(SPALTEN) + " |", "|" + "---|" * len(SPALTEN)]
             for name, e in eintraege:
                 thema = f"[[{e['thema']}]]" if isinstance(e.get("thema"), str) and _THEMA.fullmatch(e["thema"]) else ""
-                syn = ", ".join(_zelle(s) for s in e.get("synonyme") or ())
-                zeilen.append(f"| {name} | {_zelle(e.get('bereich'))} | {status} | {thema} | {syn} | "
-                              f"{e.get('anzahl', 0)} | {_zelle(e.get('zuletzt'))} | {_zelle(notizen.get(name))} |")
+                ber, syn, anzahl = tabellenzellen(e)
+                zeilen.append(f"| {name} | {ber} | {status} | {thema} | {syn} | "
+                              f"{anzahl} | {_zelle(e.get('zuletzt'))} | {_zelle(notizen.get(name))} |")
             zeilen.append("")
         vorschlaege = daten.get("bereich_vorschlaege")
         if isinstance(vorschlaege, dict) and vorschlaege:
@@ -374,18 +394,3 @@ class TagRegister:
             zeilen += [f"- {name}" for name in sorted(vorschlaege) if _normalname(name)]
             zeilen.append("")
         return "\n".join(zeilen).rstrip("\n") + "\n"
-
-    def schreibe_uebersicht(self) -> Path:
-        """``brain/memory/Tags.md`` atomar schreiben; unveränderter Inhalt bleibt unberührt (idempotent)."""
-        ziel = self._brain / "memory" / "Tags.md"
-        inhalt = self.uebersicht()
-        try:
-            if ziel.read_text(encoding="utf-8") == inhalt:
-                return ziel
-        except OSError:
-            pass
-        ziel.parent.mkdir(parents=True, exist_ok=True)
-        zwischen = ziel.with_name(f".Tags.md.{os.getpid()}.tmp")
-        zwischen.write_text(inhalt, encoding="utf-8")
-        os.replace(zwischen, ziel)
-        return ziel

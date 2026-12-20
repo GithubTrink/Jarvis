@@ -44,9 +44,10 @@ from jarvis.model.port import Abbruchsignal, Modell, Nutzung
 DIALOG_MAX = 20  # Beiträge (je Frage und Antwort einer), älteste fallen heraus
 OFFLINE_MELDUNG = "Ich bin gerade offline. Befehle gehen weiter, Fragen später wieder."
 EBENEN = ("ebene_1", "ebene_2", "ebene_3")
-# TASK-132: ehrliche Antwort auf „Vergiss …“; Wortlaut mit dem PO abzustimmen (offene Frage)
-VERGISS_BLEIBT = (f"Bestehen bleibt es in Tagesnotizen, im Papierkorb ({AUFBEWAHRUNG_TAGE} Tage), in Vorzuständen und "
-                  "Sicherungen sowie in gespeicherten Plänen des Gedächtnisses.")
+# TASK-132/156: ehrliche Antwort auf „Vergiss …“ (PO 2026-12-20: der Wortlaut bleibt und wird genannt)
+VERGISS_BLEIBT = ("Bestehen bleibt es im Wortlaut des Gesprächs; den entfernst du mit „Lösche den Verlauf von heute“ "
+                  f"oder „… gestern“. Außerdem in Tagesnotizen, im Papierkorb ({AUFBEWAHRUNG_TAGE} Tage), in "
+                  "Vorzuständen und Sicherungen sowie in gespeicherten Plänen des Gedächtnisses.")
 
 log = logging.getLogger("jarvis.orchestrator")
 
@@ -271,7 +272,8 @@ class Orchestrator:
             if not bericht.gesamt:
                 return ("Das Profil oder eine Themendatei ist gesperrt, ich habe nichts entfernt."
                         if bericht.gesperrt else "Dazu habe ich nichts gespeichert.")
-            orte = " und ".join(o for o, n in (("Profil", bericht.profil), ("Themen", bericht.themen)) if n)
+            orte = " und ".join(o for o, n in (("Profil", bericht.profil), ("Themen", bericht.themen),
+                                               ("Eingang", bericht.eingang)) if n)
             return (f"Vergessen. Entfernt habe ich es aus: {orte}. " + ("Gesperrte oder von Hand geänderte Dateien "
                     "habe ich nicht angefasst. " if bericht.gesperrt else "") + VERGISS_BLEIBT)
         return None

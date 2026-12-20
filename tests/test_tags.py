@@ -9,6 +9,7 @@ from datetime import date, timedelta
 import pytest
 
 from jarvis.core import tags as t
+from jarvis.core.gedaechtnis_schreiber import Schreiber
 from jarvis.core.tags import START_BEREICHE, TagRegister, normalisiere_tag
 from jarvis.sec.schwaerzung import Schwaerzer
 from tests.hilfen import SimulierteUhr
@@ -313,10 +314,13 @@ def test_tags_md_ist_deterministisch_und_idempotent(tmp_path):
     r = register(tmp_path)
     erst = r.uebersicht()
     assert erst == r.uebersicht() == register(tmp_path).uebersicht()
-    pfad = r.schreibe_uebersicht()
+    with Schreiber(tmp_path, SimulierteUhr(START), Schwaerzer()).lauf() as lauf:  # einziger Schreibweg (TASK-162)
+        pfad = lauf.schreibe_tags_uebersicht(r)
     assert pfad == tmp_path / "brain" / "memory" / "Tags.md"
     inhalt = pfad.read_bytes()
-    assert r.schreibe_uebersicht() == pfad and pfad.read_bytes() == inhalt
+    with Schreiber(tmp_path, SimulierteUhr(START), Schwaerzer()).lauf() as lauf:
+        assert lauf.schreibe_tags_uebersicht(r) == pfad
+    assert pfad.read_bytes() == inhalt
     text = inhalt.decode()
     assert "technik/linux" in text and "ubuntu-linux" in text and "[[memory_technik_linux]]" in text
     assert "nicht von Hand" in text and text.index("fest-tag") > 0

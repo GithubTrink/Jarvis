@@ -34,6 +34,11 @@ class Notbremse:
             return {}
         return daten if isinstance(daten, dict) else {}
 
+    @staticmethod
+    def _zahl(wert: object) -> int:
+        """Nur ein echter, nichtnegativer ``int`` zählt; jede andere Eintragung in der Datei gilt als 0."""
+        return wert if isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0 else 0
+
     def _schreibe(self, daten: dict) -> None:
         self._datei.parent.mkdir(parents=True, exist_ok=True)
         fd, temp = tempfile.mkstemp(prefix=".", suffix=".tmp", dir=self._datei.parent)
@@ -54,7 +59,7 @@ class Notbremse:
         daten = self._lies()
         if daten.get("tag") != heute:
             daten = {"tag": heute, "anzahl": 0}
-        daten["anzahl"] = int(daten.get("anzahl", 0)) + 1
+        daten["anzahl"] = self._zahl(daten.get("anzahl")) + 1
         ausgeloest = daten["anzahl"] > SCHWELLE and daten.get("aus_am") != heute
         if ausgeloest:
             daten["aus_am"] = heute

@@ -21,6 +21,7 @@ from jarvis.core.tags import TagRegister
 from jarvis.core.themen import Themenverzeichnis, schreibe_hub
 from jarvis.core.uhr import Uhr
 from jarvis.gk.datenklassen import Freigabe
+from jarvis.gk.pflegehinweise import bindung_aus_hinweisen
 from jarvis.gk.sperre import Instanzsperre
 from jarvis.gk.statistik import SCHWELLE, Tagstatistik
 from jarvis.gk.tagpflege import ART as TAGPFLEGE
@@ -118,11 +119,17 @@ class Arbeiter:
         if not fehler:
             return True
         try:
-            lauf.zuruecknehmen(lauf.id)
+            ergebnis = lauf.zuruecknehmen(lauf.id)
         except SchreiberFehler as exc:
             log.error("Rücknahme nach fehlgeschlagener Prüfung nicht möglich: %s", type(exc).__name__)
+            self._auftraege.hinweis_schreiben("Gedächtnis: Die Prüfung nach dem Schreiben ist fehlgeschlagen, der Lauf "
+                                              "konnte nicht zurückgenommen werden. Es gilt das bisherige Verfahren; "
+                                              "der Mensch sollte die Dateien prüfen.")
+            return False
+        teil = (f" {len(ergebnis.konflikte)} von Hand geänderte Datei(en) blieben unangetastet."
+                if ergebnis.konflikte else "")
         self._auftraege.hinweis_schreiben("Gedächtnis: Die Prüfung nach dem Schreiben ist fehlgeschlagen, der Lauf "
-                                          "wurde zurückgenommen. Es gilt das bisherige Verfahren.")
+                                          f"wurde zurückgenommen.{teil} Es gilt das bisherige Verfahren.")
         return False
 
     def _bremse(self) -> bool:
@@ -193,7 +200,8 @@ class Arbeiter:
                 ergebnisse = lauf.fuehre_aus(operationen, set(), erlaubt=TAGPFLEGE_OPERATIONEN)
                 lauf.schreibe_tags_uebersicht(register)
             else:
-                ergebnisse = lauf.fuehre_aus(operationen, set(), erlaubt=ERLAUBTE_OPERATIONEN)
+                bindung = bindung_aus_hinweisen(auftrag.get("hinweise"), Themenverzeichnis(self._wurzel).alle())
+                ergebnisse = lauf.fuehre_aus(operationen, set(), erlaubt=ERLAUBTE_OPERATIONEN, bindung=bindung)
                 schreibe_hub(lauf, Themenverzeichnis(self._wurzel).alle(), self._uhr.jetzt().date().isoformat())
             bestanden = self._pruefe_nach_schreiben(lauf)
         if not bestanden:

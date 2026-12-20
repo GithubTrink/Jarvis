@@ -103,8 +103,12 @@ class Themenpflege:
                    "gruendlich": gruendlich, "gruppen": gruppen,
                    "themen": [{"titel": t.titel, "tags": list(t.tags)} for t in themen if t.status == "aktiv"],
                    "pruefsumme": summe}
-        hinweise = berechne_hinweise(auswahl_aus_dateien(self._wurzel, themen, jetzt.date()),
-                                     self._statistik.gruppen())
+        auswahl = auswahl_aus_dateien(self._wurzel, themen, jetzt.date())
+        # Dateiname und Faktanker (nie Text), damit der Planer Themen und Fakten ansprechen kann (TASK-160)
+        anker = {a.stamm: list(a.anker) for a in auswahl}
+        auftrag["themen"] = [{"titel": t.titel, "tags": list(t.tags), "stamm": t.stamm, "fakten": anker[t.stamm]}
+                             for t in themen if t.status == "aktiv" and t.stamm in anker]
+        hinweise = berechne_hinweise(auswahl, self._statistik.gruppen())
         auftrag["hinweise"] = hinweise  # Auslöser nach Konzept §9.9 (TASK-125); leer, wenn keiner zutrifft
         if self._kurzfassungen_erlaubt():  # K4: nur, wenn ``profil_themen`` es zulässt (TASK-128)
             auftrag["kurzfassungen"] = {t.titel: t.kurz for t in themen if t.status == "aktiv" and t.kurz}

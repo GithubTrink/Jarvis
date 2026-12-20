@@ -21,6 +21,7 @@ from pathlib import Path
 
 from jarvis.core.gedaechtnis_schreiber import (
     AUFBEWAHRUNG_TAGE,
+    EINGANG,
     THEMEN,
     Lauf,
     MenschGewinnt,
@@ -59,7 +60,8 @@ Schreibe danach für jede dauerhaft wichtige Tatsache über den Nutzer (Name, Vo
 
 DIALOG_FRIST_S = 2.0  # so lange wartet ein Dialogbefehl auf die Schreibsperre (SEC-F-03)
 ZUSAMMENFASSUNG_PREFIX = "[Zusammenfassung des bisherigen Gesprächs] "
-_FAKT_ANKER = re.compile(r"^- .*\s\^f-[0-9a-f]+$")  # Fakt-Zeile einer Themendatei (Konzept §9.3)
+_FAKT_ANKER = re.compile(r"^- .*\s\^[fw]-[0-9a-f]+$")  # Fakt- oder Widerspruchszeile einer Themendatei (§9.3)
+_ENTFERNT = "(entfernt)"  # steht anstelle von Titel oder Kurzfassung, die den vergessenen Text enthielten
 
 
 @dataclass(frozen=True)
@@ -70,10 +72,11 @@ class VergissBericht:
     themen: int = 0
     gesperrt: int = 0
     belegt: bool = False
+    eingang: int = 0
 
     @property
     def gesamt(self) -> int:
-        return self.profil + self.themen
+        return self.profil + self.themen + self.eingang
 
 
 @dataclass(frozen=True)
@@ -257,13 +260,15 @@ class Gedaechtnis:
 
     def vergiss_bericht(self, text: str) -> VergissBericht:
         """Wie ``vergiss``, aber mit Angabe, wo etwas entfernt wurde (TASK-132): Profil und Notizen, Themendateien
-        (``brain/memory/themen/`` und ``_archiv/``). Eine gesperrte oder von Hand geänderte Datei bleibt unverändert und
+        (``brain/memory/themen/`` und ``_archiv/``: Fakten, Widersprüche, Kurzfassung und Titel) und ``_eingang/``
+        (TASK-156); der Wortlaut des Gesprächs bleibt (``Lösche den Verlauf``). Eine gesperrte oder von Hand
+        geänderte Datei bleibt unverändert und
         hindert die übrigen nicht. Danach wird ``MEMORY.md`` aus den Dateien neu erzeugt; die Themenliste selbst wird
         nie zeilenweise bearbeitet."""
         woerter = normalisiere(text)
         if not woerter:
             return VergissBericht()
-        profil = themen = gesperrt = 0
+        profil = themen = gesperrt = eingang = 0
 
         def trifft(z: str) -> bool:
             return set(woerter) <= set(normalisiere(z))
@@ -278,13 +283,18 @@ class Gedaechtnis:
             with self._schreiber.lauf(frist=DIALOG_FRIST_S) as lauf:
                 ziele = [(f"memory/users/{self.e.nutzer}.md", merkpunkt, "profil"), (HUB_ALT, merkpunkt, "profil"),
                          *((rel, fakt, "themen") for rel in self._themendateien())]
+                ziele += [(rel, merkpunkt, "eingang") for rel in self._eingangsdateien()]
                 for rel, regel, ort in ziele:
                     try:
                         n = lauf.entferne_zeilen(rel, regel)
+                        if ort == "themen":
+                            n += self._bereinige_kopf(lauf, rel, trifft)
                     except MenschGewinnt:  # gesperrt oder von Hand geändert: unverändert, die anderen gehen weiter
                         gesperrt += 1
                         continue
-                    profil, themen = (profil + n, themen) if ort == "profil" else (profil, themen + n)
+                    profil, themen, eingang = ((profil + n, themen, eingang) if ort == "profil"
+                                               else (profil, themen + n, eingang) if ort == "themen"
+                                               else (profil, themen, eingang + n))
                 try:
                     profil += lauf.entferne_zeilen(
                         HUB, lambda z: merkpunkt(z) and not z.lstrip().startswith("- [["))  # Themenliste bleibt
@@ -292,12 +302,48 @@ class Gedaechtnis:
                     gesperrt += 1
                 if themen:
                     schreibe_hub(lauf, self.themen.alle(), self.jetzt().date().isoformat(), self.budgets()[0])
-                if profil or themen:
+                if profil or themen or eingang:
                     satz = {"ts": self.jetzt().isoformat(), "quelle": "vergessen", "text": maskiere(" ".join(woerter))}
                     lauf.haenge_an("memory/journal.jsonl", json.dumps(satz, ensure_ascii=False) + "\n")
         except SperreBelegt:
             return VergissBericht(belegt=True)  # Schreibsperre belegt: nichts entfernt
-        return VergissBericht(profil, themen, gesperrt)
+        return VergissBericht(profil, themen, gesperrt, eingang=eingang)
+
+    @staticmethod
+    def _bereinige_kopf(lauf: Lauf, rel: str, trifft: Callable[[str], bool]) -> int:
+        """Titel und Kurzfassung einer Themendatei, die den vergessenen Text enthalten, werden durch „(entfernt)“
+        ersetzt (Kopf und Körper; TASK-156). Der Dateiname bleibt. Anzahl der geänderten Stellen."""
+        text = lauf.lies(rel)
+        if text is None or not text.startswith("---\n"):
+            return 0
+        neu, n = text, 0
+        for feld, ueberschrift in (("titel", None), ("kurz", "## Kurzfassung")):
+            m = re.search(rf"(?m)^{feld}: (.*)$", neu.partition("\n---\n")[0])
+            if m is None:
+                continue
+            try:
+                wert = json.loads(m.group(1))
+            except ValueError:
+                wert = m.group(1).strip("\"'")
+            if not isinstance(wert, str) or not trifft(wert):
+                continue
+            neu = neu.replace(m.group(0), f"{feld}: {json.dumps(_ENTFERNT, ensure_ascii=False)}", 1)
+            if ueberschrift is None:
+                neu = re.sub(r"(?m)^# .*$", lambda _: f"# {_ENTFERNT}", neu, count=1)
+            else:
+                neu = re.sub(r"(?s)(\n## Kurzfassung\n).*?(?=\n## )", lambda k: f"{k.group(1)}{_ENTFERNT}\n", neu,
+                             count=1)
+            n += 1
+        if n:
+            lauf._schreibe_thema(rel, neu, "vergiss_kopf")  # Schema geprüft, Mensch gewinnt (HandGeaendert/gesperrt)
+        return n
+
+    def _eingangsdateien(self) -> list[str]:
+        """Markdown-Dateien in ``brain/memory/_eingang/`` (Vorschläge); Symlinks zählen nicht."""
+        pfad = self._wurzel / EINGANG
+        if pfad.is_symlink() or not pfad.is_dir():
+            return []
+        return [f"{EINGANG}/{p.name}" for p in sorted(pfad.glob("*.md")) if p.is_file() and not p.is_symlink()]
 
     def _themendateien(self) -> list[str]:
         """Pfade (relativ zur Wurzel) aller Themendateien samt ``_archiv/``; Symlinks und fremde Namen zählen nicht."""
@@ -347,11 +393,14 @@ class Gedaechtnis:
             return "Das konnte ich nicht zurücknehmen; die alten Stände sind nicht mehr aufbewahrt."
         if ergebnis is None:
             return "Es gibt nichts zurückzunehmen."
-        text = (f"Zurückgenommen: {ergebnis.dateien} Dateien. Neue Dateien liegen im Papierkorb und bleiben dort "
-                f"{AUFBEWAHRUNG_TAGE} Tage.")
+        text = (f"Zurückgenommen: {ergebnis.dateien} Dateien (Themen und Register). Neue Dateien liegen im "
+                f"Papierkorb und bleiben dort {AUFBEWAHRUNG_TAGE} Tage.")
+        if ergebnis.geblieben:  # PO 2026-12-20: der Sprachbefehl nimmt nur Themen und Register zurück
+            text += " Unverändert bleibt: " + _was_bleibt(ergebnis.geblieben) + "."
         if ergebnis.konflikte:
-            text += (f" {len(ergebnis.konflikte)} Datei von dir wurde nicht angefasst, dazu liegt ein Vorschlag im "
-                     "Eingang.")
+            text += f" {len(ergebnis.konflikte)} Datei von dir wurde nicht angefasst"
+            text += (", dazu liegt ein Vorschlag im Eingang." if ergebnis.vorschlag_abgelegt
+                     else "; ein Vorschlag konnte nicht abgelegt werden, weil dein Eingang gesperrt ist.")
         if ergebnis.notbremse:
             text += " Heute war das die dritte Rücknahme, die Gedächtnis-KI ist bis morgen abgeschaltet."
         return text
@@ -595,3 +644,16 @@ def modell_zusammenfasser(modell, ebene: str = "ebene_1") -> Callable[[str], str
         return "".join(teile)
 
     return fasse
+
+
+def _was_bleibt(dateien: tuple[str, ...]) -> str:
+    """Die Antwort nennt, was die Rücknahme per Sprachbefehl nicht anfasst (nie Pfade oder Inhalte)."""
+    teile = []
+    if any("/verlauf/" in f"/{d}" for d in dateien):
+        teile.append("die Tagesnotiz")
+    if any("users/" in d or d.endswith("journal.jsonl") for d in dateien):
+        teile.append("das Profil und die Merkpunkte")
+    rest = [d for d in dateien if "/verlauf/" not in f"/{d}" and "users/" not in d and not d.endswith("journal.jsonl")]
+    if rest:
+        teile.append(f"{len(rest)} weitere Datei(en)")
+    return ", ".join(teile)

@@ -220,7 +220,8 @@ def test_auftrag_enthaelt_nur_statistik_keinen_wortlaut_und_ohne_freigabe_keine_
     (auftrag,) = offene(ordner)
     assert auftrag["art"] == "themenpflege" and auftrag["id"].startswith(f"{TAG}-9")
     assert auftrag["gruppen"][0] == {"tags": ["linux", "server"], "abschnitte": 4, "tage": 2, "neu": False}
-    assert auftrag["themen"] == [{"titel": "Thema 1", "tags": ["linux", "server"]}]
+    assert auftrag["themen"] == [{"titel": "Thema 1", "tags": ["linux", "server"], "stamm": "memory_thema-1",
+                                  "fakten": []}]  # TASK-160: Dateiname und Faktanker, nie Text
     text = json.dumps(auftrag, ensure_ascii=False)
     for verboten in ("GEHEIMTEXT", "NOTIZTEXT", "KURZ-XYZ", "kurzfassung"):
         assert verboten not in text

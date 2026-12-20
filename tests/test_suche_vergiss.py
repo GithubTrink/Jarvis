@@ -235,12 +235,12 @@ def test_vergiss_verschiebt_fakt_zeilen_in_den_papierkorb_und_erzeugt_die_themen
 
 
 def test_vergiss_lässt_themenliste_und_kopfdaten_der_themen_unberuehrt(tmp_path):
-    anlegen(tmp_path, [thema("Cronjob", kurz="Router sichern."), fakt("Cronjob", "Der Router steht im Keller")])
+    anlegen(tmp_path, [thema("Cronjob", kurz="Sicherung sichern."), fakt("Cronjob", "Der Router steht im Keller")])
     g, _ = gedaechtnis(tmp_path)
     g.hub_aktualisieren()
     assert g.vergiss("Router") == 1
     text = (tmp_path / THEMEN / "memory_cronjob.md").read_text(encoding="utf-8")
-    assert "Router sichern." in text  # die Kurzfassung ist kein Fakt (Anker ^f-…) und bleibt
+    assert "Sicherung sichern." in text  # eine Kurzfassung ohne den Text bleibt (TASK-156)
     assert "- [[" in (tmp_path / "brain" / "memory" / "MEMORY.md").read_text(encoding="utf-8")
 
 
@@ -363,3 +363,73 @@ def test_themendatei_mit_bom_indiziert_den_kopf_nicht_und_titel_wird_maskiert(tm
     assert not v.suchen("bomkopf")[0] and v.suchen("Grundstein")[0]
     treffer = v._trefferzeile("2026-12-17", "t", "t:memory_basis", "a <b>x</b>")
     assert "<b>" not in treffer
+
+
+# ── TASK-156: „Vergiss“ bereinigt auch Widersprüche, Eingang, Kurzfassung und Titel; der Wortlaut bleibt ──────
+
+
+def wortlaut_schreiben(wurzel, text):
+    ordner = wurzel / "wortlaut"
+    ordner.mkdir(parents=True, exist_ok=True)
+    zeile = {"id": "2026-12-17-1", "rolle": "user", "text": text}
+    (ordner / "2026-12-17.jsonl").write_text(json.dumps(zeile) + "\n", encoding="utf-8")
+
+
+def eingang_vorschlag(wurzel, text):
+    s = Schreiber(wurzel, SimulierteUhr(START), Schwaerzer(), grenzen=Grenzen())
+    with s.lauf() as lauf:
+        lauf.vorschlag_ablegen("profil_ergaenzen", {"text": text}, "Profil gesperrt")
+
+
+def test_vergiss_entfernt_widerspruch_eingang_kurzfassung_und_titel_der_wortlaut_bleibt(tmp_path):
+    anlegen(tmp_path, [thema("Zebra Kolibri", kurz="Das Zebra Kolibri im Zoo."),
+                       fakt("Zebra-Kolibri", "Zebra Kolibri frisst Heu"),
+                       {"op": "widerspruch_melden", "thema": "memory_zebra-kolibri",
+                        "text": "Zebra Kolibri ist angeblich blau", "quelle": QUELLE}])
+    eingang_vorschlag(tmp_path, "Zebra Kolibri mag Wasser")
+    wortlaut_schreiben(tmp_path, "Merk dir Zebra Kolibri heißt Karl")
+    g, _ = gedaechtnis(tmp_path)
+    v, _ = aufbau(tmp_path)
+    assert v.suchen("Kolibri")[0] != ""
+    bericht = g.vergiss_bericht("Zebra Kolibri")
+    assert bericht.eingang == 1 and bericht.themen >= 4  # Fakt, Widerspruch, Kurzfassung, Titel
+    for pfad in (tmp_path / THEMEN).glob("*.md"):
+        assert "Kolibri" not in pfad.read_text(encoding="utf-8")
+    assert "Kolibri" not in (tmp_path / "brain" / "memory" / "_eingang" / "vorschlaege.md").read_text(encoding="utf-8")
+    markdown = v.suchen("Kolibri")[0]
+    assert "Wortlaut" in markdown and "Thema" not in markdown and "Eingang" not in markdown
+    assert not any(art in ("t", "ta", "te") and "Kolibri" in text for text, _, art, _ in zeilen_index(tmp_path)[0])
+
+
+def test_vergiss_bereinigt_nur_die_kurzfassung_und_antwortet_nicht_nichts_gespeichert(tmp_path):
+    anlegen(tmp_path, [thema("Cronjob", kurz="Der Pinguin wohnt im Keller."),
+                       fakt("Cronjob", "Die Sicherung läuft nachts")])
+    g, _ = gedaechtnis(tmp_path)
+    o, *_ = bauen(gueltig("Antwort."), gedaechtnis=g)
+    antwort = frage(o, "Vergiss Pinguin")[0]
+    assert antwort.startswith("Vergessen.") and "nichts gespeichert" not in antwort
+    text = (tmp_path / THEMEN / "memory_cronjob.md").read_text(encoding="utf-8")
+    assert "Pinguin" not in text and "Die Sicherung läuft nachts" in text
+    hub = tmp_path / "brain" / "memory" / "MEMORY.md"
+    assert not hub.exists() or "Pinguin" not in hub.read_text(encoding="utf-8")
+    assert "kurz:" in text and "## Kurzfassung" in text  # Schema bleibt gültig
+
+
+def test_antwort_nennt_wortlaut_und_wie_er_entfernt_wird(tmp_path):
+    anlegen(tmp_path, [thema("Cronjob"), fakt("Cronjob", "Der Router steht im Keller")])
+    eingang_vorschlag(tmp_path, "Router noch ein Vorschlag")
+    g, _ = gedaechtnis(tmp_path)
+    o, *_ = bauen(gueltig("Antwort."), gedaechtnis=g)
+    antwort = frage(o, "Vergiss Router")[0]
+    assert "Wortlaut" in antwort and "Lösche den Verlauf" in antwort
+    assert "Eingang" in antwort.split("Bestehen")[0]
+
+
+def test_vergiss_laesst_gesperrten_titel_und_kurzfassung_unberuehrt(tmp_path):
+    anlegen(tmp_path, [thema("Cronjob", kurz="Der Pinguin wohnt im Keller.")])
+    ziel = tmp_path / THEMEN / "memory_cronjob.md"
+    ziel.write_text(ziel.read_text(encoding="utf-8").replace("gesperrt: false", "gesperrt: true"), encoding="utf-8")
+    vorher = ziel.read_bytes()
+    g, _ = gedaechtnis(tmp_path)
+    assert g.vergiss("Pinguin") == -1
+    assert ziel.read_bytes() == vorher

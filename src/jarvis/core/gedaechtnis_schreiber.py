@@ -29,13 +29,20 @@ import tempfile
 import time
 import unicodedata
 import uuid
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 
 from jarvis.core.notbremse import Notbremse
-from jarvis.core.tags import TagRegister, bereich_ok, lese_handaenderungen, normalisiere_tag
+from jarvis.core.tags import (
+    TagRegister,
+    bereich_ok,
+    lese_handaenderungen,
+    lese_tabellenzellen,
+    normalisiere_tag,
+    tabellenzellen,
+)
 from jarvis.core.tags import _gesperrt as _tag_gesperrt
 from jarvis.core.uhr import Uhr
 from jarvis.sec.schwaerzung import Schwaerzer
@@ -50,6 +57,8 @@ NAME_MAX = 100
 THEMEN = "brain/memory/themen"
 EINGANG = "brain/memory/_eingang"
 REGISTER_REL = "brain/.gk/tags.json"  # Tag-Register (TASK-126): nur über ``Lauf._schreibe_register`` beschreibbar
+TAGS_MD_REL = "brain/memory/Tags.md"
+REGISTER_SPAETER = "Das Tag-Register wurde seit dem Lauf durch einen späteren Lauf geändert und nicht zurückgenommen"
 _ERLAUBTE_WURZELN = ("memory", "verlauf", "brain")
 # Texte, die wie Anweisungen an ein Modell, wie Rollenvorgaben oder wie Verweise nach außen aussehen (TASK-145,
 # SEC-F-12/-20): Sie gehen nie direkt in eine Datei, die in den Prompt gelangt, sondern als Vorschlag nach
@@ -113,7 +122,7 @@ _FELDER = {
     "tag_synonym": {"op", "von", "nach"},
     "tag_bereich": {"op", "tag", "bereich"},
     # strukturelle Operationen (TASK-125, Konzept §9.8–§9.10); ``fakt`` ist immer der Faktanker ``f-…``, nie Text
-    "fakt_veraltet": {"op", "thema", "fakt", "grund", "ersetzt_durch_text"},
+    "fakt_veraltet": {"op", "thema", "fakt", "grund"},
     "fakt_verschieben": {"op", "von", "nach", "fakt"},
     "thema_teilen": {"op", "thema", "unterthemen"},
     "themen_zusammenfuehren": {"op", "von", "nach"},
@@ -201,6 +210,8 @@ class Ruecknahme:
     papierkorb: int = 0   # davon vom Lauf neu angelegt und in den Papierkorb verschoben
     konflikte: tuple[str, ...] = ()
     notbremse: bool = False  # diese Rücknahme hat die Notbremse ausgelöst
+    geblieben: tuple[str, ...] = ()  # außerhalb des gewählten Umfangs: unverändert gelassen (Sprachbefehl, F-03)
+    vorschlag_abgelegt: bool = True  # False: ein Konflikt-Vorschlag ließ sich nicht ablegen (z. B. Eingang gesperrt)
 
 
 @dataclass(frozen=True)
@@ -529,13 +540,16 @@ class Schreiber:
             return neuer.zuruecknehmen(kennung)
 
     def laeufe(self, anzahl: int = 20) -> list[LaufInfo]:
-        """Die jüngsten Läufe mit Zeit, Modell, Zahl der Dateien und Status – ohne Inhalte."""
+        """Die jüngsten Läufe mit Zeit, Modell, Zahl der Dateien und Status – ohne Inhalte. Ein Durchgang über das
+        Journal, nicht je Lauf einer (TASK-159)."""
         zeilen = self.journal_zeilen()
         plaene = self._plan_laeufe()
         zurueck = {z.get("ursprung") for z in zeilen if _ist_ruecknahme_marke(z)}
-        infos: dict[str, LaufInfo] = {}
-        for kennung in dict.fromkeys(z["lauf"] for z in zeilen):
-            meine = [z for z in zeilen if z["lauf"] == kennung]
+        je_lauf: dict[str, list[dict]] = {}
+        for z in zeilen:
+            je_lauf.setdefault(z["lauf"], []).append(z)
+        infos: list[LaufInfo] = []
+        for kennung, meine in je_lauf.items():
             aenderungen = {z["datei"] for z in meine if _ist_aenderung(z) and z.get("op") != "zuruecknehmen"}
             if all(z.get("op") in ("zuruecknehmen",) for z in meine):
                 status = "ruecknahme"
@@ -545,9 +559,9 @@ class Schreiber:
                 status = "zurueckgenommen"
             else:
                 status = "ok"
-            infos[kennung] = LaufInfo(kennung, str(meine[0].get("zeit", "")), str(meine[0].get("modell", "")),
-                                      len(aenderungen), status, kennung in plaene)
-        return sorted(infos.values(), key=lambda i: i.lauf, reverse=True)[:max(0, anzahl)]
+            infos.append(LaufInfo(kennung, str(meine[0].get("zeit", "")), str(meine[0].get("modell", "")),
+                                  len(aenderungen), status, kennung in plaene))
+        return sorted(infos, key=lambda i: i.lauf, reverse=True)[:max(0, anzahl)]
 
     def _plan_laeufe(self) -> set[str]:
         ordner = self.gk / "plaene"
@@ -555,12 +569,18 @@ class Schreiber:
 
     def zuruecknehmen_juengsten(self, *, frist: float | None = None) -> Ruecknahme | None:
         """Der jüngste noch nicht zurückgenommene Lauf der Gedächtnis-KI mit Änderungen (nicht die „Merk dir“-Läufe
-        des Kerns); ``None``, wenn es keinen gibt."""
+        des Kerns); ``None``, wenn es keinen gibt. Zurückgenommen werden nur Themendateien und Register (PO
+        2026-12-20, F-03); Tagesnotiz, Profil und alles andere bleiben, ``Ruecknahme.geblieben`` nennt sie. Die
+        Auswahl liest das Journal **vor** der Schreibsperre (TASK-159); unter der Sperre prüft ``zuruecknehmen`` noch
+        einmal, ob der Lauf nicht inzwischen zurückgenommen wurde."""
+        im_umfang = {z["lauf"] for z in self.journal_zeilen()
+                     if _ist_aenderung(z) and z.get("op") != "zuruecknehmen" and _ist_thema_oder_register(z["datei"])}
+        kennung = next((i.lauf for i in self.laeufe(100_000)
+                        if i.ki and i.status == "ok" and i.dateien and i.lauf in im_umfang), None)
+        if kennung is None:
+            return None
         with self.lauf(frist=frist) as neuer:
-            for info in self.laeufe(100_000):
-                if info.ki and info.status == "ok" and info.dateien:
-                    return neuer.zuruecknehmen(info.lauf)
-        return None
+            return neuer.zuruecknehmen(kennung, nur=_ist_thema_oder_register)
 
     def stand_wert(self, schluessel: str) -> object:
         """Zusatzeintrag in ``.gk/stand.json`` (z. B. Prüfsumme der Themenpflege); ``None``, wenn es ihn nicht gibt."""
@@ -579,6 +599,13 @@ def _ist_aenderung(zeile: dict) -> bool:
     """Journalzeile, die eine Datei wirklich geändert, angelegt oder entfernt hat."""
     return (zeile.get("status") == "ok" and bool(zeile.get("datei"))
             and not (zeile.get("vorher_sha") is None and zeile.get("nachher_sha") is None))
+
+
+def _ist_thema_oder_register(rel: str) -> bool:
+    """Themendateien (aktiv und archiviert), Themenliste und Tag-Register samt Übersicht: der Umfang der Rücknahme
+    per Sprachbefehl (PO 2026-12-20)."""
+    return (rel.startswith((f"{THEMEN}/", f"{ARCHIV}/")) or rel in (REGISTER_REL, "brain/memory/MEMORY.md",
+                                                                     "brain/memory/Tags.md"))
 
 
 def _ist_ruecknahme_marke(zeile: dict) -> bool:
@@ -609,6 +636,7 @@ class Lauf:
         self._operationen = 0
         self._versioniert: set[str] = set()
         self._plaene = 0
+        self._bindung: Mapping[str, Collection] | None = None
 
     # ── Pfade ───────────────────────────────────────────────────
 
@@ -723,7 +751,40 @@ class Lauf:
             self.schreibe(rel, text, "tags_uebersicht")
         except MenschGewinnt:  # gesperrt oder vom Menschen verwaltet: die Datei bleibt, wie sie ist (Korrekturrunde 1)
             self._journal("tags_uebersicht", rel, None, None, "mensch_gewinnt")
+            return self._s.wurzel / rel
+        self._merke_tabellenzellen(register)
         return self._s.wurzel / rel
+
+    def _merke_tabellenzellen(self, register: TagRegister) -> None:
+        """Bereich, Synonyme, Anzahl, wie sie zuletzt in ``Tags.md`` standen: Maßstab für Handänderungen (TASK-162)."""
+        self._s.stand_setze("tags_md_zellen", {t: list(tabellenzellen(e)) for t, e in register.lese()["tags"].items()})
+
+    def _schlage_handaenderungen_vor(self, register: TagRegister, alt_text: str) -> None:
+        """Handänderungen an Bereich, Synonymen oder Anzahl in ``Tags.md`` ändern das Register nie; je Tag liegt ein
+        Vorschlag in ``_eingang/`` (PO 2026-12-20). Maßstab ist, was der Schreiber zuletzt hineingeschrieben hat; in
+        einer gesperrten oder vom Menschen verwalteten Datei bleibt alles, wie es ist."""
+        kopf = _kopf(alt_text)
+        if _kopf_wert(kopf, "gesperrt") in _WAHR or _kopf_wert(kopf, "verwaltet") == "mensch":
+            return
+        eintraege = register.lese()["tags"]
+        gemerkt = self._s.stand_wert("tags_md_zellen")
+        gemerkt = gemerkt if isinstance(gemerkt, dict) else {}
+        neu_gemerkt = dict(gemerkt)
+        for tag, zellen in lese_tabellenzellen(alt_text, eintraege).items():
+            soll = gemerkt.get(tag)
+            soll = tuple(soll) if isinstance(soll, list) and len(soll) == 3 else tabellenzellen(eintraege[tag])
+            if zellen == soll:
+                continue
+            aenderung = {name: {"tags_md": neu, "bisher": alt} for name, neu, alt in zip(
+                ("bereich", "synonyme", "anzahl"), zellen, soll, strict=True) if neu != alt}
+            try:
+                self.vorschlag_ablegen("tag_handaenderung", {"tag": tag, **aenderung},
+                                       "Handänderung in Tags.md wird nicht übernommen")
+            except (SchreiberFehler, OSError):  # SEC-F-69: gesperrter Eingang bricht den Arbeiter nie ab
+                self._journal("tag_handaenderung", TAGS_MD_REL, None, None, "vorschlag_nicht_abgelegt")
+            neu_gemerkt[tag] = list(zellen)  # nicht noch einmal vorschlagen, bis Tags.md neu erzeugt ist
+        if neu_gemerkt != gemerkt:
+            self._s.stand_setze("tags_md_zellen", neu_gemerkt)
 
     def uebernimm_tag_handaenderungen(self, register: TagRegister) -> dict[str, str]:
         """Übernimmt, was der Mensch in ``Tags.md`` gesetzt hat (``fest``), ins Register und gibt die Notizen zurück.
@@ -733,6 +794,7 @@ class Lauf:
             alt_text = (self._s.wurzel / "brain/memory/Tags.md").read_text(encoding="utf-8-sig")
         except (OSError, UnicodeDecodeError):
             alt_text = ""
+        self._schlage_handaenderungen_vor(register, alt_text)
         eintraege = register.lese()["tags"]
         notizen, fest = lese_handaenderungen(alt_text, eintraege)
         if neu_fest := sorted(t for t in fest if eintraege[t].get("status") in _FEST_WERDEN):
@@ -976,7 +1038,12 @@ class Lauf:
                 or pfad.parts[0] not in (*_ERLAUBTE_WURZELN, "wortlaut")):
             raise RuecknahmeUnmoeglich("Das Journal nennt einen Pfad, den der Schreiber nie schreibt")
         ziel = self._s.wurzel / str(pfad)
-        if ziel.is_symlink() or self._s.wurzel.resolve() not in ziel.resolve().parents:
+        gehe = self._s.wurzel
+        for teil in pfad.parts:  # SEC-F-63: wie ``_ziel``, auch ein Ordner als Symlink führt nie zu einem Schreibziel
+            gehe = gehe / teil
+            if gehe.is_symlink():
+                raise RuecknahmeUnmoeglich("Pfad im Gedächtnisbaum enthält einen Symlink")
+        if self._s.wurzel.resolve() not in ziel.resolve().parents:
             raise RuecknahmeUnmoeglich("Pfad liegt außerhalb des Gedächtnisbaums")
         return ziel
 
@@ -994,10 +1061,12 @@ class Lauf:
                 return daten
         raise RuecknahmeUnmoeglich("Der Vorzustand ist nicht mehr aufbewahrt")
 
-    def zuruecknehmen(self, ursprung: str) -> Ruecknahme:
+    def zuruecknehmen(self, ursprung: str, nur: Callable[[str], bool] | None = None) -> Ruecknahme:
         """Nimmt den Lauf ``ursprung`` zurück (Aufrufer hält die Schreibsperre): Dateien mit Vorzustand kommen atomar
         zurück, vom Lauf neu angelegte wandern in den Papierkorb (nie löschen); eine seit dem Lauf von Hand geänderte
-        Datei bleibt (Vorschlag in ``_eingang/``). Vorher wird alles geprüft: ohne Vorzustand keine Teilwirkung."""
+        Datei bleibt (Vorschlag in ``_eingang/``). Vorher wird alles geprüft: ohne Vorzustand keine Teilwirkung.
+        ``nur`` begrenzt die Rücknahme auf Dateien, für die es ``True`` liefert; die übrigen bleiben unangetastet und
+        stehen in ``Ruecknahme.geblieben``. Ein Lauf ohne Änderungen (auch ein Rücknahme-Lauf) wird abgelehnt."""
         ursprung = pruefe_laufkennung(ursprung)
         zeilen = self._s.journal_zeilen()
         meine = [z for z in zeilen if z["lauf"] == ursprung]
@@ -1012,9 +1081,16 @@ class Lauf:
             if z.get("op") != "zuruecknehmen" and _ist_aenderung(z):
                 erste.setdefault(z["datei"], z.get("vorher_sha"))
                 letzte[z["datei"]] = z.get("nachher_sha")
+        if not any(nur is None or nur(rel) for rel in erste):
+            # SEC-F-65 / SEC-F-66: nichts (im Umfang) zurückzunehmen, also keine Marke und keine Zählung
+            raise RuecknahmeUnmoeglich("Lauf ohne Änderungen")
         aktionen: list[tuple[str, Path, str, bytes | None, str | None]] = []
+        geblieben: list[str] = []
         for rel, vorher in erste.items():
             nachher = letzte[rel]
+            if nur is not None and not nur(rel):
+                geblieben.append(rel)
+                continue
             if vorher is None and nachher is None:
                 continue
             ziel = self._ruecknahme_ziel(rel)
@@ -1031,6 +1107,7 @@ class Lauf:
                 aktionen.append((rel, ziel, "wieder", self._vorzustand_bytes(ursprung, rel, vorher), jetzt))
         konflikte: list[str] = []
         dateien = papierkorb = 0
+        tags_md_zurueck = False
         for rel, ziel, art, daten, jetzt in aktionen:  # erst jetzt wirkt etwas
             if art == "konflikt":
                 konflikte.append(rel)
@@ -1053,13 +1130,47 @@ class Lauf:
                     if rel.startswith(f"{THEMEN}/"):
                         self._s._merke_thema(rel, daten.decode("utf-8", errors="replace"))
             dateien += 1
-        for rel in konflikte:
-            self.vorschlag_ablegen("zuruecknehmen", {"datei": rel, "lauf": ursprung},
-                                   "Datei wurde seit dem Lauf von Hand geändert und nicht zurückgenommen")
+            tags_md_zurueck = tags_md_zurueck or rel == TAGS_MD_REL
+        if tags_md_zurueck:
+            self._stelle_tabellenzellen_wieder_her()
+        abgelegt = True
+        for rel in konflikte:  # SEC-F-60: die Wirkung ist eingetreten, ein gesperrter Eingang bricht nichts mehr ab
+            try:
+                spaeter = rel in (REGISTER_REL, TAGS_MD_REL) and self._spaeter_geaendert(rel, ursprung)
+                self.vorschlag_ablegen("zuruecknehmen", {"datei": rel, "lauf": ursprung},
+                                       REGISTER_SPAETER if spaeter
+                                       else "Datei wurde seit dem Lauf von Hand geändert und nicht zurückgenommen")
+            except (SchreiberFehler, OSError):
+                abgelegt = False
         status = "teilweise" if konflikte else "ok"
-        self._journal("zuruecknehmen", "", None, None, status, ursprung=ursprung)
-        ausgeloest = self._s._notbremse.zaehle_ruecknahme()
-        return Ruecknahme(ursprung, status, dateien, papierkorb, tuple(konflikte), ausgeloest)
+        self._journal("zuruecknehmen", "", None, None, status, ursprung=ursprung)  # Marke: jede Wirkung ist vermerkt
+        try:
+            ausgeloest = self._s._notbremse.zaehle_ruecknahme()
+        except (OSError, ValueError, TypeError):
+            self._journal("zuruecknehmen", "", None, None, "notbremse_nicht_gezaehlt", ursprung=ursprung)
+            ausgeloest = False
+        return Ruecknahme(ursprung, status, dateien, papierkorb, tuple(konflikte), ausgeloest, tuple(geblieben),
+                          abgelegt)
+
+    def _stelle_tabellenzellen_wieder_her(self) -> None:
+        """Nach der Rücknahme von ``Tags.md``: der Maßstab für Handänderungen (``tags_md_zellen``) wird wieder der Stand
+        der wiederhergestellten Datei, sonst meldet der nächste Lauf eine „Handänderung“, die niemand gemacht hat."""
+        try:
+            text = (self._s.wurzel / TAGS_MD_REL).read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            text = ""
+        zellen = lese_tabellenzellen(text, self._register_roh()["tags"])
+        self._s.stand_setze("tags_md_zellen", {tag: list(z) for tag, z in zellen.items()})
+
+    def _spaeter_geaendert(self, rel: str, ursprung: str) -> bool:
+        """Hat ein späterer Lauf (im Journal nach dem Lauf ``ursprung``) die Datei geändert? (TASK-162)"""
+        gesehen = False
+        for zeile in self._s.journal_zeilen():
+            if zeile.get("lauf") == ursprung:
+                gesehen = True
+            elif gesehen and zeile.get("datei") == rel and _ist_aenderung(zeile) and zeile.get("op") != "zuruecknehmen":
+                return True
+        return False
 
     def pruefe_geschriebene(self) -> list[tuple[str, str]]:
         """Prüflauf nach dem Schreiben: liest jede Datei dieses Laufs neu und prüft sie (Kopfschema der Themendateien,
@@ -1088,7 +1199,7 @@ class Lauf:
         if _sha(daten) != sha:
             return "Inhalt weicht vom Journal ab"
         try:
-            if rel.startswith(f"{THEMEN}/") and rel.endswith(".md"):
+            if rel.startswith((f"{THEMEN}/", f"{ARCHIV}/")) and rel.endswith(".md"):
                 _pruefe_themaschema(text)
             elif rel == "brain/memory/MEMORY.md":
                 from jarvis.core.themen import pruefe_hub  # lokal: themen.py importiert diese Datei
@@ -1100,9 +1211,23 @@ class Lauf:
     # ── Operationen (Konzept §9.8) ──────────────────────────────
 
     def fuehre_aus(self, operationen: list[dict], abschnitte: set[str],
-                   erlaubt: Collection[str] | None = None) -> list[OpErgebnis]:
+                   erlaubt: Collection[str] | None = None, *,
+                   bindung: Mapping[str, Collection] | None = None) -> list[OpErgebnis]:
         """Führt einen Plan aus. ``erlaubt`` begrenzt ihn auf die Operationen der Auftragsart (TASK-145); alle anderen
-        werden einzeln abgelehnt und im Journal vermerkt. ``None`` heißt: der volle Satz des Schreibers."""
+        werden einzeln abgelehnt und im Journal vermerkt. ``None`` heißt: der volle Satz des Schreibers.
+
+        ``bindung`` (TASK-158, SEC-F-61) bindet Archivieren, Zusammenführen und Teilen an die berechneten Hinweise:
+        ``teilen``/``archivieren`` nennen die erlaubten Stämme, ``zusammenfuehren`` die erlaubten Paare
+        (``frozenset({von, nach})``). Was kein Hinweis trägt, lehnt der Schreiber ab, nicht nur der Prompt. Eine leere
+        Bindung lässt keine strukturelle Operation dieser drei Arten zu; ``None`` (direkter Aufruf) bindet nicht."""
+        self._bindung = bindung
+        try:
+            return self._fuehre_aus(operationen, abschnitte, erlaubt)
+        finally:
+            self._bindung = None
+
+    def _fuehre_aus(self, operationen: list[dict], abschnitte: set[str],
+                    erlaubt: Collection[str] | None) -> list[OpErgebnis]:
         self._plan_speichern(operationen, abschnitte)
         with contextlib.suppress(OSError):
             self._erkenne_aenderungen_des_menschen()
@@ -1380,10 +1505,6 @@ class Lauf:
             self._pruefe_ort(op.get("thema"), refs)
             self._pruefe_anker(op.get("fakt"))
             _text(op.get("grund"), KURZ_MAX, "grund")
-            if "ersetzt_durch_text" in op:
-                _text(op["ersetzt_durch_text"], FAKT_MAX, "ersetzt_durch_text")
-                if not abschnitte:
-                    raise SchreiberFehler("Der Auftrag nennt keine Quelle für den neuen Fakt")
         elif name == "fakt_verschieben":
             self._pruefe_ort(op.get("von"), refs)
             self._pruefe_ort(op.get("nach"), refs)
@@ -1423,6 +1544,24 @@ class Lauf:
         else:  # thema_archivieren
             self._pruefe_ort(op.get("thema"), refs, archiviert_ok=True)
             _text(op.get("grund"), KURZ_MAX, "grund")
+        self._pruefe_bindung(op, refs)
+
+    def _pruefe_bindung(self, op: dict, refs: dict[str, str]) -> None:
+        """SEC-F-61: Archivieren, Zusammenführen und Teilen nur, wenn ein berechneter Hinweis sie trägt."""
+        name = op["op"]
+        if self._bindung is None or name not in ("thema_archivieren", "themen_zusammenfuehren", "thema_teilen"):
+            return
+
+        def stamm(wert: object) -> str:
+            return refs.get(str(wert), str(wert))
+
+        if name == "themen_zusammenfuehren":
+            erlaubt = frozenset({stamm(op["von"]), stamm(op["nach"])}) in self._bindung.get("zusammenfuehren", ())
+        else:
+            regel = "archivieren" if name == "thema_archivieren" else "teilen"
+            erlaubt = stamm(op["thema"]) in self._bindung.get(regel, ())
+        if not erlaubt:
+            raise SchreiberFehler("Kein berechneter Hinweis trägt diese strukturelle Operation")
 
     @contextlib.contextmanager
     def _transaktion(self, *rels: str) -> Iterator[None]:
@@ -1477,16 +1616,10 @@ class Lauf:
         anker = str(op["fakt"])
         vor, fakten, rest = _abschnitt_teile(text, "Fakten")
         fakten_neu, zeile = _ohne_fakt(fakten, anker)
-        ersatz = op.get("ersetzt_durch_text")
-        quelle = sorted(abschnitte)[0] if abschnitte else ""
         if zeile is None:
             if not any(z.rstrip().endswith(f"^{anker}") for z in _abschnitt_teile(text, "Veraltet")[1].split("\n")):
                 raise SchreiberFehler("Faktanker unbekannt")
-            if ersatz is None:
-                return self._wirkt_schon("fakt_veraltet", rel, alt)
-            ergebnis = self._fakt_hinzufuegen({"op": "fakt_hinzufuegen", "thema": stamm, "text": ersatz,
-                                               "quelle": quelle}, refs)
-            return ergebnis if ergebnis.status != "ok" else OpErgebnis("fakt_veraltet", "ok", datei=rel)
+            return self._wirkt_schon("fakt_veraltet", rel, alt)
         treffer = _FAKT_ZEILE.match(zeile)
         assert treffer is not None
         heute = self._s._uhr.jetzt().date().isoformat()
@@ -1497,11 +1630,6 @@ class Lauf:
         neu = v1 + _mit_zeile(v2, alt_zeile) + v3
         with self._transaktion(rel):
             self._schreibe_thema(rel, neu, "fakt_veraltet")
-            if ersatz is not None:
-                ergebnis = self._fakt_hinzufuegen({"op": "fakt_hinzufuegen", "thema": stamm, "text": ersatz,
-                                                   "quelle": quelle}, refs)
-                if ergebnis.status not in ("ok", "schon_wirksam"):
-                    raise SchreiberFehler(ergebnis.grund or "neuer Fakt nicht angelegt")
         return OpErgebnis("fakt_veraltet", "ok", datei=rel)
 
     def _fakt_verschieben(self, op: dict, refs: dict[str, str]) -> OpErgebnis:
@@ -1837,8 +1965,7 @@ def merkpunkt_ok(text: object) -> bool:
 
 
 def _auffaellig(op: dict) -> bool:
-    texte: list[object] = [op.get(f) for f in ("text", "kurz", "titel", "begruendung", "bereich", "grund",
-                                               "ersetzt_durch_text")]
+    texte: list[object] = [op.get(f) for f in ("text", "kurz", "titel", "begruendung", "bereich", "grund")]
     for sub in op.get("unterthemen") if isinstance(op.get("unterthemen"), list) else ():
         if isinstance(sub, dict):
             texte += [sub.get("titel"), sub.get("kurz")]

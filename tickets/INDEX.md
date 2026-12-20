@@ -164,3 +164,7 @@
 | TASK-160 | Stufe 1a: Themenpflege-Planer sieht Dateinamen und Faktanker; `ersetzt_durch_text` erreichbar (K F-04, F-07 TASK-125) |
 | TASK-161 | Stufe 1a: Testlücken Obsidian-Prüfer, Archiv-Kopfschema, Notbremse, Handänderung (K F-05, F-06, F-08, F-09) |
 | TASK-162 | Stufe 1a: Härtung Tag-Pflege: `schreibe_uebersicht` am Schreiber vorbei, Rücknahme-Grund, Handänderungen in Tags.md (F-06..F-08 TASK-126) |
+| TASK-163 | Stufe 1a: Antworten des Sprachbefehls „Gedächtnis zurücknehmen“ in Fehlerfällen korrigieren (SEC-F-70) |
+| TASK-164 | Stufe 1a: `fakt_veraltet` und `fakt_verschieben` an Hinweise oder eine Menge je Lauf binden (SEC-F-71) |
+| TASK-165 | Stufe 1a: Test von „Merk dir“ bis „Vergiss“ über den Dialog; Journal unter der Schreibsperre nicht ganz lesen (K F-08, F-10) |
+| TASK-166 | Stufe 1a: Teil-Rücknahme per Sprachbefehl bei gemischten Läufen: Marke für den Rest des Laufs (K F-01 Punkt 3) |

@@ -128,10 +128,12 @@ def test_fakt_veraltet_wandert_durchgestrichen_mit_enddatum_nach_veraltet(tmp_pa
 
 
 def test_fakt_veraltet_mit_ersatz_legt_den_neuen_fakt_an(tmp_path, s):
+    """``ersetzt_durch_text`` entfällt vorerst (PO 2026-12-20): der Schreiber lehnt das Feld ab, ohne Änderung."""
+    vorher = _text(tmp_path, A)
     erg = _lauf(s, [veraltet(ersetzt_durch_text="Läuft um vier.")])
-    assert erg[0].status == "ok"
-    fakten = _abschnitt(_text(tmp_path, A), "Fakten")
-    assert "Läuft um vier." in fakten and anker(TEXTE[0]) not in fakten
+    assert erg[0].status == "abgelehnt"
+    assert _text(tmp_path, A) == vorher
+    assert "Läuft um vier." not in _text(tmp_path, A)
 
 
 def test_zeilen_ohne_anker_werden_nie_veraltet_markiert(tmp_path, s):
@@ -422,7 +424,7 @@ def test_hinweise_enthalten_nur_titel_und_zahlen_keine_faktentexte():
         for wert in h.values():
             assert isinstance(wert, (int, float, str, list, bool))
         assert set(h) <= {"regel", "thema", "themen", "titel", "zeichen", "fakten", "teilgruppe", "tage", "bereich",
-                          "aehnlichkeit"}
+                          "stamm", "staemme", "aehnlichkeit"}
 
 
 def test_hinweise_aus_dem_verzeichnis_gehen_in_den_auftrag_themenpflege(tmp_path):
@@ -507,3 +509,17 @@ def test_arbeiter_reicht_die_betriebsart_an_den_schreiber_weiter(tmp_path):
     from jarvis.gk.arbeiter import Arbeiter, fake_planer
     assert Arbeiter(tmp_path, SimulierteUhr(START), fake_planer, betriebsart="probe")._schreiber.betriebsart == "probe"
     assert Arbeiter(tmp_path, SimulierteUhr(START), fake_planer)._schreiber.betriebsart == "auto"
+
+
+@pytest.mark.parametrize("op", [_verschiebe(), _zusammen()])
+def test_handgeaendertes_ziel_bei_verschieben_und_zusammenfuehren_wird_neue_grundlage(tmp_path, s, op):
+    """TASK-161 (F-09): Ist das **Ziel** (B) von Hand geändert, läuft die Operation nicht; beide Dateien bleiben."""
+    ziel = _datei(tmp_path, B)
+    ziel.write_text(_text(tmp_path, B).replace("## Notizen\n", "## Notizen\nHandtext im Ziel.\n"),
+                    encoding="utf-8")
+    hand, quelle = ziel.read_bytes(), _datei(tmp_path, A).read_bytes()
+    assert _lauf(s, [op])[0].status == "mensch_geaendert"
+    assert ziel.read_bytes() == hand and _datei(tmp_path, A).read_bytes() == quelle
+    assert not _datei(tmp_path, A, ARCHIV).exists()
+    assert _lauf(s, [op])[0].status == "ok"  # im nächsten Lauf wirkt sie auf dem geänderten Ziel
+    assert "Handtext im Ziel." in _text(tmp_path, B)

@@ -127,3 +127,47 @@ def test_eigenschaftstest_nach_zwanzig_operationen_aller_arten_keine_befunde(tmp
     g = Gedaechtnis(tmp_path, uhr, lambda t: "Es ging um den Cronjob.\nMERKEN: Der Hund heißt Bello.")
     g.aufraeumen([Beitrag("user", "a"), Beitrag("assistant", "b")])
     assert pruefe_vault(tmp_path / "brain") == []
+
+
+def test_eigenschaftstest_nach_den_fuenf_strukturellen_operationen_keine_befunde(tmp_path):
+    """TASK-161 (F-05): Veraltet, Verschieben, Teilen, Zusammenführen und Archivieren (auch Archivieren mit späterem
+    Teilen unter gleichem Namen) hinterlassen einen Vault ohne Befund."""
+    from tests.test_operationen_teil2 import (
+        TEXTE,
+        A,
+        B,
+        _fakt,
+        _thema,
+        _verschiebe,
+        _zusammen,
+        anker,
+        veraltet,
+    )
+    s = Schreiber(tmp_path, SimulierteUhr(START), Schwaerzer(), modell="fake")
+    teilen = {"op": "thema_teilen", "thema": A, "unterthemen": [
+        {"titel": "Zeitplan", "kurz": "Wann es läuft.", "fakten": [anker(TEXTE[2])]}, {"titel": "Ablage", "kurz": "k",
+                                                                                      "fakten": []}]}
+    nochmal = {"op": "thema_teilen", "thema": A, "unterthemen": [{"titel": "Zeitplan", "kurz": "k", "fakten": []}]}
+    reihe = [
+        [_thema("Cronjob einrichten", tags=["technik/linux"]), _thema("Backup", tags=["technik"]),
+         _thema("Logs", tags=["technik"]), *(_fakt(A, t) for t in TEXTE), _fakt(B, "Täglich um vier.")],
+        [veraltet()],
+        [_verschiebe(TEXTE[1])],
+        [teilen],
+        [{"op": "thema_archivieren", "thema": f"{A}_zeitplan", "grund": "alt"}],
+        [nochmal],  # gleicher Name wie das archivierte Unterthema: wird abgelehnt, der Vault bleibt eindeutig
+        [_zusammen("memory_logs", B)],
+        [{"op": "thema_archivieren", "thema": f"{A}_ablage", "grund": "alt"}],
+        [{"op": "thema_archivieren", "thema": A, "grund": "alt"}],
+        [{"op": "fakt_veraltet", "thema": B, "fakt": anker("Täglich um vier."), "grund": "x"}],
+    ]
+    for ops in reihe:
+        with s.lauf() as lauf:
+            lauf.fuehre_aus(ops, {"a"})
+        assert pruefe_vault(tmp_path / "brain") == [], ops[0]["op"]
+    with s.lauf() as lauf:
+        schreibe_hub(lauf, Themenverzeichnis(tmp_path).alle(), "2026-12-17")
+    assert pruefe_vault(tmp_path / "brain") == []
+    archiv = tmp_path / "brain" / "memory" / "_archiv"
+    erwartet = {A, f"{A}_zeitplan", f"{A}_ablage", "memory_logs"}
+    assert {p.stem for p in archiv.glob("*.md")} == erwartet  # die Operationen liefen wirklich

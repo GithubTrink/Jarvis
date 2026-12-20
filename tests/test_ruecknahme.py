@@ -275,8 +275,10 @@ def test_wirkung_nimmt_juengsten_ki_lauf_zurueck_nicht_den_merk_dir_lauf(aufbau)
     assert "Papierkorb" in antwort and "Dateien" in antwort
     assert "Bello" in (aufbau.wurzel / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
     assert _baum(aufbau.wurzel) != mit_merk
-    assert (aufbau.wurzel / "memory" / "alt.md").exists() and not (aufbau.wurzel / B).exists()
-    assert set(vorher) <= set(_baum(aufbau.wurzel))
+    # PO 2026-12-20 (TASK-157, F-03): nur Themendateien und Register gehen zurück; die vom Lauf entfernte Notiz
+    # ``memory/alt.md`` und das geänderte Profil bleiben, wie der Lauf sie hinterließ (die Antwort nennt das)
+    assert not (aufbau.wurzel / "memory" / "alt.md").exists() and not (aufbau.wurzel / B).exists()
+    assert "Profil" in antwort and set(vorher) - {"memory/alt.md"} <= set(_baum(aufbau.wurzel))
 
 
 def test_wirkung_ohne_ruecknehmbaren_lauf_ist_freundlich_und_ohne_aenderung(aufbau):
