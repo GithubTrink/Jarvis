@@ -106,8 +106,20 @@ class Verlauf:
                         abschnitt, im_abschnitt = nr, 1
                     elif nr == abschnitt:
                         im_abschnitt += 1
+            marke = self._lies_marke(datum)
+            if marke > abschnitt:  # Wechsel ohne folgende Zeile überlebt den Neustart (TASK-140)
+                abschnitt, im_abschnitt = marke, 0
             self._stand[datum] = [nummer, abschnitt, im_abschnitt]
         return self._stand[datum]
+
+    def _marke(self, datum: str) -> Path:
+        return self._wortlaut / f"{datum}.abschnitt"
+
+    def _lies_marke(self, datum: str) -> int:
+        try:
+            return int(self._marke(datum).read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            return 0
 
     def abschnitt(self) -> str:
         """Kennung des laufenden Abschnitts (``<datum>-<nr>``), ohne ihn zu verändern."""
@@ -122,6 +134,11 @@ class Verlauf:
             stand = self._stand_von(datum)
             if stand[2]:
                 stand[1], stand[2] = stand[1] + 1, 0
+                try:
+                    self._wortlaut.mkdir(parents=True, exist_ok=True)
+                    self._marke(datum).write_text(str(stand[1]), encoding="utf-8")
+                except OSError as exc:
+                    log.error("Abschnittsmarke nicht gespeichert: %s", type(exc).__name__)
             return f"{datum}-{stand[1]:02d}"
 
     def protokolliere(self, rolle: str, text: str, *, zu: str | None = None, art: str | None = None,
@@ -164,6 +181,10 @@ class Verlauf:
             if tag is not None and tag < grenze:
                 pfad.unlink(missing_ok=True)
                 entfernt += 1
+        for pfad in self._wortlaut.glob("*.abschnitt") if self._wortlaut.is_dir() else ():
+            tag = _tag(pfad.stem)
+            if tag is not None and tag < grenze:
+                pfad.unlink(missing_ok=True)
         return entfernt
 
     # ── Lesen ───────────────────────────────────────────────────
@@ -217,7 +238,9 @@ class Verlauf:
                     f"- **{'Du' if d.get('rolle') == 'user' else 'Jarvis'}:** {maskiere(str(d.get('text')))}"
                     for d in dialog))
                 if not erste:
-                    erste = f"Es gab {len(dialog) // 2 or 1} Wortwechsel."
+                    gespraeche = sum(1 for d in dialog if isinstance(d, dict) and d.get("rolle") == "user"
+                                     and d.get("art") != "befehl")  # Befehlszeilen sind keine Wortwechsel (TASK-140)
+                    erste = f"Es gab {gespraeche or 1} Wortwechsel."
         if not teile:
             return "", KEIN_VERLAUF
         return "# Verlauf\n\n" + "\n\n".join(teile), erste or "Hier ist der Verlauf."

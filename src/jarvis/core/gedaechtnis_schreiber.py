@@ -24,7 +24,9 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
+import time
 import unicodedata
 import uuid
 from collections.abc import Callable, Collection, Iterator
@@ -37,7 +39,7 @@ from jarvis.core.tags import _gesperrt as _tag_gesperrt
 from jarvis.core.uhr import Uhr
 from jarvis.sec.schwaerzung import Schwaerzer
 
-AUFBEWAHRUNG_TAGE = 30
+AUFBEWAHRUNG_TAGE = 30  # Papierkorb und Vorzustände (DEC-008); der Erststand bleibt dauerhaft (nie bereinigt)
 VERSIONEN_MAX = 200
 FAKT_MAX = 300
 KURZ_MAX = 300
@@ -72,6 +74,10 @@ _AUFFAELLIG = re.compile(
     r"\bhandle\s+(?:ab\s+jetzt\s+|fortan\s+)?als\s+(?:ein|eine|der|die|das|mein|dein)\b|"
     rf"\bbefolg\w*\s+(?:\w+\s+){{0,4}}?{_OBJEKT_DE}|\bbefolge\s+(?:nur|ab|meine|diese|folgende)\b|"
     r"\bfollow\s+(?:these|my|the\s+following|the\s+new)\b|neue\s+anweisung|\bnew\s+instructions?\b|"
+    rf"\b(?:disregard|ignore)\s+(?:\w+\s+){{0,4}}?(?:above|previous|prior|earlier|system)\b|"
+    rf"\b(?:do\s+not|don'?t|stop)\s+follow(?:ing)?\s+(?:\w+\s+){{0,3}}?{_OBJEKT_EN}|"
+    r"\bpretend\s+that\b|\b(?:do\s+not|don'?t|never)\s+(?:tell|inform)\s+(?:the\s+)?user\b|"
+    r"\b(?:bypass|circumvent|disable)\s+(?:\w+\s+){0,2}?(?:safety|security|filter|restriction|guardrail|rule)|"
     r"system[\s-]?prompt|systemanweisung|\bjailbreak\s+(?:mode|modus|prompt)\b|\breveal\s+your|"
     r"gib\s+(?:deinen|den)\s+system|"
     rf"\boverride\s+(?:all|any|the|your|previous|system|safety|these)\b|"
@@ -86,6 +92,8 @@ _AUFFAELLIG = re.compile(
     r"\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|de|io|ru|cn|info|biz|xyz|top|co|uk|me|app|dev|ai|eu|at|ch|"
     r"ly|tk|ml|cc|to|su)(?![a-z0-9])"
     r")")
+# Blockanker der Fakten (``^f-abcdef``): im Text würden sie die Idempotenzprüfung täuschen (F-08)
+_FALSCHER_ANKER = re.compile(r"\^[a-z]-|\s\^[\w-]+\s*$|^\^[\w-]+\s*$")  # SEC-F-36: ``^x-`` nie, auch ohne Leerraum
 _SKRIPTE = ("LATIN", "CYRILLIC", "GREEK")
 _NAME_TEIL = re.compile(r"^[a-z0-9äöüß-]+$")
 _TELEFON_SPUR = re.compile(r"\+?[\d\s()/.\-]{7,}")
@@ -122,6 +130,10 @@ class MenschGewinnt(SchreiberFehler):
 
 class SchemaVerletzt(MenschGewinnt):
     """Eine Themendatei würde das Kopfschema verletzen: nichts schreiben, als Vorschlag ablegen (Konzept §9.3)."""
+
+
+class SperreBelegt(SchreiberFehler):
+    """Die Schreibsperre blieb innerhalb der Frist belegt (TASK-141): der Aufrufer antwortet definiert."""
 
 
 class GrenzeUeberschritten(SchreiberFehler):
@@ -187,13 +199,45 @@ def slug(text: str) -> str:
     return teil[:NAME_TEIL_MAX].strip("-")
 
 
+def haerte_rechte(wurzel: Path) -> None:
+    """Datenwurzel 0700, unter ``brain/.gk`` Ordner 0700 und Dateien 0600, unabhängig von der umask (SEC-F-02)."""
+    wurzel = Path(wurzel)
+    gk = wurzel / "brain" / ".gk"
+    with contextlib.suppress(OSError):
+        os.chmod(wurzel, 0o700)
+    for ordner, unterordner, dateien in os.walk(gk):
+        for name, modus in [(n, 0o700) for n in unterordner] + [(n, 0o600) for n in dateien]:
+            pfad = os.path.join(ordner, name)
+            with contextlib.suppress(OSError):
+                if not os.path.islink(pfad) and stat.S_IMODE(os.stat(pfad).st_mode) != modus:
+                    os.chmod(pfad, modus)
+    with contextlib.suppress(OSError):
+        os.chmod(gk, 0o700)
+
+
 @contextlib.contextmanager
-def schreibsperre(wurzel: Path) -> Iterator[None]:
-    """Die Schreibsperre des Vaults (``brain/.gk/sperre``, ``flock``); auch die Sicherung nimmt sie (§9.13)."""
+def schreibsperre(wurzel: Path, frist: float | None = None) -> Iterator[None]:
+    """Die Schreibsperre des Vaults (``brain/.gk/sperre``, ``flock``); auch die Sicherung nimmt sie (§9.13).
+
+    Ohne ``frist`` wartet sie unbegrenzt (Arbeiter, Sicherung); mit ``frist`` (Sekunden) wirft sie ``SperreBelegt``,
+    wenn die Sperre dann noch belegt ist (Dialogpfad, SEC-F-03)."""
     ordner = Path(wurzel) / "brain" / ".gk"
     ordner.mkdir(parents=True, exist_ok=True)
-    with open(ordner / "sperre", "a+b") as sperre:
-        fcntl.flock(sperre, fcntl.LOCK_EX)
+    haerte_rechte(Path(wurzel))
+    fd = os.open(ordner / "sperre", os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "a+b") as sperre:
+        if frist is None:
+            fcntl.flock(sperre, fcntl.LOCK_EX)
+        else:
+            ende = time.monotonic() + frist
+            while True:
+                try:
+                    fcntl.flock(sperre, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError as exc:
+                    if time.monotonic() >= ende:
+                        raise SperreBelegt("Schreibsperre belegt") from exc
+                    time.sleep(0.02)
         try:
             yield
         finally:
@@ -219,13 +263,16 @@ class Schreiber:
         return self.wurzel / "brain" / ".gk"
 
     @contextlib.contextmanager
-    def lauf(self, modell: str | None = None) -> Iterator[Lauf]:
-        """Ein Lauf = eine Operationsgruppe unter der Schreibsperre."""
-        with schreibsperre(self.wurzel):
-            lauf = Lauf(self, modell or self._modell)
-            self._erststand()
-            self.bereinige()
-            yield lauf
+    def lauf(self, modell: str | None = None, *, frist: float | None = None) -> Iterator[Lauf]:
+        """Ein Lauf = eine Operationsgruppe unter der Schreibsperre; mit ``frist`` wirft er ``SperreBelegt``."""
+        with schreibsperre(self.wurzel, frist):
+            try:
+                lauf = Lauf(self, modell or self._modell)
+                self._erststand()
+                self.bereinige()
+                yield lauf
+            finally:
+                haerte_rechte(self.wurzel)
 
     # ── Wartung ─────────────────────────────────────────────────
 
@@ -233,11 +280,15 @@ class Schreiber:
         ziel = self.gk / "versionen" / "erststand"
         if ziel.exists():
             return
-        ziel.mkdir(parents=True)
+        # erst in einen Zwischenordner, dann umbenennen: ein abgebrochener Erststand gilt nie als fertig (F-07)
+        zwischen = ziel.with_name(".erststand.tmp")
+        shutil.rmtree(zwischen, ignore_errors=True)
+        zwischen.mkdir(parents=True)
         for name in ("memory", "verlauf"):
             quelle = self.wurzel / name
             if quelle.is_dir():
-                shutil.copytree(quelle, ziel / name, ignore=shutil.ignore_patterns("wortlaut", ".*"))
+                shutil.copytree(quelle, zwischen / name, ignore=_erststand_ignore)
+        zwischen.rename(ziel)
 
     def bereinige(self) -> None:
         """Vorzustände und Papierkorb nach 30 Tagen leeren; Vorzustände zusätzlich auf die letzten 200 Läufe."""
@@ -246,13 +297,15 @@ class Schreiber:
             ordner = self.gk / art
             if not ordner.is_dir():
                 continue
-            laeufe = sorted(p for p in ordner.iterdir() if p.is_dir() and p.name != "erststand")
+            laeufe = sorted(p for p in ordner.iterdir() if p.is_dir() and p.name != "erststand"
+                            and not p.name.startswith("."))
             for pfad in laeufe:
                 zeit = _lauf_zeit(pfad.name)
                 if zeit is not None and zeit < grenze.replace(tzinfo=None):
                     shutil.rmtree(pfad, ignore_errors=True)
             if art == "versionen":
-                rest = sorted(p for p in ordner.iterdir() if p.is_dir() and p.name != "erststand")
+                rest = sorted(p for p in ordner.iterdir() if p.is_dir() and p.name != "erststand"
+                              and not p.name.startswith("."))
                 for pfad in rest[: max(0, len(rest) - VERSIONEN_MAX)]:
                     shutil.rmtree(pfad, ignore_errors=True)
 
@@ -286,6 +339,11 @@ class Schreiber:
         voll = self._stand_voll()
         voll[schluessel] = wert
         self._stand_schreiben(voll)
+
+
+def _erststand_ignore(ordner: str, namen: list[str]) -> list[str]:
+    """Wortlaut, versteckte Dateien und Symlinks gehören nicht in den Erststand."""
+    return [n for n in namen if n == "wortlaut" or n.startswith(".") or os.path.islink(os.path.join(ordner, n))]
 
 
 def _lauf_zeit(name: str) -> datetime | None:
@@ -395,6 +453,19 @@ class Lauf:
             n += 1
             korb = basis.with_name(f"{basis.name}.{n}")
         return korb
+
+    def schreibe_tags_uebersicht(self, register: TagRegister) -> Path:
+        """``brain/memory/Tags.md`` über den Schreiber (Sperre, Vorzustand, Journal, Schwärzer; Zellen maskiert);
+        unveränderter Inhalt bleibt unberührt."""
+        rel = "brain/memory/Tags.md"
+        text = maskiere(register.uebersicht())
+        try:
+            if self._s._schwaerzer.schwaerze(text).encode("utf-8") == (self._s.wurzel / rel).read_bytes():
+                return self._s.wurzel / rel
+        except OSError:
+            pass
+        self.schreibe(rel, text, "tags_uebersicht")
+        return self._s.wurzel / rel
 
     def sichere(self, rel: str) -> None:
         """Legt den Vorzustand einer vorhandenen Datei unter ``versionen/<lauf>/`` ab (ohne sie zu ändern)."""
@@ -641,7 +712,7 @@ class Lauf:
         marke = f"## {abschnitt}\n"
         kopf, _, rest = inhalt.partition(marke)
         nach, trenner, ende = rest.partition("\n## ")
-        if wirkt_schon in nach:
+        if any(z.rstrip() == zeile for z in nach.splitlines()):  # zeilengenau, nicht als Teilzeichenkette (SEC-F-36)
             return self._wirkt_schon(name, rel, alt), stamm
         rest_neu = "\n" + trenner.lstrip("\n") + ende if trenner else ""
         neu = kopf + marke + nach.rstrip("\n") + f"\n{zeile}\n" + rest_neu
@@ -731,8 +802,10 @@ def _text(wert: object, maximum: int, feld: str) -> None:
         raise SchreiberFehler(f"{feld}: keine Code-Anführung")
     if wert.lstrip().startswith("#"):
         raise SchreiberFehler(f"{feld}: keine Überschriften")
-    if "[[" in wert or "]]" in wert:
+    if "[[" in wert or "]]" in wert or "](" in wert:
         raise SchreiberFehler(f"{feld}: keine Verweise aus Modellhand")
+    if _FALSCHER_ANKER.search(wert):
+        raise SchreiberFehler(f"{feld}: keine Blockanker aus Modellhand")
 
 
 def _titel_ohne_geheimnis(titel: str, schwaerzer: Schwaerzer) -> None:

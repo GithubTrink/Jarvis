@@ -186,7 +186,7 @@ def test_vergiss_entfernt_den_merkpunkt_und_verlauf_loeschen_die_tageszusammenfa
     assert fake.aufrufe == 0
     frage(o, "Wie wird das Wetter?")
     o.pflege(erzwingen=True)
-    assert frage(o, "Lösche den Verlauf von heute") == ["Verlauf gelöscht."]
+    assert frage(o, "Lösche den Verlauf von heute")[0].startswith("Verlauf gelöscht. Er liegt 30 Tage im Papierkorb")
     assert not (tmp_path / "brain" / "verlauf" / "2026" / "2026-12-17.md").exists()
     assert frage(o, "Lösche den Verlauf von heute") == ["Dazu gibt es keinen Verlauf."]
 

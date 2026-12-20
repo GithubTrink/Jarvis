@@ -32,6 +32,7 @@ from jarvis.core.antwortmodus import Antwortmodus, saetze
 from jarvis.core.ausgabe import Ausgabe, AusgabeFehler
 from jarvis.core.befehle import Befehlssatz
 from jarvis.core.gedaechtnis import Gedaechtnis
+from jarvis.core.gedaechtnis_schreiber import AUFBEWAHRUNG_TAGE
 from jarvis.core.ports import Anfrage
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer
 from jarvis.core.protokoll import Anfrageprotokoll
@@ -235,17 +236,26 @@ class Orchestrator:
         assert g is not None
         if (merk := _merk_text(text)) is not None:
             status = g.merke_status(merk)
-            return {"gemerkt": "Gemerkt.", "vorschlag": "Das Profil ist gesperrt, ich habe es als Vorschlag abgelegt."
+            return {"gemerkt": "Gemerkt.", "vorschlag": "Das Profil ist gesperrt, ich habe es als Vorschlag abgelegt.",
+                    "belegt": "Das Gedächtnis ist gerade belegt, ich habe nichts gemerkt. Sag es gleich noch einmal."
                     }.get(status, "Was soll ich mir merken?")
         woerter = normalisiere(text)
         if woerter[:3] in (["lösche", "den", "verlauf"], ["loesche", "den", "verlauf"]) and woerter[-1:] in (
                 ["heute"], ["gestern"]):
-            return "Verlauf gelöscht." if g.verlauf_loeschen(woerter[-1]) else "Dazu gibt es keinen Verlauf."
+            geloescht = g.verlauf_loeschen(woerter[-1])
+            if geloescht is None:
+                return "Das Gedächtnis ist gerade belegt, ich habe nichts gelöscht. Sag es gleich noch einmal."
+            if not geloescht:
+                return "Dazu gibt es keinen Verlauf."
+            return (f"Verlauf gelöscht. Er liegt {AUFBEWAHRUNG_TAGE} Tage im Papierkorb "
+                    "und lässt sich in dieser Zeit wiederherstellen; danach ist er endgültig weg.")
         if woerter[:1] == ["vergiss"]:
             rest = [w for w in woerter[1:] if w not in ("dass", "bitte", "was", "ich", "gesagt", "habe", "über")]
             if not rest:
                 return "Was soll ich vergessen?"
             n = g.vergiss(" ".join(rest))
+            if n == -2:
+                return "Das Gedächtnis ist gerade belegt, ich habe nichts entfernt. Sag es gleich noch einmal."
             if n < 0:
                 return "Das Profil ist gesperrt, ich habe nichts entfernt."
             return "Vergessen." if n else "Dazu habe ich nichts gespeichert."

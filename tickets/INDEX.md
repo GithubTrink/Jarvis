@@ -154,3 +154,5 @@
 | TASK-150 | Stufe 1a: Härtung Modellzugang: unlesbare Preise bei :free (F-14) |
 | TASK-151 | Stufe 1a: Härtung Prozessaufsicht Gedächtnis-Dienst (F-02..F-06 TASK-133, SEC-F-32..35 des Audits) |
 | TASK-152 | Stufe 1a: Anweisungen aus freien Modellen und Zusammenfassungen im festen Prompt-Teil verhindern |
+| TASK-153 | Stufe 1a: Härtung Filterregeln Tags/Anker: Ziffernregel nur für Tags, Anker-Filter auf echte Ankerformen, Datums-Fehlalarm |
+| TASK-154 | Stufe 1a: Härtung Tags.md und Register: Einschleusung über Thema/Synonyme, Symlinks, Rotation (SEC-F-41..45) |

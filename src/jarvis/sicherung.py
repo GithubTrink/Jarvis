@@ -4,7 +4,7 @@ Aufruf: ``python -m jarvis.sicherung [--ziel ORDNER]`` (gedacht für einen syste
 Gesichert werden ``memory/``, die Tageszusammenfassungen ``verlauf/*.md``, der Vault ``brain/`` (unter der
 Schreibsperre; ohne ``.gk/versionen``, ``.gk/papierkorb`` und ``.obsidian/workspace*.json``), ``ausgabe/journal.jsonl``
 und ``kosten.json`` – **nie** der Wortlaut
-(``verlauf/wortlaut/``) und nicht der Suchindex (wird aus den Dateien neu aufgebaut). Jede Sicherung entsteht in einem
+(``wortlaut/``) und nicht der Suchindex (wird aus den Dateien neu aufgebaut). Jede Sicherung entsteht in einem
 Temporärordner und wird erst danach umbenannt; es bleiben die letzten 14 Stände. Ein fehlendes Ziel ist ein Fehler im
 Protokoll (Rückgabewert 1), kein Absturz.
 """
@@ -16,6 +16,7 @@ import fnmatch
 import logging
 import shutil
 import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
@@ -39,8 +40,37 @@ def _ausnehmen(ordner: str, name: str) -> bool:
 
 
 def _ohne_masse(ordner: str, namen: list[str]) -> list[str]:
-    """Ausnahmen im Vault: Vorzustände, Papierkorb (sonst vervielfachen sich Stände), Sperre, ``workspace*.json``."""
-    return [name for name in namen if _ausnehmen(ordner, name)]
+    """Ausnahmen im Vault: Vorzustände, Papierkorb (sonst vervielfachen sich Stände), Sperre, ``workspace*.json``;
+    Symlinks werden nie gesichert (SEC-F-05)."""
+    return [name for name in namen if _ausnehmen(ordner, name) or (Path(ordner) / name).is_symlink()]
+
+
+def _ohne_links(ordner: str, namen: list[str]) -> list[str]:
+    return [name for name in namen if (Path(ordner) / name).is_symlink()]
+
+
+def _datei(quelle: Path) -> bool:
+    return quelle.is_file() and not quelle.is_symlink()
+
+
+def _lokal_kopieren(wurzel: Path, lokal: Path) -> None:
+    """Unter der Schreibsperre auf die lokale Platte kopieren (kurz), nicht aufs Netz (SEC-F-03)."""
+    with schreibsperre(wurzel):  # kein halber Lauf in der Sicherung (Konzept §9.13), auch memory/ und verlauf/
+        if (wurzel / "memory").is_dir() and not (wurzel / "memory").is_symlink():
+            shutil.copytree(wurzel / "memory", lokal / "memory", ignore=_ohne_links)
+        verlauf = wurzel / "verlauf"
+        if verlauf.is_dir() and not verlauf.is_symlink():
+            (lokal / "verlauf").mkdir()
+            for datei in sorted(verlauf.glob("*.md")):  # nie wortlaut/
+                if _datei(datei):
+                    shutil.copy2(datei, lokal / "verlauf" / datei.name)
+        if (wurzel / "brain").is_dir() and not (wurzel / "brain").is_symlink():
+            shutil.copytree(wurzel / "brain", lokal / "brain", ignore=_ohne_masse)
+        if _datei(wurzel / "ausgabe" / "journal.jsonl"):
+            (lokal / "ausgabe").mkdir()
+            shutil.copy2(wurzel / "ausgabe" / "journal.jsonl", lokal / "ausgabe" / "journal.jsonl")
+        if _datei(wurzel / "kosten.json"):
+            shutil.copy2(wurzel / "kosten.json", lokal / "kosten.json")
 
 
 def sichere(wurzel: Path, ziel: Path, jetzt: datetime | None = None, staende: int = STAENDE) -> Path:
@@ -52,22 +82,9 @@ def sichere(wurzel: Path, ziel: Path, jetzt: datetime | None = None, staende: in
     temp, fertig = ziel / f".tmp-{name}", ziel / name
     shutil.rmtree(temp, ignore_errors=True)
     try:
-        temp.mkdir()
-        if (wurzel / "memory").is_dir():
-            shutil.copytree(wurzel / "memory", temp / "memory")
-        verlauf = wurzel / "verlauf"
-        if verlauf.is_dir():
-            (temp / "verlauf").mkdir()
-            for datei in sorted(verlauf.glob("*.md")):  # nie wortlaut/
-                shutil.copy2(datei, temp / "verlauf" / datei.name)
-        if (wurzel / "brain").is_dir():
-            with schreibsperre(wurzel):  # kein halber Lauf in der Sicherung (Konzept §9.13)
-                shutil.copytree(wurzel / "brain", temp / "brain", ignore=_ohne_masse)
-        if (wurzel / "ausgabe" / "journal.jsonl").is_file():
-            (temp / "ausgabe").mkdir()
-            shutil.copy2(wurzel / "ausgabe" / "journal.jsonl", temp / "ausgabe" / "journal.jsonl")
-        if (wurzel / "kosten.json").is_file():
-            shutil.copy2(wurzel / "kosten.json", temp / "kosten.json")
+        with tempfile.TemporaryDirectory(prefix="jarvis-sicherung-") as lokal:
+            _lokal_kopieren(wurzel, Path(lokal))  # unter der Sperre, lokal
+            shutil.copytree(lokal, temp)  # ohne Sperre: die Netzkopie blockiert den Dialog nicht
         temp.rename(fertig)
     except OSError:
         shutil.rmtree(temp, ignore_errors=True)

@@ -41,14 +41,15 @@ STATUS = ("kandidat", "aktiv", "ersetzt", "ruhend", "fest")
 _SCHLUESSEL = re.compile(
     r"(?:^|[^a-z])(?:sk|pk|rk)-[a-z0-9_-]{8,}|ghp_|gho_|ghs_|ghu_|github_pat_|xox[abprs]-|akia[0-9a-z]{12,}|"
     r"eyj[a-z0-9_-]{8,}|-----begin|bearer\s")
-_TELEFON = re.compile(r"\+?[\d\s()/.\-]{7,}")
+MAX_ZIFFERN = 7  # ab so vielen Ziffern ist ein Tag gesperrt
+ZWISCHENSPEICHER_MAX = 8  # eingefrorene Vorräte im Speicher (je Abschnitt einer)
 
 
 def _gesperrt(roh: str) -> bool:
     """Schlüssel-ähnlich, E-Mail-Adresse oder Telefonnummer (auf dem rohen, kleingeschriebenen Wert)."""
     if "@" in roh or _SCHLUESSEL.search(roh):
         return True
-    if _TELEFON.fullmatch(roh) and sum(c.isdigit() for c in roh) >= 7:
+    if sum(c.isdigit() for c in roh) >= MAX_ZIFFERN:  # Telefonnummern auch mit Wort davor (TASK-140)
         return True
     ohne_trenner = roh.replace(" ", "")
     if re.fullmatch(r"[a-z0-9_]{20,}", ohne_trenner) and any(c.isdigit() for c in ohne_trenner) and any(
@@ -74,6 +75,8 @@ def normalisiere_tag(roh: str, ausnahmen: Mapping[str, str] | None = None) -> li
     if not text or _gesperrt(text):
         return []
     text = ausnahmen.get(text, text)
+    if _gesperrt(text.lower()):  # auch der Ersatzwert läuft durch die Sperre (SEC-F-40)
+        return []
     segmente = [s for s in (_segment(teil) for teil in text.split("/")) if s]
     if not segmente:
         return []
@@ -115,6 +118,24 @@ def _bereiche_aus(daten: Mapping) -> tuple[str, ...]:
     bestaetigt = daten.get("bereiche")
     extra = [b for b in bestaetigt if isinstance(b, str)] if isinstance(bestaetigt, list) else []
     return tuple(dict.fromkeys([*START_BEREICHE, *extra]))
+
+
+def _ganzzahl(wert: object) -> bool:
+    return isinstance(wert, int) and not isinstance(wert, bool)
+
+
+def _eintrag_ok(e: Mapping) -> bool:
+    """Typprüfung je Feld; ein Eintrag mit falschen Typen wird beim Lesen verworfen (TASK-140)."""
+    syn = e.get("synonyme")
+    return (isinstance(e.get("status", ""), str)
+            and (syn is None or (isinstance(syn, list) and all(isinstance(x, str) for x in syn)))
+            and (e.get("anzahl") is None or _ganzzahl(e["anzahl"]))
+            and all(e.get(f) is None or isinstance(e[f], str) for f in ("erst", "zuletzt", "thema", "quelle")))
+
+
+def _normalname(name: str) -> bool:
+    """Nur Namen in Normalform gelangen in Vorrat und Übersicht (nie Zeilenumbrüche oder Anweisungstext)."""
+    return normalisiere_tag(name) == [name]
 
 
 def _synonyme(daten: Mapping) -> dict[str, str]:
@@ -198,7 +219,11 @@ class TagRegister:
             daten = None
         if not isinstance(daten, dict) or not isinstance(daten.get("tags"), dict):
             return {"schema": 1, "tags": {}}
-        daten["tags"] = {str(k): v for k, v in daten["tags"].items() if isinstance(v, dict)}
+        daten["tags"] = {str(k): v for k, v in daten["tags"].items() if isinstance(v, dict) and _eintrag_ok(v)}
+        ausn = daten.get("ausnahmen")
+        if "ausnahmen" in daten and not (isinstance(ausn, dict) and all(
+                isinstance(k, str) and isinstance(v, str) for k, v in ausn.items())):
+            del daten["ausnahmen"]  # falsch typisiert: verwerfen, Anfrage läuft (SEC-F-39)
         daten.setdefault("schema", 1)
         return daten
 
@@ -229,7 +254,8 @@ class TagRegister:
     def bereite_auf(self, rohe: Iterable[str]) -> list[str]:
         """Roh → Normalform, Synonyme aufgelöst, gesperrte Muster verworfen, höchstens 5 und 2 neue je Wortwechsel."""
         daten = self.lese()
-        ausnahmen = {**AUSNAHMEN, **{str(k): str(v) for k, v in (daten.get("ausnahmen") or {}).items()}}
+        eigene = {k: v for k, v in (daten.get("ausnahmen") or {}).items() if self._schwaerzer.schwaerze(v) == v}
+        ausnahmen = {**AUSNAHMEN, **eigene}
         synonyme, bekannt = _synonyme(daten), daten["tags"]
         ergebnis: list[str] = []
         neue = 0
@@ -277,10 +303,12 @@ class TagRegister:
     def vorrat(self, abschnitt: str) -> str:
         """Die häufigsten 60 aktiven und festen Tags als eine Zeile; je Abschnitt eingefroren (Zwischenspeicher)."""
         if abschnitt not in self._eingefroren:
+            while len(self._eingefroren) >= ZWISCHENSPEICHER_MAX:
+                del self._eingefroren[next(iter(self._eingefroren))]  # ältester Abschnitt zuerst
             daten = self.lese()
             bereiche = _bereiche_aus(daten)
             wahl = [(-int(e.get("anzahl") or 0), name) for name, e in daten["tags"].items()
-                    if e.get("status") in ("aktiv", "fest") and bereich_ok(name, bereiche)]
+                    if e.get("status") in ("aktiv", "fest") and bereich_ok(name, bereiche) and _normalname(name)]
             self._eingefroren[abschnitt] = ", ".join(name for _, name in sorted(wahl)[:VORRAT_GROESSE])
         return self._eingefroren[abschnitt]
 
@@ -295,7 +323,7 @@ class TagRegister:
                   "Bereiche: " + ", ".join(_bereiche_aus(daten)), ""]
         for status, titel in (("fest", "Feste Tags"), ("aktiv", "Aktive Tags"), ("kandidat", "Kandidaten"),
                               ("ruhend", "Ruhende Tags"), ("ersetzt", "Ersetzte Tags")):
-            eintraege = sorted((n, e) for n, e in daten["tags"].items() if e.get("status") == status)
+            eintraege = sorted((n, e) for n, e in daten["tags"].items() if e.get("status") == status and _normalname(n))
             if not eintraege:
                 continue
             zeilen += [f"## {titel}", "", "| Tag | Thema | Synonyme | Anzahl | zuletzt |", "|---|---|---|---|---|"]
