@@ -95,6 +95,7 @@ class Orchestrator:
         self._modus = antwortmodus
         self._letzte: list[str] = []
         self._dialog: list[Beitrag] = []
+        self._dialog_tage: set[str] = set()  # Tage, deren Inhalt im Gesprächsspeicher steht (SEC-F-46)
         self.offline = False
 
     def ordne_zu(self, text: str) -> Weg:
@@ -181,6 +182,7 @@ class Orchestrator:
             del self._dialog[:-DIALOG_MAX]
             if self._gedaechtnis is not None:
                 self._dialog = self._gedaechtnis.verdichte(self._dialog)
+                self._dialog_tage.add(self._gedaechtnis.jetzt().date().isoformat())
                 self._zuletzt, self._aufgeraeumt = self._gedaechtnis.jetzt(), False
         ausgabe = self._modus.verarbeite(ergebnis.objekt)
         sprech = [s for s in (ausgabe.ansage, *ausgabe.beitraege, ausgabe.ansage_danach) if s]
@@ -242,13 +244,18 @@ class Orchestrator:
         woerter = normalisiere(text)
         if woerter[:3] in (["lösche", "den", "verlauf"], ["loesche", "den", "verlauf"]) and woerter[-1:] in (
                 ["heute"], ["gestern"]):
-            geloescht = g.verlauf_loeschen(woerter[-1])
-            if geloescht is None:
-                return "Das Gedächtnis ist gerade belegt, ich habe nichts gelöscht. Sag es gleich noch einmal."
+            with self._sperre:  # SEC-F-50 (c): schließt sich mit dem Aufräumen (``pflege``) aus
+                geloescht = g.verlauf_loeschen(woerter[-1])
+                if geloescht is None:
+                    return "Das Gedächtnis ist gerade belegt, ich habe nichts gelöscht. Sag es gleich noch einmal."
+                verworfen = self._vergiss_dialog(g.tag_von(woerter[-1]))
             if not geloescht:
-                return "Dazu gibt es keinen Verlauf."
-            return (f"Verlauf gelöscht. Er liegt {AUFBEWAHRUNG_TAGE} Tage im Papierkorb "
-                    "und lässt sich in dieser Zeit wiederherstellen; danach ist er endgültig weg.")
+                return ("Gespeicherten Verlauf gab es dazu nicht; das laufende Gespräch habe ich verworfen."
+                        if verworfen else "Dazu gibt es keinen Verlauf.")
+            return (f"Verlauf gelöscht. Er liegt {AUFBEWAHRUNG_TAGE} Tage im Papierkorb, der Wortlaut des Tages "
+                    "eingeschlossen, und lässt sich in dieser Zeit wiederherstellen; danach ist er endgültig weg. "
+                    "In älteren Sicherungsständen kann die Zusammenfassung noch stehen, bis sie rotieren. "
+                    "Gemerkte Punkte im Profil bleiben; dafür sag „Vergiss …“.")
         if woerter[:1] == ["vergiss"]:
             rest = [w for w in woerter[1:] if w not in ("dass", "bitte", "was", "ich", "gesagt", "habe", "über")]
             if not rest:
@@ -260,6 +267,18 @@ class Orchestrator:
                 return "Das Profil ist gesperrt, ich habe nichts entfernt."
             return "Vergessen." if n else "Dazu habe ich nichts gespeichert."
         return None
+
+    def _vergiss_dialog(self, tag: str | None) -> bool:
+        """SEC-F-46: Stammt der Gesprächsspeicher (auch) vom gelöschten Tag, wird er verworfen, damit das nächste
+        Aufräumen den gelöschten Inhalt nicht neu schreibt; ``True``, wenn etwas verworfen wurde."""
+        # Aufrufer hält ``_sperre`` (SEC-F-50 c)
+        self._letzte, self._letzte_tags = [], deque(maxlen=2)  # SEC-F-52: „Wiederholen“ spricht nichts Gelöschtes
+        self._befehle.vergiss_langfassungen()
+        if tag is None or tag not in self._dialog_tage or not self._dialog:
+            return False
+        self._dialog, self._dialog_tage = [], set()
+        self._aufgeraeumt = True
+        return True
 
     def _lokale_aktion(self, aktion: dict | None) -> list[str]:
         """``verlauf_zeigen`` / ``verlauf_suchen`` / ``gedaechtnis_zeigen`` (nur lesend): Ergebnis ins Verlaufsfenster,
@@ -377,6 +396,8 @@ class Orchestrator:
             if neu is None:
                 return False
             self._dialog = neu
+            # SEC-F-49: Inhalt früherer Tage steckt weiter in der Zusammenfassung, darum vereinigen
+            self._dialog_tage |= {g.jetzt().date().isoformat()}
             if self._verlauf is not None:
                 self._verlauf.neuer_abschnitt()  # Wortlaut: neuer Abschnitt nach jedem Aufräumen (TASK-113)
             return True

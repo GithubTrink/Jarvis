@@ -491,6 +491,27 @@ class Lauf:
         self._journal("entfernen", rel, _sha(alt), None)
         return True
 
+    def entferne_wortlaut(self, tag: str) -> bool:
+        """Verschiebt den Wortlaut eines Tages (``wortlaut/<tag>.jsonl`` und ``.abschnitt``) in den Papierkorb des Laufs
+        (DEC-010: 30 Tage, dann endgültig weg). ``tag`` muss ein ISO-Datum sein; Symlinks (Datei oder Ordner) werden
+        weder verfolgt noch bewegt. ``True``, wenn etwas verschoben wurde."""
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", tag) is None:
+            raise SchreiberFehler(f"Kein Datum: {tag!r}")
+        ordner = self._s.wurzel / "wortlaut"
+        if ordner.is_symlink() or not ordner.is_dir():
+            return False
+        bewegt = False
+        for endung in (".jsonl", ".abschnitt"):
+            ziel = ordner / f"{tag}{endung}"
+            if ziel.is_symlink() or not ziel.is_file():
+                continue
+            rel = f"wortlaut/{tag}{endung}"
+            alt = ziel.read_bytes()
+            shutil.move(str(ziel), str(self._korbpfad(rel)))
+            self._journal("entfernen", rel, _sha(alt), None)
+            bewegt = True
+        return bewegt
+
     def entferne_zeilen(self, rel: str, entfernen: Callable[[str], bool]) -> int:
         """Entfernt Zeilen aus der Datei; die entfernten Zeilen liegen im Papierkorb des Laufs. Anzahl der Zeilen."""
         rel, ziel = self._ziel(rel)

@@ -156,3 +156,4 @@
 | TASK-152 | Stufe 1a: Anweisungen aus freien Modellen und Zusammenfassungen im festen Prompt-Teil verhindern |
 | TASK-153 | Stufe 1a: Härtung Filterregeln Tags/Anker: Ziffernregel nur für Tags, Anker-Filter auf echte Ankerformen, Datums-Fehlalarm |
 | TASK-154 | Stufe 1a: Härtung Tags.md und Register: Einschleusung über Thema/Synonyme, Symlinks, Rotation (SEC-F-41..45) |
+| TASK-155 | Stufe 1a: Härtung „Verlauf löschen“: Erststand-Randfall, Ordnerlinks, Suchindex, Kennungen, Sperrfrist (K-02..K-07, N-04, N-05, SEC-F-47/48) |

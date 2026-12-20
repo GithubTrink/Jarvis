@@ -250,8 +250,13 @@ class Gedaechtnis:
             return -1  # Datei gesperrt oder von Hand geändert: nichts entfernt
         return entfernt
 
+    def tag_von(self, wann: str) -> str | None:
+        """Datum („heute“/„gestern“) als ISO-Tag; ``None`` bei anderem Wort."""
+        tage = {"heute": 0, "gestern": 1}
+        return (self.jetzt() - timedelta(days=tage[wann])).date().isoformat() if wann in tage else None
+
     def verlauf_loeschen(self, wann: str) -> bool | None:
-        """Löscht die Tageszusammenfassung von „heute“ oder „gestern“ (der Dateiname entsteht nur aus dem Datum).
+        """Löscht Tageszusammenfassung und Wortlaut von „heute“ oder „gestern“ (Dateinamen entstehen nur aus dem Datum).
 
         ``None``: Schreibsperre belegt (Frist ``DIALOG_FRIST_S``), nichts gelöscht."""
         tage = {"heute": 0, "gestern": 1}
@@ -260,7 +265,13 @@ class Gedaechtnis:
         tag = (self.jetzt() - timedelta(days=tage[wann])).date().isoformat()
         try:
             with self._schreiber.lauf(frist=DIALOG_FRIST_S) as lauf:
-                entfernt = [lauf.entferne(notiz_pfad(tag)), lauf.entferne(f"verlauf/{tag}.md")]
+                entfernt = [lauf.entferne(notiz_pfad(tag)), lauf.entferne(f"verlauf/{tag}.md"),
+                            lauf.entferne_wortlaut(tag)]  # DEC-010: der Wortlaut des Tages geht mit
+                if self._auftraege is not None:  # SEC-F-46/K-01: noch unter der Sperre, sonst schreibt ein Arbeiter neu
+                    try:
+                        self._auftraege.verwirf_tag(tag)
+                    except OSError as exc:
+                        log.error("Aufträge nicht verworfen: %s", type(exc).__name__)
         except SperreBelegt:
             return None
         return any(entfernt)
@@ -327,6 +338,8 @@ class Gedaechtnis:
             return
         jetzt = datetime.fromisoformat(str(auftrag["ts"]))
         with self._schreiber.lauf() as lauf:
+            if not self._auftraege.im_rueckfall(kennung):  # SEC-F-50 (b): inzwischen verworfen (Verlauf gelöscht)
+                return
             schreibe_verlauf(lauf, self._wurzel, tag, jetzt, str(auftrag.get("zusammenfassung", "")),
                              int(auftrag.get("nr", 1)))
             uebernehme(lauf, self.e.nutzer, tag, jetzt, [str(m) for m in auftrag.get("merken", [])], "rueckfall",

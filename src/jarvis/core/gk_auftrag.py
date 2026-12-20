@@ -295,6 +295,30 @@ class Auftragsordner:
             anzahl += 1
         return anzahl
 
+    def verwirf_tag(self, tag: str) -> int:
+        """SEC-F-46: verwirft alle noch nicht erledigten Aufträge eines Tages (und ihre Ergebnisse) und markiert sie als
+        erledigt, damit weder Arbeiter noch Rückfall ihren Inhalt später schreiben; Anzahl der verworfenen."""
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", tag) is None:  # SEC-F-51: kein Muster, kein Pfad
+            raise ValueError("Kein Datum")
+        anzahl = 0
+        for verz in (self.offen, self.in_arbeit, self.zurueckgestellt, self.rueckfall):
+            if verz.is_symlink():  # SEC-F-51: verlinkten Ordnern wird nicht gefolgt
+                continue
+            treffer = sorted(p for p in verz.glob(f"{tag}-*.json") if not _ist_pflege(p.name)) if verz.is_dir() else []
+            for pfad in treffer:
+                if not ID.match(pfad.stem):
+                    continue
+                with contextlib.suppress(OSError):
+                    (self.ergebnisse / pfad.name).unlink(missing_ok=True)
+                    pfad.unlink()
+                    self.erledigt_markieren(pfad.stem)
+                    anzahl += 1
+        return anzahl
+
+    def im_rueckfall(self, kennung: str) -> bool:
+        """SEC-F-50: liegt der Auftrag noch in ``rueckfall/`` (nicht inzwischen verworfen)?"""
+        return (self.rueckfall / f"{kennung}.json").is_file()
+
     def haelt(self, kennung: str) -> bool:
         return (self.in_arbeit / f"{kennung}.json").exists()
 

@@ -116,6 +116,10 @@ class Befehlssatz:
         """Markdown der zuletzt gezeigten Langfassung (für die Dateiausgabe)."""
         return self._langfassungen[-1][1] if self._langfassungen else None
 
+    def vergiss_langfassungen(self) -> None:
+        """SEC-F-52: nach „Verlauf löschen“ keine Langfassung mehr abrufbar."""
+        self._langfassungen.clear()
+
     def melde(self, text: str) -> None:
         """Kurze Meldung in der Anzeige (Dateiname nach dem Speichern)."""
         self._anzeige({"typ": "meldung", "stufe": "info", "text": text, "dauer_s": 8})
