@@ -338,6 +338,8 @@ class Laufzeit:
         gedaechtnis = None if wurzel is None else Gedaechtnis(
             wurzel, EchtzeitUhr(), modell_zusammenfasser(self.modell), schwaerzer=self.schwaerzer,
             auftraege=auftraege)
+        if gedaechtnis is not None:
+            self.befehle.gedaechtnis_zuruecknehmen = gedaechtnis.zuruecknehmen_letzten  # „Gedächtnis zurücknehmen“
         verlauf = None if wurzel is None else Verlauf(wurzel, EchtzeitUhr(), self.schwaerzer)
         ausgabe = None if wurzel is None else Dateiausgabe(self.konf.ausgabe, wurzel, EchtzeitUhr(), self.schwaerzer)
         tags = None if wurzel is None else TagRegister(wurzel / "brain", EchtzeitUhr(), self.schwaerzer)

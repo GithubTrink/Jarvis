@@ -178,7 +178,8 @@ def test_vergiss_entfernt_den_merkpunkt_und_verlauf_loeschen_die_tageszusammenfa
     o, fake, *_ = bauen(gueltig("Antwort."), gedaechtnis=g)
     frage(o, "Merk dir, dass ich Espresso mag.")
     frage(o, "Merk dir, dass der Hund Bello heißt.")
-    assert frage(o, "Vergiss, dass ich Espresso mag") == ["Vergessen."]
+    antwort = frage(o, "Vergiss, dass ich Espresso mag")[0]  # TASK-132: ehrliche Antwort, nennt auch, was bleibt
+    assert antwort.startswith("Vergessen. Entfernt habe ich es aus: Profil.") and "Tagesnotizen" in antwort
     profil = (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
     assert "Espresso" not in profil and "Bello" in profil
     assert frage(o, "Vergiss das Einhorn") == ["Dazu habe ich nichts gespeichert."]

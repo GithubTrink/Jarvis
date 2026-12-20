@@ -21,4 +21,5 @@ befehle:
   schritt_fertig: { woerter: ["fertig", "beenden"] }
   scroll_runter: { woerter: ["weiter runter"] }
   scroll_hoch: { woerter: ["weiter hoch"] }
+  gedaechtnis_zuruecknehmen: { woerter: ["gedächtnis zurücknehmen"] }   # TASK-130, lokal ohne Modell
 verwerfen: ["stopp", "halt", "moment"]

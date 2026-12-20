@@ -324,7 +324,9 @@ def test_vom_menschen_geaenderte_datei_wird_nicht_ueberschrieben(tmp_path):
     with s.lauf() as lauf:
         erg = lauf.fuehre_aus([{"op": "fakt_hinzufuegen", "thema": datei.stem, "text": "Neu.", "quelle": "a-1"}],
                               {"a-1"})
-    assert erg[0].status == "vorschlag" and datei.read_text(encoding="utf-8") == vorher
+    # TASK-131 (DEC-008 Punkt 4): Handänderung = neue Grundlage, kein Vorschlag mehr; im nächsten Lauf neu planen
+    assert erg[0].status == "mensch_geaendert" and datei.read_text(encoding="utf-8") == vorher
+    assert not (tmp_path / "brain" / "memory" / "_eingang" / "vorschlaege.md").exists()
 
 
 # ── Kriterium 10: bisheriger Bestand, Erststand ────────────────────────────────────────────────

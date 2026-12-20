@@ -20,10 +20,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from jarvis.core.gedaechtnis_schreiber import (
+    AUFBEWAHRUNG_TAGE,
     THEMEN,
     Lauf,
     MenschGewinnt,
     Schreiber,
+    SchreiberFehler,
     SperreBelegt,
     maskiere,
     merkpunkt_ok,
@@ -57,6 +59,21 @@ Schreibe danach für jede dauerhaft wichtige Tatsache über den Nutzer (Name, Vo
 
 DIALOG_FRIST_S = 2.0  # so lange wartet ein Dialogbefehl auf die Schreibsperre (SEC-F-03)
 ZUSAMMENFASSUNG_PREFIX = "[Zusammenfassung des bisherigen Gesprächs] "
+_FAKT_ANKER = re.compile(r"^- .*\s\^f-[0-9a-f]+$")  # Fakt-Zeile einer Themendatei (Konzept §9.3)
+
+
+@dataclass(frozen=True)
+class VergissBericht:
+    """Ergebnis von „Vergiss …“: entfernte Zeilen je Ort, Zahl der unberührt gelassenen Dateien, Sperre belegt."""
+
+    profil: int = 0
+    themen: int = 0
+    gesperrt: int = 0
+    belegt: bool = False
+
+    @property
+    def gesamt(self) -> int:
+        return self.profil + self.themen
 
 
 @dataclass(frozen=True)
@@ -227,28 +244,71 @@ class Gedaechtnis:
         return "vorschlag" if ergebnis == "vorschlag" else "gemerkt"
 
     def vergiss(self, text: str) -> int:
-        """Entfernt Merkpunkte (Listenzeilen) aus Profil und MEMORY.md, die alle Wörter von ``text`` enthalten.
+        """Entfernt Merkpunkte aus Profil, Themendateien und MEMORY.md, die alle Wörter von ``text`` enthalten.
 
-        Anzahl der entfernten Zeilen; ``-1``, wenn die Datei gesperrt ist oder dem Menschen gehört, ``-2``, wenn die
-        Schreibsperre belegt blieb (jeweils nichts entfernt)."""
+        Anzahl der entfernten Zeilen; ``-1``, wenn nichts entfernt wurde, weil Dateien gesperrt sind oder dem Menschen
+        gehören, ``-2``, wenn die Schreibsperre belegt blieb (jeweils nichts entfernt)."""
+        bericht = self.vergiss_bericht(text)
+        if bericht.belegt:
+            return -2
+        if bericht.gesamt == 0 and bericht.gesperrt:
+            return -1
+        return bericht.gesamt
+
+    def vergiss_bericht(self, text: str) -> VergissBericht:
+        """Wie ``vergiss``, aber mit Angabe, wo etwas entfernt wurde (TASK-132): Profil und Notizen, Themendateien
+        (``brain/memory/themen/`` und ``_archiv/``). Eine gesperrte oder von Hand geänderte Datei bleibt unverändert und
+        hindert die übrigen nicht. Danach wird ``MEMORY.md`` aus den Dateien neu erzeugt; die Themenliste selbst wird
+        nie zeilenweise bearbeitet."""
         woerter = normalisiere(text)
         if not woerter:
-            return 0
-        entfernt = 0
+            return VergissBericht()
+        profil = themen = gesperrt = 0
+
+        def trifft(z: str) -> bool:
+            return set(woerter) <= set(normalisiere(z))
+
+        def merkpunkt(z: str) -> bool:
+            return z.lstrip().startswith("- ") and trifft(z)
+
+        def fakt(z: str) -> bool:
+            return bool(_FAKT_ANKER.search(z.rstrip())) and trifft(z)
+
         try:
             with self._schreiber.lauf(frist=DIALOG_FRIST_S) as lauf:
-                for rel in (f"memory/users/{self.e.nutzer}.md", HUB_ALT, HUB):
-                    entfernt += lauf.entferne_zeilen(
-                        rel, lambda z, rel=rel: z.lstrip().startswith("- ") and set(woerter) <= set(normalisiere(z))
-                        and not (rel == HUB and z.lstrip().startswith("- [[")))  # die erzeugte Themenliste bleibt
-                if entfernt:
+                ziele = [(f"memory/users/{self.e.nutzer}.md", merkpunkt, "profil"), (HUB_ALT, merkpunkt, "profil"),
+                         *((rel, fakt, "themen") for rel in self._themendateien())]
+                for rel, regel, ort in ziele:
+                    try:
+                        n = lauf.entferne_zeilen(rel, regel)
+                    except MenschGewinnt:  # gesperrt oder von Hand geändert: unverändert, die anderen gehen weiter
+                        gesperrt += 1
+                        continue
+                    profil, themen = (profil + n, themen) if ort == "profil" else (profil, themen + n)
+                try:
+                    profil += lauf.entferne_zeilen(
+                        HUB, lambda z: merkpunkt(z) and not z.lstrip().startswith("- [["))  # Themenliste bleibt
+                except MenschGewinnt:
+                    gesperrt += 1
+                if themen:
+                    schreibe_hub(lauf, self.themen.alle(), self.jetzt().date().isoformat(), self.budgets()[0])
+                if profil or themen:
                     satz = {"ts": self.jetzt().isoformat(), "quelle": "vergessen", "text": maskiere(" ".join(woerter))}
                     lauf.haenge_an("memory/journal.jsonl", json.dumps(satz, ensure_ascii=False) + "\n")
         except SperreBelegt:
-            return -2  # Schreibsperre belegt: nichts entfernt
-        except MenschGewinnt:
-            return -1  # Datei gesperrt oder von Hand geändert: nichts entfernt
-        return entfernt
+            return VergissBericht(belegt=True)  # Schreibsperre belegt: nichts entfernt
+        return VergissBericht(profil, themen, gesperrt)
+
+    def _themendateien(self) -> list[str]:
+        """Pfade (relativ zur Wurzel) aller Themendateien samt ``_archiv/``; Symlinks und fremde Namen zählen nicht."""
+        rels = []
+        for ordner in (THEMEN, "brain/memory/_archiv"):
+            pfad = self._wurzel / ordner
+            if pfad.is_symlink() or not pfad.is_dir():
+                continue
+            rels += [f"{ordner}/{p.name}" for p in sorted(pfad.glob("memory_*.md"))
+                     if p.is_file() and not p.is_symlink()]
+        return rels
 
     def tag_von(self, wann: str) -> str | None:
         """Datum („heute“/„gestern“) als ISO-Tag; ``None`` bei anderem Wort."""
@@ -275,6 +335,26 @@ class Gedaechtnis:
         except SperreBelegt:
             return None
         return any(entfernt)
+
+    def zuruecknehmen_letzten(self) -> str:
+        """Sprachbefehl „Gedächtnis zurücknehmen“ (TASK-130): nimmt den jüngsten noch nicht zurückgenommenen Lauf der
+        Gedächtnis-KI zurück (nicht die „Merk dir“-Läufe des Kerns). Liefert die Antwort zum Sprechen."""
+        try:
+            ergebnis = self._schreiber.zuruecknehmen_juengsten(frist=DIALOG_FRIST_S)
+        except SperreBelegt:
+            return "Das Gedächtnis ist gerade belegt, ich habe nichts zurückgenommen. Sag es gleich noch einmal."
+        except SchreiberFehler:
+            return "Das konnte ich nicht zurücknehmen; die alten Stände sind nicht mehr aufbewahrt."
+        if ergebnis is None:
+            return "Es gibt nichts zurückzunehmen."
+        text = (f"Zurückgenommen: {ergebnis.dateien} Dateien. Neue Dateien liegen im Papierkorb und bleiben dort "
+                f"{AUFBEWAHRUNG_TAGE} Tage.")
+        if ergebnis.konflikte:
+            text += (f" {len(ergebnis.konflikte)} Datei von dir wurde nicht angefasst, dazu liegt ein Vorschlag im "
+                     "Eingang.")
+        if ergebnis.notbremse:
+            text += " Heute war das die dritte Rücknahme, die Gedächtnis-KI ist bis morgen abgeschaltet."
+        return text
 
     # ── Innen ───────────────────────────────────────────────────
 
@@ -331,7 +411,7 @@ class Gedaechtnis:
         kennung, tag = str(auftrag.get("id", "")), str(auftrag.get("tag", ""))
         if self._auftraege is None:
             return
-        if auftrag.get("art") == "themenpflege":  # nur Statistik, nichts zu schreiben: ohne Arbeiter entfällt sie
+        if auftrag.get("art") in ("themenpflege", "tagpflege"):  # Pflegeaufträge: ohne Arbeiter entfallen sie
             self._auftraege.erledigt_markieren(kennung)
             return
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", tag):

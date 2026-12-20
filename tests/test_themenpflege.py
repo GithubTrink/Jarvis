@@ -327,13 +327,15 @@ PLAN = {"schema": 1, "auftrag": "x", "operationen": [
      "kurz": "Alles zu Servern."},
     {"op": "kurz_setzen", "thema": "t1", "kurz": "Neu gefasst."},
     {"op": "bereich_vorschlagen", "bereich": "technik", "begruendung": "viele Abschnitte", "beispiele": ["linux"]},
-    {"op": "thema_teilen", "thema": "t1"}, {"op": "themen_zusammenfuehren", "von": "a", "nach": "b"},
-    {"op": "thema_archivieren", "thema": "t1"},
+    # TASK-125: die fünf strukturellen Operationen sind jetzt bekannt; diese hier verweisen auf Unbekanntes
+    {"op": "thema_teilen", "thema": "memory_gibtsnicht", "unterthemen": [{"titel": "Teil", "kurz": "k", "fakten": []}]},
+    {"op": "themen_zusammenfuehren", "von": "memory_a", "nach": "memory_b"},
+    {"op": "thema_archivieren", "thema": "memory_gibtsnicht", "grund": "x"},
     {"op": "fakt_hinzufuegen", "thema": "t1", "text": "x", "quelle": QUELLE},
 ]}
 
 
-def test_planer_darf_nur_vier_operationen_strukturelle_sind_unbekannt(tmp_path):
+def test_planer_darf_nur_die_erlaubten_operationen_unbekannte_ziele_werden_einzeln_abgelehnt(tmp_path):
     beispiel(tmp_path)
     zugang = Zugang(json.dumps(PLAN))
     a, _, ordner = aufbau(tmp_path, ModellPlaner(zugang))
@@ -343,9 +345,10 @@ def test_planer_darf_nur_vier_operationen_strukturelle_sind_unbekannt(tmp_path):
     for p in ordner.ergebnisse.glob("*.json"):
         ergebnis = json.loads(p.read_text(encoding="utf-8"))
     status = {(o["op"], o["status"]) for o in ergebnis["operationen"]}
-    # unbekannte Namen stehen nie im Ergebnis, sondern als „?“ (SEC-F-21)
-    assert ("?", "abgelehnt") in status and ("fakt_hinzufuegen", "abgelehnt") in status
-    assert not {"thema_teilen", "themen_zusammenfuehren", "thema_archivieren"} & {o for o, _ in status}
+    # TASK-125: bekannte strukturelle Operationen mit unbekanntem Ziel scheitern einzeln, nicht der ganze Plan
+    assert {("thema_teilen", "abgelehnt"), ("themen_zusammenfuehren", "abgelehnt"),
+            ("thema_archivieren", "abgelehnt")} <= status
+    assert ("fakt_hinzufuegen", "abgelehnt") in status  # nicht erlaubt für die Themenpflege
     assert ("thema_anlegen", "ok") in status and ("kurz_setzen", "ok") in status
     assert [t.titel for t in Themenverzeichnis(tmp_path).alle()] == ["Linux-Server"]
 
@@ -355,10 +358,10 @@ def test_systemtext_nennt_nur_die_erlaubten_operationen(tmp_path):
     a, _, ordner = aufbau(tmp_path)
     a.themenpflege.nach_abschnitt()
     fest = baue_prompt(offene(ordner)).fest
-    for op in ("thema_anlegen", "kurz_setzen", "verweis_setzen", "bereich_vorschlagen"):
-        assert op in fest
-    for op in ("thema_teilen", "zusammenfuehren", "archivieren", "fakt_hinzufuegen"):
-        assert op not in fest
+    for op in ("thema_anlegen", "kurz_setzen", "verweis_setzen", "bereich_vorschlagen", "fakt_veraltet",
+               "fakt_verschieben", "thema_teilen", "themen_zusammenfuehren", "thema_archivieren"):
+        assert op in fest  # TASK-125: die fünf strukturellen gehören dazu
+    assert "fakt_hinzufuegen" not in fest
 
 
 # ── Kriterium 6: Vorrang und Zurückstellen ──────────────────────────────────────────────────

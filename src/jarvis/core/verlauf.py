@@ -18,12 +18,14 @@ import re
 import shutil
 import sqlite3
 import threading
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from jarvis.core.antwortmodus import saetze
 from jarvis.core.gedaechtnis import maskiere
+from jarvis.core.tags import TagRegister
 from jarvis.core.text import normalisiere
+from jarvis.core.themen import Themenverzeichnis
 from jarvis.core.uhr import Uhr
 from jarvis.sec.schwaerzung import Schwaerzer
 
@@ -35,14 +37,29 @@ KEIN_VERLAUF = "Dazu gibt es keinen Verlauf."
 _ZEITRAEUME = ("heute", "gestern", "woche")
 _DATEI = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TAGS_QUELLEN = ("modell", "lokal", "befehl")
+_ANKER = re.compile(r"\s+\^[a-z]-[0-9a-f]+\s*$")
+# Themendateien (TASK-132): Quellenart ``t`` (Thema), ``ta`` (``_archiv/``), ``te`` (``_eingang/``)
+_THEMEN_ORDNER = (("t", "brain/memory/themen"), ("ta", "brain/memory/_archiv"), ("te", "brain/memory/_eingang"))
+_ART = {"z": "Tagesnotiz", "w": "Wortlaut", "t": "Thema", "ta": "Thema im Archiv",
+        "te": "Eingang (noch nicht eingeordnet)"}
 
 
 def _notiztext(text: str) -> str:
     """Tagesnotiz ohne Kopfdaten, ``Tags:``-Zeilen und Blockanker (Fließtext für Anzeige und Suche, §9.13)."""
+    text = text.removeprefix("\ufeff")
     if text.startswith("---\n") and "\n---\n" in text[4:]:
         text = text[4:].partition("\n---\n")[2]
     zeilen = [z for z in text.splitlines() if not z.startswith("Tags: ") and not re.fullmatch(r"\^a-[\d-]+", z)]
     return "\n".join(zeilen).strip()
+
+
+def _thementext(text: str) -> list[str]:
+    """Fließtext einer Themendatei: ohne Kopfdaten und Blockanker, eine Zeile je Eintrag (§9.13)."""
+    text = text.removeprefix("\ufeff")  # SEC-F-58: ein BOM darf die Kopferkennung nicht aushebeln
+    if text.startswith("---\n") and "\n---\n" in text[4:]:
+        text = text[4:].partition("\n---\n")[2]
+    zeilen = (_ANKER.sub("", z).strip().removeprefix("- ").strip() for z in text.splitlines())
+    return [z for z in zeilen if z]
 
 
 def _tag(name: str) -> date | None:
@@ -63,6 +80,9 @@ class Verlauf:
         self._wortlaut = self._wurzel / "wortlaut"
         self._index = self._wurzel / "index.sqlite"
         self._sperre = threading.Lock()
+        self.gelesen = 0  # gelesene Quelldateien beim Abgleich des Index (Nachweis für den inkrementellen Abgleich)
+        self._themen = Themenverzeichnis(self._wurzel)  # hält den Cache über Suchen hinweg (F-01)
+        self._wortlaut_tags: dict[str, tuple[tuple[int, int], frozenset[str]]] = {}  # Tage → Tags, je Datei-Stand
         self._stand: dict[str, list[int]] = {}  # Datum → [letzte Nummer, aktueller Abschnitt, Zeilen im Abschnitt]
         self._uebernehme_alten_wortlaut()
 
@@ -256,19 +276,92 @@ class Verlauf:
             with self._db() as db:
                 self._synchronisiere(db)
                 treffer = db.execute(
-                    "SELECT datum, art, snippet(suche, 0, '**', '**', ' … ', 12) FROM suche WHERE suche MATCH ? "
-                    "ORDER BY datum DESC LIMIT ?", (anfrage, TREFFER_MAX)).fetchall()
+                    "SELECT datum, art, quelle, snippet(suche, 0, '**', '**', ' … ', 12) FROM suche "
+                    "WHERE suche MATCH ? ORDER BY datum DESC LIMIT ?", (anfrage, TREFFER_MAX)).fetchall()
         except sqlite3.Error as exc:
             log.error("Verlaufssuche fehlgeschlagen: %s", type(exc).__name__)
             return "", "Die Suche ist gerade nicht möglich."
-        if not treffer:
+        zeilen = [self._trefferzeile(d, a, q, s) for d, a, q, s in treffer]
+        daten = [d for d, _, _, _ in treffer]
+        gesehen = {(d, a) for d, a, _, _ in treffer}
+        for d, a, kennzeichen in self._tag_treffer(woerter):
+            schluessel = (d, a) if a in ("w", "z") else (d, a, kennzeichen)
+            if len(zeilen) < TREFFER_MAX and schluessel not in gesehen:
+                gesehen.add(schluessel)
+                daten.append(d)
+                zeilen.append(f"- **{date.fromisoformat(d).strftime('%d.%m.%Y')}** ({_ART[a]}, {kennzeichen})")
+        if not zeilen:
             return "", "Dazu habe ich nichts gefunden."
-        art = {"z": "Zusammenfassung", "w": "Wortlaut"}
-        zeilen = [f"- **{date.fromisoformat(d).strftime('%d.%m.%Y')}** ({art[a]}): {maskiere(s)}"
-                  for d, a, s in treffer]
-        letzter = date.fromisoformat(treffer[0][0]).strftime("%d.%m.%Y")
-        sprech = f"Ich habe {len(treffer)} Treffer gefunden, zuletzt am {letzter}."
+        letzter = date.fromisoformat(max(daten)).strftime("%d.%m.%Y")
+        sprech = f"Ich habe {len(zeilen)} Treffer gefunden, zuletzt am {letzter}."
         return f"# Suche: {suchtext}\n\n" + "\n".join(zeilen), sprech
+
+    @staticmethod
+    def _trefferzeile(datum: str, art: str, quelle: str, snippet: str) -> str:
+        name = f" „{quelle.split(':', 1)[1].removeprefix('memory_').replace('_', ' ')}“" if art.startswith("t") else ""
+        return f"- **{date.fromisoformat(datum).strftime('%d.%m.%Y')}** ({_ART[art]}{name}): {maskiere(snippet)}"
+
+    def _tag_treffer(self, woerter: list[str]) -> list[tuple[str, str, str]]:
+        """Treffer über Tags (Konzept §9.13): ``(Datum, Art, Kennzeichnung)``; nie Kennung, Bezug, Abschnitt oder
+        Herkunft des Tags. Im Wortlaut und in den Tagesnotizen zählen nur Tags des **Registers** (ein Wort trifft einen
+        Tag, wenn es dem ganzen Tag, einem Teil davon oder einem seiner Synonyme entspricht); die Tags eines Themas
+        trifft jedes Wort, das ihnen entspricht."""
+        def teile(tag: str) -> set[str]:
+            return {tag.lower(), *tag.lower().split("/")}
+
+        register = TagRegister(self._wurzel / "brain", self._uhr).lese()["tags"]
+        bekannt: set[str] = set()  # Registertags, die das Wort meint, samt ihren Synonymen (alter Schreibweisen)
+        for name, eintrag in register.items():
+            synonyme = [str(s) for s in eintrag.get("synonyme") or ()]
+            if any(w in teile(name) or w in {s.lower() for s in synonyme} for w in woerter):
+                bekannt.update((name, *synonyme))
+
+        def trifft(tag: str) -> bool:
+            return tag in bekannt
+
+        ergebnis: list[tuple[str, str, str]] = []
+        for pfad in sorted(self._wortlaut.glob("*.jsonl"), reverse=True) if self._wortlaut.is_dir() else ():
+            if _tag(pfad.stem) is None:
+                continue
+            for tag in sorted(t for t in self._tags_des_tages(pfad) if trifft(t)):
+                ergebnis.append((pfad.stem, "w", f"Tag „{tag}“"))
+        try:  # Tagesnotizen: die Tabelle der Tag-Statistik (Arbeiter, TASK-124); hier nur gelesen, nie gebaut
+            with self._db() as db:
+                for tag, datum in db.execute("SELECT DISTINCT tag, datum FROM tag_vorkommen WHERE quelle = 'notiz' "
+                                             "ORDER BY datum DESC"):
+                    if trifft(tag):
+                        ergebnis.append((datum, "z", f"Tag „{tag}“"))
+        except sqlite3.Error:
+            pass  # die Tabelle gibt es erst, wenn der Arbeiter lief
+        for thema in self._themen.alle():
+            treffer = [tag for tag in thema.tags if trifft(tag) or any(w in teile(tag) for w in woerter)]
+            if treffer:
+                kennzeichen = f"„{maskiere(thema.titel)}“, Tag „{maskiere(treffer[0])}“"
+                ergebnis.append((self._thema_datum(thema.stamm), "t", kennzeichen))
+        return ergebnis
+
+    def _tags_des_tages(self, pfad: Path) -> frozenset[str]:
+        """Tags einer Wortlautdatei; nur bei geändertem Stand (mtime, Größe) neu gelesen (F-01)."""
+        try:
+            st = pfad.stat()
+        except OSError:
+            return frozenset()
+        stand = (st.st_mtime_ns, st.st_size)
+        eintrag = self._wortlaut_tags.get(pfad.stem)
+        if eintrag is None or eintrag[0] != stand:
+            tags = frozenset(t for d in self._wortlaut_tag(date.fromisoformat(pfad.stem))
+                             for t in (d.get("tags") if isinstance(d, dict) and isinstance(d.get("tags"), list)
+                                       else []) if isinstance(t, str))
+            eintrag = (stand, tags)
+            self._wortlaut_tags[pfad.stem] = eintrag
+        return eintrag[1]
+
+    def _thema_datum(self, stamm: str) -> str:
+        try:
+            return datetime.fromtimestamp((self._wurzel / _THEMEN_ORDNER[0][1] / f"{stamm}.md").stat().st_mtime
+                                          ).date().isoformat()
+        except OSError:
+            return self._uhr.jetzt().date().isoformat()
 
     def _db(self) -> sqlite3.Connection:
         self._wurzel.mkdir(parents=True, exist_ok=True)
@@ -290,6 +383,14 @@ class Verlauf:
         for pfad in self._wortlaut.glob("*.jsonl") if self._wortlaut.is_dir() else ():
             if _tag(pfad.stem):
                 vorhanden[f"w:{pfad.stem}"] = (pfad.stem, "w", pfad)
+        for art, ordner in _THEMEN_ORDNER:
+            pfad_ordner = self._wurzel / ordner
+            if pfad_ordner.is_symlink() or not pfad_ordner.is_dir():
+                continue
+            for pfad in sorted(pfad_ordner.glob("*.md")):
+                if not pfad.is_symlink() and pfad.is_file():
+                    vorhanden[f"{art}:{pfad.stem}"] = (datetime.fromtimestamp(pfad.stat().st_mtime).date().isoformat(),
+                                                       art, pfad)
         bekannt = dict(db.execute("SELECT name, stand FROM quellen").fetchall())
         for name in set(bekannt) - set(vorhanden):
             db.execute("DELETE FROM suche WHERE quelle = ?", (name,))
@@ -300,8 +401,14 @@ class Verlauf:
             if bekannt.get(name) == stand:
                 continue
             db.execute("DELETE FROM suche WHERE quelle = ?", (name,))
+            self.gelesen += 1
             if art == "z":
                 texte = [_notiztext(pfad.read_text(encoding="utf-8"))]
+            elif art.startswith("t"):
+                try:
+                    texte = _thementext(pfad.read_text(encoding="utf-8"))
+                except (OSError, UnicodeDecodeError):
+                    texte = []
             else:
                 texte = [str(d.get("text", "")) for d in self._wortlaut_tag(date.fromisoformat(tag))]
             db.executemany("INSERT INTO suche(text, datum, art, quelle) VALUES (?, ?, ?, ?)",

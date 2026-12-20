@@ -26,6 +26,7 @@ ERFORDERLICH: dict[str, tuple[str, ...]] = {
     "abschnitt": ("zusammenfassung",),
     "organisieren": ("zusammenfassung",),
     "themenpflege": ("gruppen",),  # Statistik (K1); Kurzfassungen (K4) sind nur eine Zugabe
+    "tagpflege": ("tags",),  # Register (K1): Tag, Status, Anzahl, Bereich, Synonyme (TASK-126)
 }
 STANDARD_ART = "abschnitt"
 

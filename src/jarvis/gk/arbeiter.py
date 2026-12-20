@@ -14,13 +14,18 @@ from datetime import datetime
 from pathlib import Path
 
 from jarvis.core.gedaechtnis import schreibe_verlauf, uebernehme
-from jarvis.core.gedaechtnis_schreiber import Schreiber, slug
+from jarvis.core.gedaechtnis_schreiber import Lauf, Schreiber, SchreiberFehler, slug
 from jarvis.core.gk_auftrag import Auftragsordner
+from jarvis.core.notbremse import Notbremse
+from jarvis.core.tags import TagRegister
 from jarvis.core.themen import Themenverzeichnis, schreibe_hub
 from jarvis.core.uhr import Uhr
 from jarvis.gk.datenklassen import Freigabe
 from jarvis.gk.sperre import Instanzsperre
 from jarvis.gk.statistik import SCHWELLE, Tagstatistik
+from jarvis.gk.tagpflege import ART as TAGPFLEGE
+from jarvis.gk.tagpflege import ERLAUBTE_OPERATIONEN as TAGPFLEGE_OPERATIONEN
+from jarvis.gk.tagpflege import Tagpflege
 from jarvis.gk.themenpflege import ART as THEMENPFLEGE
 from jarvis.gk.themenpflege import ERLAUBTE_OPERATIONEN, Themenpflege
 from jarvis.gk.zaehler import naechster_tag_utc
@@ -38,7 +43,7 @@ Planer = Callable[[dict], "dict | None"]  # Auftrag → Plan {"operationen": [..
 
 def fake_planer(auftrag: dict) -> dict:
     """Test-Plan ohne Modell: ein Thema aus der Zusammenfassung und je ein Fakt je Merkpunkt."""
-    if auftrag.get("art") == THEMENPFLEGE:
+    if auftrag.get("art") in (THEMENPFLEGE, TAGPFLEGE):
         return {"operationen": []}
     zusammen = " ".join(str(auftrag.get("zusammenfassung", "")).split())
     titel = re.split(r"(?<=[.!?])\s", zusammen, maxsplit=1)[0].rstrip(".!?")[:60].strip() or "Gespräch"
@@ -54,18 +59,21 @@ def fake_planer(auftrag: dict) -> dict:
 class Arbeiter:
     def __init__(self, wurzel: Path, uhr: Uhr, planer: Planer, *, name: str = "arbeiter", modell: str = "fake",
                  nutzer: str = "stefan", schwaerzer: Schwaerzer | None = None, schwelle: float = SCHWELLE,
-                 freigabe: Freigabe | None = None) -> None:
+                 freigabe: Freigabe | None = None, betriebsart: str = "auto") -> None:
         self._wurzel = Path(wurzel)
         self._uhr = uhr
         self._planer = planer
         self.name = name
         self._nutzer = nutzer
-        self._schreiber = Schreiber(self._wurzel, uhr, schwaerzer or Schwaerzer(), modell=modell, nutzer=nutzer)
+        self._schreiber = Schreiber(self._wurzel, uhr, schwaerzer or Schwaerzer(), modell=modell, nutzer=nutzer,
+                                    betriebsart=betriebsart)
         self._auftraege = Auftragsordner(self._wurzel / "gk", uhr)
+        self._notbremse = Notbremse(self._wurzel / "gk", uhr)
         self._letzter_herzschlag: datetime | None = None
         self.statistik = Tagstatistik(self._wurzel, uhr, schwelle=schwelle)
         self.themenpflege = Themenpflege(self._wurzel, uhr, self._schreiber, self._auftraege, self.statistik,
                                          freigabe or Freigabe())
+        self.tagpflege = Tagpflege(self._wurzel, uhr, self._schreiber, self._auftraege)
 
     def herzschlag(self) -> None:
         self._auftraege.herzschlag_schreiben()
@@ -97,17 +105,48 @@ class Arbeiter:
                                          erlaubt=ABSCHNITT_OPERATIONEN)
             themen = Themenverzeichnis(self._wurzel).alle()
             schreibe_hub(lauf, themen, jetzt.date().isoformat())  # Themenliste (TASK-122)
+            bestanden = self._pruefe_nach_schreiben(lauf)
+        if not bestanden:  # ganzer Lauf zurückgenommen: der Kern übernimmt nach dem bisherigen Verfahren
+            self.liefere(auftrag, {"status": "kein_modell"})
+            return
         self.liefere(auftrag, {"status": "ok", "operationen": [{"op": e.op, "status": e.status} for e in ergebnisse]})
+
+    def _pruefe_nach_schreiben(self, lauf: Lauf) -> bool:
+        """Prüflauf (TASK-130): jede geschriebene Datei neu lesen und prüfen; bei einem Fehler den ganzen Lauf
+        zurücknehmen und die Anzeige informieren. ``True``, wenn alles bestanden ist."""
+        fehler = lauf.pruefe_geschriebene()
+        if not fehler:
+            return True
+        try:
+            lauf.zuruecknehmen(lauf.id)
+        except SchreiberFehler as exc:
+            log.error("Rücknahme nach fehlgeschlagener Prüfung nicht möglich: %s", type(exc).__name__)
+        self._auftraege.hinweis_schreiben("Gedächtnis: Die Prüfung nach dem Schreiben ist fehlgeschlagen, der Lauf "
+                                          "wurde zurückgenommen. Es gilt das bisherige Verfahren.")
+        return False
+
+    def _bremse(self) -> bool:
+        """Notbremse (TASK-130): heute abgeschaltet? Die Meldung an die Anzeige kommt genau einmal."""
+        if not self._notbremse.aktiv():
+            return False
+        if self._notbremse.melde_einmal():
+            self._auftraege.hinweis_schreiben("Gedächtnis-KI: Notbremse ausgelöst (mehr als zwei Rücknahmen heute). "
+                                              "Der Arbeiter ist bis morgen abgeschaltet, es gilt das bisherige "
+                                              "Verfahren.")
+        return True
 
     def lauf_einmal(self) -> int:
         """Ein Durchgang: Herzschlag, dann alle offenen Aufträge; Anzahl der bearbeiteten Aufträge."""
         self.herzschlag()
+        if self._bremse():  # Aufträge bleiben liegen und gehen über die Frist in den Rückfall
+            return 0
         anzahl = 0
         self._auftraege.hole_zurueckgestellte()
         self._pflege_anstossen(self.themenpflege.nachts)
-        while (auftrag := self.nimm_naechsten()) is not None:
+        self._pflege_anstossen(self.tagpflege.taeglich)
+        while not self._bremse() and (auftrag := self.nimm_naechsten()) is not None:
             self.herzschlag()  # je Auftrag: ein langsames Modell darf den Herzschlag nicht verstreichen lassen
-            if auftrag.get("art") == THEMENPFLEGE:
+            if auftrag.get("art") in (THEMENPFLEGE, TAGPFLEGE):
                 self._bearbeite_themenpflege(auftrag)
                 anzahl += 1
                 continue
@@ -115,6 +154,8 @@ class Arbeiter:
             plaene = self._plane(gruppe)
             for a in gruppe:
                 self.herzschlag()
+                if self._bremse():  # Notbremse mitten in der Gruppe: der Rest bleibt liegen (Rückfall über die Frist)
+                    break
                 try:
                     self.bearbeite(a, plaene.get(str(a["id"])))
                 except Exception as exc:  # ein kaputter Auftrag stoppt den Arbeiter nicht; der Kern holt ihn zurück
@@ -146,8 +187,18 @@ class Arbeiter:
         with self._schreiber.lauf() as lauf:
             if not self._auftraege.haelt(str(auftrag["id"])):
                 return
-            ergebnisse = lauf.fuehre_aus(operationen, set(), erlaubt=ERLAUBTE_OPERATIONEN)
-            schreibe_hub(lauf, Themenverzeichnis(self._wurzel).alle(), self._uhr.jetzt().date().isoformat())
+            if auftrag.get("art") == TAGPFLEGE:  # Tag-Pflege (TASK-126): nur Register; ``Tags.md`` folgt daraus
+                register = TagRegister(self._wurzel / "brain", self._uhr)
+                lauf.uebernimm_tag_handaenderungen(register)  # ``fest`` des Menschen gilt vor dem Plan (SEC-F-53)
+                ergebnisse = lauf.fuehre_aus(operationen, set(), erlaubt=TAGPFLEGE_OPERATIONEN)
+                lauf.schreibe_tags_uebersicht(register)
+            else:
+                ergebnisse = lauf.fuehre_aus(operationen, set(), erlaubt=ERLAUBTE_OPERATIONEN)
+                schreibe_hub(lauf, Themenverzeichnis(self._wurzel).alle(), self._uhr.jetzt().date().isoformat())
+            bestanden = self._pruefe_nach_schreiben(lauf)
+        if not bestanden:
+            self.liefere(auftrag, {"status": "fehler"})
+            return
         self.liefere(auftrag, {"status": "ok", "operationen": [{"op": e.op, "status": e.status} for e in ergebnisse]})
 
     def _plane(self, gruppe: list[dict]) -> dict[str, dict | None]:

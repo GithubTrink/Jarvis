@@ -31,6 +31,7 @@ from jarvis.core.uhr import Uhr
 
 ID = re.compile(r"^\d{4}-\d{2}-\d{2}-\d{2,}$")
 PFLEGE_AB_NR = 900  # Aufträge der Themenpflege tragen Nummern ab 900 (TASK-124); Abschnitte kommen vor ihnen dran
+TAGPFLEGE_AB_NR = 950  # Aufträge der Tagpflege ab 950 (TASK-126): hinter Abschnitten und Themenpflege (§6.7)
 ERLEDIGT_TAGE = 14
 HINWEIS_MAX = 300
 HINWEISE_MAX = 20
@@ -54,8 +55,11 @@ def _ist_pflege(name: str) -> bool:
 
 
 def _vorrang(pfad: Path) -> tuple[int, str]:
-    """Vorrang bei knappem Kontingent (Konzept §6.7): Abschnitt vor Themenpflege, sonst der Name (= Zeit)."""
-    return (1 if _ist_pflege(pfad.name) else 0, pfad.name)
+    """Vorrang bei knappem Kontingent (Konzept §6.7): Abschnitt, Themenpflege, Tagpflege; sonst der Name (= Zeit)."""
+    if not _ist_pflege(pfad.name):
+        return 0, pfad.name
+    nr = int(pfad.name.removesuffix(".json").rsplit("-", 1)[1])
+    return (2 if nr >= TAGPFLEGE_AB_NR else 1), pfad.name
 
 
 def _privat(ordner: Path, wurzel: Path | None = None) -> None:

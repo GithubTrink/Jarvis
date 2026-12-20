@@ -157,3 +157,10 @@
 | TASK-153 | Stufe 1a: Härtung Filterregeln Tags/Anker: Ziffernregel nur für Tags, Anker-Filter auf echte Ankerformen, Datums-Fehlalarm |
 | TASK-154 | Stufe 1a: Härtung Tags.md und Register: Einschleusung über Thema/Synonyme, Symlinks, Rotation (SEC-F-41..45) |
 | TASK-155 | Stufe 1a: Härtung „Verlauf löschen“: Erststand-Randfall, Ordnerlinks, Suchindex, Kennungen, Sperrfrist (K-02..K-07, N-04, N-05, SEC-F-47/48) |
+| TASK-156 | Stufe 1a: „Vergiss …“ bereinigt auch Eingang, Wortlaut und Kurzfassung (SEC-F-55, F-02/F-03 TASK-132) |
+| TASK-157 | Stufe 1a: Härtung Rücknahme: Teilwirkung bei gesperrtem Eingang/kaputter notbremse.json, Symlinkordner, Rücknahme einer Rücknahme (SEC-F-60, SEC-F-63, SEC-F-65, F-03) |
+| TASK-158 | Stufe 1a: Strukturelle Operationen im Schreiber an berechnete Hinweise binden, Obergrenze je Lauf (SEC-F-61) |
+| TASK-159 | Stufe 1a: Leistung `Schreiber.laeufe` bei langem Journal (SEC-F-62) |
+| TASK-160 | Stufe 1a: Themenpflege-Planer sieht Dateinamen und Faktanker; `ersetzt_durch_text` erreichbar (K F-04, F-07 TASK-125) |
+| TASK-161 | Stufe 1a: Testlücken Obsidian-Prüfer, Archiv-Kopfschema, Notbremse, Handänderung (K F-05, F-06, F-08, F-09) |
+| TASK-162 | Stufe 1a: Härtung Tag-Pflege: `schreibe_uebersicht` am Schreiber vorbei, Rücknahme-Grund, Handänderungen in Tags.md (F-06..F-08 TASK-126) |

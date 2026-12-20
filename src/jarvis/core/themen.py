@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from jarvis.core.gedaechtnis_schreiber import THEMEN, Lauf, MenschGewinnt, maskiere
+from jarvis.core.gedaechtnis_schreiber import THEMEN, Lauf, MenschGewinnt, SchemaVerletzt, maskiere
 from jarvis.core.text import normalisiere
 
 HUB = "brain/memory/MEMORY.md"
@@ -216,6 +216,12 @@ def _neuer_hub(liste: str, heute: str, notizen: str) -> str:
     kopf = (f"---\ntyp: hub\ntitel: Gedächtnis\nverwaltet: jarvis\naktualisiert: {heute}\nthemen_sha: {_sha(liste)}\n"
             "schema: 1\n---\n")
     return (f"{kopf}# Gedächtnis\n\n## Themen\n{liste}\n## Immer wichtig\n\n## Notizen\n{_KOMMENTAR}\n{notizen}")
+
+
+def pruefe_hub(text: str) -> None:
+    """Hat ``MEMORY.md`` die Form einer Themenliste (Kopf ``typ: hub``, Abschnitt ``## Themen``)? Prüflauf TASK-130."""
+    if kopfdaten(text).get("typ") != "hub" or _abschnitt(text)[0] < 0:
+        raise SchemaVerletzt(f"{HUB} hat nicht die Form einer Themenliste")
 
 
 def schreibe_hub(lauf: Lauf, themen: list[Thema], heute: str, budget: int = HUB_BUDGET) -> str:

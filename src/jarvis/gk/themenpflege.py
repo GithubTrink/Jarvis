@@ -22,12 +22,15 @@ from jarvis.core.gk_auftrag import PFLEGE_AB_NR, Auftragsordner
 from jarvis.core.themen import Themenverzeichnis
 from jarvis.core.uhr import Uhr
 from jarvis.gk.datenklassen import Baustein, Freigabe, Rueckfall
+from jarvis.gk.pflegehinweise import auswahl_aus_dateien, berechne_hinweise
 from jarvis.gk.statistik import Tagstatistik
 
 log = logging.getLogger("jarvis.gk")
 
 ART = "themenpflege"
-ERLAUBTE_OPERATIONEN = ("thema_anlegen", "kurz_setzen", "verweis_setzen", "bereich_vorschlagen")
+ERLAUBTE_OPERATIONEN = ("thema_anlegen", "kurz_setzen", "verweis_setzen", "bereich_vorschlagen",
+                        "fakt_veraltet", "fakt_verschieben", "thema_teilen", "themen_zusammenfuehren",
+                        "thema_archivieren")  # die fünf strukturellen: TASK-125
 ABSTAND = timedelta(hours=1)
 NACHT_VON, NACHT_BIS = 2, 5      # Stunden (Ortszeit der Uhr), in denen die gründliche Pflege läuft
 GRUPPEN_TAGSUEBER = 15           # Gruppen im Auftrag nach einem Abschnitt
@@ -100,6 +103,9 @@ class Themenpflege:
                    "gruendlich": gruendlich, "gruppen": gruppen,
                    "themen": [{"titel": t.titel, "tags": list(t.tags)} for t in themen if t.status == "aktiv"],
                    "pruefsumme": summe}
+        hinweise = berechne_hinweise(auswahl_aus_dateien(self._wurzel, themen, jetzt.date()),
+                                     self._statistik.gruppen())
+        auftrag["hinweise"] = hinweise  # Auslöser nach Konzept §9.9 (TASK-125); leer, wenn keiner zutrifft
         if self._kurzfassungen_erlaubt():  # K4: nur, wenn ``profil_themen`` es zulässt (TASK-128)
             auftrag["kurzfassungen"] = {t.titel: t.kurz for t in themen if t.status == "aktiv" and t.kurz}
         try:

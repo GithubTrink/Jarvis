@@ -45,6 +45,7 @@ BESCHREIBUNG = {
     "schritt_fertig": "Schrittfolge verlassen (nur bei Schritt für Schritt)",
     "scroll_runter": "Anzeige eine Seite nach unten",
     "scroll_hoch": "Anzeige eine Seite nach oben",
+    "gedaechtnis_zuruecknehmen": "den jüngsten Lauf der Gedächtnis-KI zurücknehmen",
 }
 
 
@@ -65,13 +66,15 @@ class Befehlssatz:
     """Erkennung (``erkenne``, ``verwirft``) und Ausführung (``fuehre_aus``) der Befehle ohne Modell."""
 
     def __init__(self, konf: Befehle, antwortmodus: Antwortmodus, sprecher: Sprecher,
-                 anzeige: Callable[[dict], object], uhr: Uhr | None = None) -> None:
+                 anzeige: Callable[[dict], object], uhr: Uhr | None = None,
+                 gedaechtnis_zuruecknehmen: Callable[[], str] | None = None) -> None:
         self._uhr = uhr or EchtzeitUhr()
         self._debug_zeitgeber: Zeitgeber | None = None
         self._konf = konf
         self._modus = antwortmodus
         self._sprecher = sprecher
         self._anzeige = anzeige
+        self.gedaechtnis_zuruecknehmen = gedaechtnis_zuruecknehmen  # TASK-130: vom Kern gesetzt, kein Modellaufruf
         self._wendungen: dict[tuple[str, ...], str] = {}
         for name, befehl in konf.befehle.items():
             for wendung in befehl.woerter:
@@ -175,6 +178,10 @@ class Befehlssatz:
             ansage = self._modus.fertig()
             self._melde_modus()
             return Wirkung((ansage,) if ansage else ())
+        elif name == "gedaechtnis_zuruecknehmen":
+            text = (self.gedaechtnis_zuruecknehmen() if self.gedaechtnis_zuruecknehmen is not None
+                    else "Das Gedächtnis ist nicht eingerichtet, es gibt nichts zurückzunehmen.")
+            return Wirkung((text,))
         elif name in ("scroll_runter", "scroll_hoch"):
             self._anzeige({"typ": "scrollen", "richtung": name.removeprefix("scroll_")})
         return Wirkung()

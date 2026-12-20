@@ -130,7 +130,39 @@ def _eintrag_ok(e: Mapping) -> bool:
     return (isinstance(e.get("status", ""), str)
             and (syn is None or (isinstance(syn, list) and all(isinstance(x, str) for x in syn)))
             and (e.get("anzahl") is None or _ganzzahl(e["anzahl"]))
-            and all(e.get(f) is None or isinstance(e[f], str) for f in ("erst", "zuletzt", "thema", "quelle")))
+            and all(e.get(f) is None or isinstance(e[f], str)
+                    for f in ("erst", "zuletzt", "thema", "quelle", "bereich", "ersetzt_durch")))
+
+
+_BEREICH = re.compile(r"[a-z0-9äöüß-]{1,40}")  # wie ``Schreiber._pruefe_bereich``
+_THEMA = re.compile(r"memory_[a-z0-9äöüß_-]{1,80}")
+SPALTEN = ("Tag", "Bereich", "Status", "Thema", "Synonyme", "Anzahl", "zuletzt", "Notiz")
+NOTIZ_MAX = 200
+
+
+def _zelle(wert: object) -> str:
+    """Zelle der Übersicht: ein Text ohne Zeilenumbruch und Zellentrenner, Markierungen maskiert, begrenzt."""
+    text = " ".join(str(wert or "").replace("|", "/").split())
+    return text.replace("<", "‹").replace(">", "›").replace("[", "(").replace("]", ")")[:NOTIZ_MAX]
+
+
+def lese_handaenderungen(text: str, bekannt: Iterable[str]) -> tuple[dict[str, str], set[str]]:
+    """Was der Mensch in ``Tags.md`` ändern darf: ``({Tag: Notiz}, {Tags mit Status fest})``. Nur Zeilen zu Tags des
+    Registers (``bekannt``) zählen; alles andere (erfundene Tags, andere Spalten) gilt nicht."""
+    bekannt = set(bekannt)
+    notizen: dict[str, str] = {}
+    fest: set[str] = set()
+    for zeile in text.splitlines():
+        if not zeile.startswith("| ") or zeile.startswith("|---"):
+            continue
+        zellen = [z.strip() for z in zeile.strip().strip("|").split("|")]
+        if len(zellen) < len(SPALTEN) or zellen[0] not in bekannt:
+            continue
+        if notiz := _zelle("/".join(zellen[len(SPALTEN) - 1:])):
+            notizen[zellen[0]] = notiz
+        if zellen[2].lower() == "fest":
+            fest.add(zellen[0])
+    return notizen, fest
 
 
 def _normalname(name: str) -> bool:
@@ -314,28 +346,32 @@ class TagRegister:
 
     # ── Übersicht Tags.md ───────────────────────────────────────
 
-    def uebersicht(self) -> str:
-        """Lesbare, deterministische Übersicht (kein Zeitstempel); der Mensch pflegt sie nicht von Hand."""
+    def uebersicht(self, notizen: Mapping[str, str] | None = None) -> str:
+        """Lesbare, deterministische Übersicht (kein Zeitstempel); Spalten Tag, Bereich, Status, Thema, Synonyme,
+        Anzahl, zuletzt und Notiz. ``notizen`` (Tag → Text): Handnotizen des Menschen aus der letzten Fassung."""
+        notizen = notizen or {}
         daten = self.lese()
         zeilen = ["---", "typ: tag-uebersicht", "verwaltet: jarvis", "schema: 1", "---", "# Tags", "",
-                  "Diese Übersicht wird aus `.gk/tags.json` erzeugt und ist nicht von Hand zu pflegen. "
-                  "Feste Tags legt der Mensch über die dafür vorgesehene Stelle fest.", "",
-                  "Bereiche: " + ", ".join(_bereiche_aus(daten)), ""]
+                  "Diese Übersicht wird aus `.gk/tags.json` erzeugt und ist nicht von Hand zu pflegen, außer in der "
+                  "Spalte „Notiz“ und mit dem Status `fest`; alles andere wird beim nächsten Erzeugen "
+                  "überschrieben.", "",
+                  "Bereiche: " + ", ".join(b for b in _bereiche_aus(daten) if _BEREICH.fullmatch(b)), ""]
         for status, titel in (("fest", "Feste Tags"), ("aktiv", "Aktive Tags"), ("kandidat", "Kandidaten"),
                               ("ruhend", "Ruhende Tags"), ("ersetzt", "Ersetzte Tags")):
             eintraege = sorted((n, e) for n, e in daten["tags"].items() if e.get("status") == status and _normalname(n))
             if not eintraege:
                 continue
-            zeilen += [f"## {titel}", "", "| Tag | Thema | Synonyme | Anzahl | zuletzt |", "|---|---|---|---|---|"]
+            zeilen += [f"## {titel}", "", "| " + " | ".join(SPALTEN) + " |", "|" + "---|" * len(SPALTEN)]
             for name, e in eintraege:
-                thema = f"[[{e['thema']}]]" if e.get("thema") else ""
-                syn = ", ".join(str(s) for s in e.get("synonyme") or ())
-                zeilen.append(f"| {name} | {thema} | {syn} | {e.get('anzahl', 0)} | {e.get('zuletzt', '')} |")
+                thema = f"[[{e['thema']}]]" if isinstance(e.get("thema"), str) and _THEMA.fullmatch(e["thema"]) else ""
+                syn = ", ".join(_zelle(s) for s in e.get("synonyme") or ())
+                zeilen.append(f"| {name} | {_zelle(e.get('bereich'))} | {status} | {thema} | {syn} | "
+                              f"{e.get('anzahl', 0)} | {_zelle(e.get('zuletzt'))} | {_zelle(notizen.get(name))} |")
             zeilen.append("")
         vorschlaege = daten.get("bereich_vorschlaege")
         if isinstance(vorschlaege, dict) and vorschlaege:
             zeilen += ["## Vorgeschlagene Bereiche (warten auf Bestätigung)", ""]
-            zeilen += [f"- {name}" for name in sorted(vorschlaege)]
+            zeilen += [f"- {name}" for name in sorted(vorschlaege) if _normalname(name)]
             zeilen.append("")
         return "\n".join(zeilen).rstrip("\n") + "\n"
 
