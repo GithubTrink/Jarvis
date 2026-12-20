@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: [TASK-130, TASK-132, TASK-143]
 sprint: null
 release: "0.1.0"
-status: review
+status: done
 owner: R4-BE
 change:
   reason: new_feature
@@ -17,6 +17,7 @@ history:
   - { ts: 2026-12-19T00:00:00Z, by: R4, event: created, to: backlog, note: "aus Konzept Stufe 1a (1a-26); nachträglich angelegt auf Wunsch des PO" }
   - { ts: 2026-12-19T00:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Welle 4 / Härtung vom PO freigegeben ('ist so freigegeben')" }
   - { ts: 2026-12-20T00:00:00Z, by: R4-BE, event: status, from: ready, to: review, note: "umgesetzt, Tests grün; ci/local steht aus (Hauptagent)" }
+  - { ts: 2026-12-21T01:20:00Z, by: R7, event: status, from: review, to: done, note: "Kritiker-Nachprüfung freigegeben; ci/local grün (2645); Restfunde N-01..N-03 als TASK-182 unter EPIC-181" }
 ---
 
 ## Beschreibung

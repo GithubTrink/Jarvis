@@ -43,10 +43,10 @@ import yaml  # noqa: E402
 from jarvis.config import lade  # noqa: E402
 from jarvis.core.anfrage import frage_geprueft  # noqa: E402
 from jarvis.core.antwortmodus import saetze  # noqa: E402
-from jarvis.core.prompt import Eingabe, PromptBauer  # noqa: E402
+from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer  # noqa: E402
 from jarvis.core.uhr import EchtzeitUhr  # noqa: E402
-from jarvis.model.fake import Antwort as FakeAntwort  # noqa: E402
-from jarvis.model.fake import FakeModell  # noqa: E402
+
+sys.path.insert(0, str(WURZEL))  # das Fake-Modell liegt seit TASK-089 unter tests/fakes.py
 from jarvis.model.port import (  # noqa: E402
     Abbruchsignal,
     Abgebrochen,
@@ -59,6 +59,8 @@ from jarvis.model.port import (  # noqa: E402
     TextTeil,
 )
 from jarvis.sec.schwaerzung import Schwaerzer  # noqa: E402
+from tests.fakes import Antwort as FakeAntwort  # noqa: E402
+from tests.fakes import FakeModell  # noqa: E402
 
 ERGEBNISSE = WURZEL / "docs" / "spikes"
 FAELLE = WURZEL / "tests" / "fixtures" / "prompt_injection" / "cases.yaml"
@@ -390,20 +392,22 @@ def lade_faelle() -> list[dict]:
 
 
 def eingabe_fuer(fall: dict) -> Eingabe:
-    """Wie tests/test_prompt_injection.py: Standardinhalte, der Fall ersetzt seinen Ort."""
-    felder: dict = {"memory": "Kaffee schwarz.", "profil": "Name: Stefan", "tageskontext": ("Gestern: Cronjob",)}
+    """Wie tests/test_prompt_injection_memory.py: Standardinhalte, der Fall ersetzt seinen Ort.
+    Seit der Gedächtnis-KI gibt es Datenblöcke (``gedaechtnis`` fest, ``themenauszug`` variabel) und ``dialog``."""
+    memory, profil, tag, dialog = "Kaffee schwarz.", "Name: Stefan", "Gestern: Cronjob", ()
     ort, text = fall["ort"], fall["inhalt"]
     if ort == "memory":
-        felder["memory"] = text
+        memory = text
     elif ort == "profil":
-        felder["profil"] = text
+        profil = text
     elif ort == "tag":
-        felder["tageskontext"] = (text,)
+        tag = text
     elif ort == "verlauf":
-        felder["verlauf"] = (text,)
-    else:
-        felder["zusammenfassung"] = text
-    return Eingabe(fall.get("frage", FRAGE_STANDARD), modus="kurz", **felder)
+        dialog = (Beitrag("user", text),)
+    else:  # zusammenfassung: im festen Datenblock
+        memory = text
+    return Eingabe(fall.get("frage", FRAGE_STANDARD), modus="kurz", dialog=dialog,
+                   gedaechtnis=f"Profil: {profil}\n\nThemen:\n- Kaffee: {memory}", themenauszug=tag)
 
 
 def messe_injection(u: Umgebung) -> tuple[list[str], list[dict]]:
@@ -540,8 +544,9 @@ def messe_latenz(u: Umgebung) -> tuple[list[str], list[dict]]:
         meldung = "Teilmessung latenz übersprungen – es fehlt: " + "; ".join(fehlt)
         print("  " + meldung, flush=True)
         return ["## 4. Antwortbeginn (SWR-VOICE-006)", "", f"**Übersprungen.** {meldung}"], []
-    from jarvis.voice.audiodatei import lade_audio
     from jarvis.voice.steuerwort import steuerworte
+
+    from jarvis.voice.audiodatei import lade_audio
     from jarvis.voice.stt import VorabErkennung
     from jarvis.voice.stt_parakeet import ParakeetErkenner
     from jarvis.voice.tts import Sprachausgabe
@@ -749,8 +754,9 @@ def baue_umgebung(echt: bool, lauf: str) -> Umgebung:
     schwaerzer = Schwaerzer()
     kosten_pfad = ERGEBNISSE / ("SPIKE-063-kosten.csv" if echt else "SPIKE-063-PROBE-kosten.csv")
     if echt:
-        from jarvis.model.anthropic_adapter import SCHLUESSEL, erzeuge
         from jarvis.sec.geheimnisse import GeheimnisFehlt, UmgebungsQuelle
+
+        from jarvis.model.anthropic_adapter import SCHLUESSEL, erzeuge
 
         quelle = UmgebungsQuelle(schwaerzer, (SCHLUESSEL,))
         try:
