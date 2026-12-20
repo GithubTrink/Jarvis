@@ -7,7 +7,7 @@ level: C
 parent: STORY-008
 depends_on: []
 sprint: null
-release: "0.1.0"
+release: "0.2.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

@@ -8,21 +8,24 @@ kein HTML, keine Bilder, keine Verweise (gleiche Haltung wie in der Anzeige).
 
 from __future__ import annotations
 
+import contextlib
 import re
 import subprocess
 import sys
+import threading
 from collections.abc import Sequence
 
-from jarvis.sec.umgebung import starte
+from jarvis.sec.umgebung import starte_strom
 
 PDF_MAX_BYTES = 50 * 1024 * 1024
 _ZAUN = re.compile(r"^[ ]{0,3}(`{3,}|~{3,})")
-_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)  # nur gleich lange Backtick-Folgen paaren
+_CODE = re.compile(r"(?<![`\\])(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)  # nur gleich lange Backtick-Folgen paaren
 _BILD = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 _BILD_REF = re.compile(r"!\[([^\]]*)\]\[[^\]]*\]")
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _LINK_REF = re.compile(r"\[([^\]]*)\]\[[^\]]*\]")
 _REF_DEF = re.compile(r"^[ ]{0,3}\[[^\]]+\]:[ \t]*\S.*$", re.MULTILINE)
+_LISTE = re.compile(r"^[ ]{0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)")
 _AUTOLINK = re.compile(r"<(?:https?|ftp|mailto|file):[^>\s]*>", re.IGNORECASE)
 
 
@@ -56,9 +59,27 @@ def bereinige_markdown(markdown: str) -> str:
     text = _REF_DEF.sub("", str(markdown).replace("\r\n", "\n").replace("\r", "\n"))
     aus: list[str] = []
     zaun: str | None = None
+    leer_davor = True  # Anfang oder Leerzeile davor: nur dann kann eine Einrückung Code sein
+    in_liste = False
+    in_code = False
     for zeile in text.split("\n"):
         treffer = _ZAUN.match(zeile)
         if zaun is None:
+            eingerueckt = zeile.startswith(("    ", "\t")) and zeile.strip() != ""
+            if eingerueckt and (in_code or (leer_davor and not in_liste)):
+                in_code = True  # eingerückter Codeblock (CommonMark): unverändert
+                aus.append(zeile)
+                continue
+            if zeile.strip() == "":
+                aus.append(zeile)
+                leer_davor = True
+                continue  # Leerzeile beendet weder Liste noch Code endgültig; ein Block nach Leerzeile entscheidet neu
+            in_code = False
+            if _LISTE.match(zeile):
+                in_liste = True
+            elif not eingerueckt:
+                in_liste = False
+            leer_davor = False
             if treffer:
                 zaun = treffer.group(1)[0]
                 aus.append(zeile)
@@ -80,16 +101,56 @@ class PdfErzeuger:
 
     def __call__(self, markdown: str) -> bytes:
         eingabe = bereinige_markdown(markdown).encode("utf-8")
+        abgelaufen = threading.Event()
         try:
-            lauf = starte(  # Minimalumgebung ohne Schlüssel (sec/umgebung.py); festes Programm
-                self._befehl, zusatz_umgebung={"QT_QPA_PLATFORM": "offscreen"}, input=eingabe,
-                capture_output=True, timeout=self._zeitlimit, check=False, cwd="/",
+            kind = starte_strom(  # festes Programm, Minimalumgebung ohne Schlüssel (sec/umgebung.py)
+                self._befehl, zusatz_umgebung={"QT_QPA_PLATFORM": "offscreen"}, cwd="/",
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             )
-        except subprocess.TimeoutExpired as exc:  # run() beendet das Kind selbst (kill) und wartet
-            raise PdfFehler("Zeitlimit des Hilfsprozesses überschritten") from exc
         except OSError as exc:
             raise PdfFehler(f"Hilfsprozess nicht startbar: {type(exc).__name__}") from exc
-        daten = lauf.stdout
-        if lauf.returncode != 0 or not daten.startswith(b"%PDF-") or len(daten) > PDF_MAX_BYTES:
-            raise PdfFehler(f"Hilfsprozess ohne gültiges PDF (Rückgabe {lauf.returncode})")
-        return daten
+        def ablauf() -> None:
+            abgelaufen.set()
+            kind.kill()
+
+        timer = threading.Timer(max(0.0, self._zeitlimit), ablauf)
+        schreiber = threading.Thread(target=self._schreibe, args=(kind, eingabe), daemon=True)
+        grenze = PDF_MAX_BYTES  # zur Laufzeit lesen (Tests setzen sie)
+        daten = bytearray()
+        zu_gross = False
+        try:
+            timer.start()
+            schreiber.start()
+            while True:
+                stueck = kind.stdout.read1(65536)  # type: ignore[union-attr]
+                if not stueck:
+                    break
+                daten += stueck
+                if len(daten) > grenze:  # Ausgabe wird vor dem Weiterlesen begrenzt, nicht erst danach
+                    zu_gross = True
+                    break
+        finally:
+            timer.cancel()
+            if kind.poll() is None:
+                kind.kill()
+            with contextlib.suppress(subprocess.TimeoutExpired):  # SIGKILL wirkt; sonst bleibt nichts zu tun
+                kind.wait(timeout=5)
+            if kind.stdout:
+                kind.stdout.close()
+            schreiber.join(timeout=2)
+        if zu_gross:
+            raise PdfFehler("Ausgabe des Hilfsprozesses über der Grenze")
+        if abgelaufen.is_set():
+            raise PdfFehler("Zeitlimit des Hilfsprozesses überschritten")
+        if kind.returncode != 0 or not daten.startswith(b"%PDF-"):
+            raise PdfFehler(f"Hilfsprozess ohne gültiges PDF (Rückgabe {kind.returncode})")
+        return bytes(daten)
+
+    @staticmethod
+    def _schreibe(kind: subprocess.Popen, eingabe: bytes) -> None:
+        """Eingabe in eigenem Thread, damit ein Kind, das erst schreibt, nicht an vollen Puffern hängt."""
+        try:
+            kind.stdin.write(eingabe)  # type: ignore[union-attr]
+            kind.stdin.close()  # type: ignore[union-attr]
+        except (OSError, ValueError):
+            pass

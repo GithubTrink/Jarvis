@@ -41,7 +41,7 @@ def _dateien(wurzel):
 
 def test_vorgabe_ordner_formate_und_keine_grenzen():
     assert KONF.ordner == "~/NetworkDrives/Data/JarvisOut"
-    assert KONF.formate == ("md", "pdf")  # pdf seit TASK-127
+    assert KONF.formate == ("md", "pdf", "csv")  # pdf seit TASK-127, csv seit DEC-009
     assert KONF.max_bytes == 0
     assert KONF.max_dateien_tag == 0
     assert KONF.max_ordner_bytes == 0

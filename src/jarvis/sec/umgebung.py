@@ -30,3 +30,10 @@ def starte(args, *, zusatz_umgebung: Mapping[str, str] | None = None, **kwargs) 
     if "env" in kwargs:
         raise TypeError("starte() setzt die Umgebung selbst; env= ist nicht erlaubt")
     return subprocess.run(args, env=minimale_umgebung(zusatz_umgebung), **kwargs)
+
+
+def starte_strom(args, *, zusatz_umgebung: Mapping[str, str] | None = None, **kwargs) -> subprocess.Popen:
+    """Wie ``starte``, aber als laufender Prozess (``Popen``) für Fälle, in denen die Ausgabe begrenzt gelesen wird."""
+    if "env" in kwargs:
+        raise TypeError("starte_strom() setzt die Umgebung selbst; env= ist nicht erlaubt")
+    return subprocess.Popen(args, env=minimale_umgebung(zusatz_umgebung), **kwargs)  # noqa: S603

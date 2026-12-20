@@ -158,6 +158,7 @@ class KiZugang:
     schluessel_datei: str = "~/.config/jarvis/openrouter.env"   # nur der Arbeiter liest sie
     nur_freie_modelle: bool = True
     ohne_training: bool = False
+    erlaubte_hosts: tuple[str, ...] = ("openrouter.ai",)   # Positivliste für basis_url (lokale Dienste immer erlaubt)
 
 
 @dataclass(frozen=True)
@@ -209,6 +210,7 @@ class GedaechtnisKiKonf:
     datenklassen: KiDatenklassen = field(default_factory=KiDatenklassen)
     namensersatz: bool = False      # Teil von TASK-109; hier nur false zulässig
     gruppen_schwelle: float = 0.6   # Ähnlichkeit, ab der zwei Tags eine Gruppe bilden (TASK-124)
+    start: str = "kern"             # kern: Kindprozess des Kerns | extern: eigene Systemd-Unit (TASK-133, DEC-008)
 
 
 # Dateiname → Feld in Konfiguration und Schema der Datei.

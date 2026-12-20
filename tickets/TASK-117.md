@@ -51,3 +51,4 @@ Datei `tests/test_tagesnotiz.py` (15 Tests); angepasst nur die Pfade der Tagesno
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
 - 2026-12-19: Akzeptanzkriterien Welle 2 ergänzt (Stand `backlog`, Freigabe durch den PO steht aus).
+- PO-Bestätigung 2026-12-19 (DEC-008): Sicherungsausnahmen aus Kriterium 6 bestätigt.

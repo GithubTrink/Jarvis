@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: []
 sprint: null
 release: "0.1.0"
-status: backlog
+status: ready
 owner: R4-BE
 change:
   reason: new_feature
@@ -15,6 +15,7 @@ change:
   summary: "Security SEC-F-02, 03, 05, 08, 10; Kritiker TASK-116/117 F-07..F-09"
 history:
   - { ts: 2026-12-19T00:00:00Z, by: R4, event: created, to: backlog, note: "Funde aus Kritiker- und Security-Review Welle 2" }
+  - { ts: 2026-12-19T00:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Welle 4 / Härtung vom PO freigegeben ('ist so freigegeben')" }
 ---
 
 ## Beschreibung

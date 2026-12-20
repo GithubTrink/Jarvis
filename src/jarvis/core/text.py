@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from difflib import SequenceMatcher
 
 
@@ -10,6 +11,17 @@ def normalisiere(text: str) -> list[str]:
     """Kleinschreibung, Satzzeichen weg, Bindestriche als Leerzeichen, ß → ss."""
     text = text.lower().replace("-", " ").replace("ß", "ss")
     return re.sub(r"[^\w\s]", " ", text).split()
+
+
+def antwort_text(text: str) -> str:
+    """Macht eine Antwort vergleichbar: NFKC, casefold, unsichtbare Zeichen weg (Cf, Variationsselektoren).
+
+    Vollbreite („ＪＡ“) und Nullbreitenzeichen („ni\u200bcht“) ergeben so dasselbe wie die Schreibweise ohne Tarnung.
+    Ähnliche Buchstaben anderer Schriften (punktloses ı) werden bewusst nicht gleichgesetzt.
+    """
+    glatt = unicodedata.normalize("NFKC", str(text)).casefold()
+    return "".join(z for z in glatt if unicodedata.category(z) != "Cf" and not 0xFE00 <= ord(z) <= 0xFE0F
+                   and not 0xE0100 <= ord(z) <= 0xE01EF)
 
 
 _NAME = "jarvis"

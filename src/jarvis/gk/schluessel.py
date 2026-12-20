@@ -30,16 +30,27 @@ def _wert(zeile: str, name: str) -> str | None:
 def lade_schluessel_datei(pfad: Path, name: str) -> tuple[str | None, list[str]]:
     """Liest den Wert der Variable ``name``; Rückgabe ``(wert | None, hinweise)``; die Hinweise nennen nie den Wert."""
     pfad = Path(os.path.expanduser(str(pfad)))
-    try:
-        modus = stat.S_IMODE(os.stat(pfad).st_mode)
-    except OSError:
+    try:  # kein Symlink (O_NOFOLLOW), nur eine normale Datei, Eigentümer ist der laufende Nutzer (SEC-F-17)
+        fd = os.open(pfad, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
         return None, [f"Schlüsseldatei {pfad} fehlt"]
-    if modus != 0o600:
-        return None, [f"Schlüsseldatei {pfad} hat Rechte {modus:04o}, erwartet 0600 – freier Zugang bleibt aus"]
+    except OSError:
+        return None, [f"Schlüsseldatei {pfad} nicht lesbar (Symlinks sind nicht erlaubt)"]
     try:
-        zeilen = pfad.read_text(encoding="utf-8").splitlines()
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            return None, [f"Schlüsseldatei {pfad} ist keine normale Datei"]
+        if info.st_uid != os.getuid():
+            return None, [f"Schlüsseldatei {pfad} gehört einem anderen Eigentümer – freier Zugang bleibt aus"]
+        modus = stat.S_IMODE(info.st_mode)
+        if modus != 0o600:
+            return None, [f"Schlüsseldatei {pfad} hat Rechte {modus:04o}, erwartet 0600 – freier Zugang bleibt aus"]
+        with os.fdopen(fd, encoding="utf-8", closefd=False) as datei:
+            zeilen = datei.read(65536).splitlines()
     except (OSError, UnicodeDecodeError):
         return None, [f"Schlüsseldatei {pfad} nicht lesbar"]
+    finally:
+        os.close(fd)
     for zeile in zeilen:
         wert = _wert(zeile, name)
         if wert:

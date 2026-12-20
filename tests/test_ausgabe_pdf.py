@@ -44,7 +44,7 @@ def _py(code: str) -> list[str]:
 
 
 def test_positivliste_enthaelt_md_und_pdf():
-    assert KONF.formate == ("md", "pdf")
+    assert KONF.formate == ("md", "pdf", "csv")  # csv seit DEC-009
     assert KONF.pdf_zeitlimit_s > 0
 
 
@@ -182,7 +182,7 @@ def test_pdf_fehler_des_hilfsprozesses_ist_verstaendlich_und_laesst_keine_datei_
     def kaputt(markdown):
         raise PdfFehler("Absturz")
 
-    a, wurzel = _aus(tmp_path, kaputt)
+    a, wurzel = _aus(tmp_path, kaputt, formate=("pdf",))  # ohne md in der Positivliste: kein Ersatz (DEC-008)
     with pytest.raises(AusgabeFehler) as fehler:
         a.schreibe("x", "pdf", "# x", "test")
     assert "PDF" in fehler.value.meldung and "nichts gespeichert" in fehler.value.meldung
@@ -304,6 +304,7 @@ def test_aktion_pdf_fehler_wird_gesprochen_und_nichts_gespeichert(tmp_path):
 
     o, _, _, wurzel, _, a = _bau(tmp_path, _antwort(fmt="pdf"))
     a._pdf = kaputt
+    a._konf = replace(a._konf, formate=("pdf",))  # ohne md in der Positivliste: kein Ersatz (DEC-008)
     gesprochen = " ".join(_frage(o, "Mach daraus ein PDF"))
     assert not _dateien(wurzel)
     assert "nichts gespeichert" in gesprochen

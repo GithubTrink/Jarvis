@@ -26,7 +26,19 @@ Jarvis wird gestartet (von Hand oder per Autostart bei der Anmeldung) und läuft
 - Absturz = Prozessende mit Fehler oder Signal, Hänger = Watchdog-Ablauf; beides führt zum Neustart. Ein „sauberes Ende“ gibt es im Betrieb nicht (`Restart=always`).
 - Zustand für den Neustart kommt aus `zustand.sqlite`/Wortlaut (ARCH-006); die Anzeige verbindet sich neu und erhält `zustand_voll` (ARCH-005).
 - Schläft der Rechner, pausieren die Prozesse; nach dem Aufwachen prüft der Kern Tages-/Monatswechsel und Aufbewahrung.
-- Die Unit-Dateien liegen im Repo unter `deploy/systemd/`; aktivieren (`systemctl --user enable`) macht der Mensch.
+- Die Unit-Dateien liegen im Repo unter `systemd/`; aktivieren (`systemctl --user enable`) macht der Mensch.
+
+### Ergänzung Stufe 1a: zweite Unit `jarvis-gedaechtnis.service` (TASK-133, SIC-18, DEC-008)
+Der Gedächtnis-Arbeiter (`python -m jarvis.gk`) ist ein eigener Prozess mit niedrigster Priorität. Datei: `systemd/jarvis-gedaechtnis.service` (Benutzer-Unit; installieren und aktivieren macht der Mensch, siehe `docs/gedaechtnis-dienst.md`).
+
+| Punkt | Festlegung |
+|---|---|
+| Priorität | `Nice=19`, `CPUSchedulingPolicy=idle`, `IOSchedulingClass=idle`; der Arbeiter setzt dasselbe beim Start selbst (`nice 19`, `SCHED_IDLE`, Fehler nicht fatal, einmal gemeldet) – auch im Betrieb `kern` |
+| Rechte | `UMask=0077`, `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectSystem=strict`, `ReadWritePaths=%h/.jarvis`; unter `gk/` nur 0700/0600 |
+| Umgebung | nur `JARVIS_HOME`; kein `EnvironmentFile`, keine Schlüsselvariablen; der Arbeiter bricht ab, wenn eine Variable mit Präfix `ANTHROPIC` gesetzt ist |
+| Neustart | Unit: `Restart=on-failure`, `RestartSec=30`, höchstens 5 Starts je Stunde. Betrieb `kern`: `ArbeiterAufsicht` im Kern startet nach Absturz mit Pausen 5/30/120 s, höchstens 3 Neustarts je Stunde, danach ein Hinweis und Rückfall auf das bisherige Verfahren |
+| Startwege | `start: kern` (Vorgabe): Kindprozess des Kerns. `start: extern`: der Kern startet nichts, die Unit läuft getrennt. Genau einer ist aktiv; die Doppelstart-Sperre liefert TASK-146 |
+| Startprüfung | `python -m jarvis.gk --pruefe` und beim normalen Start (nur bei `aktiv: true`): Konfiguration, Datenwurzel 0700, Schlüsseldatei (nur `lstat`: 0600, eigener Benutzer, keine Verknüpfung), Zugangsordner, Plattenplatz. Befund `fehlt`/`unsicher` → freier Zugang startet nicht, ein Hinweis, der Kern arbeitet wie bisher |
 
 ## Bedingungen und Folgerungen (unabhängig von der Wahl)
 - Neustartzeit messen (Ziel ≤ 10 s bis „hört zu“; Modelle laden ~2–3 s, zu messen).

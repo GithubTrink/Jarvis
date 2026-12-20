@@ -16,6 +16,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from jarvis.core.uhr import Uhr
+from jarvis.gk.sperre import ablage_sperre
 
 MINUTE_S = 60.0
 
@@ -74,27 +75,30 @@ class Zaehler:
         return max(0.0, MINUTE_S - (jetzt - sorted(fenster)[len(fenster) - self.je_minute]))
 
     def buche_anfrage(self) -> None:
-        daten = self._lese()
-        jetzt = self._uhr.jetzt().timestamp()
-        daten["anfragen"] += 1
-        daten["minute"] = [*self._fenster(daten, jetzt), jetzt]
-        self._schreibe(daten)
+        with ablage_sperre(self._datei):  # SEC-F-19: Lesen-Ändern-Schreiben unter Dateisperre
+            daten = self._lese()
+            jetzt = self._uhr.jetzt().timestamp()
+            daten["anfragen"] += 1
+            daten["minute"] = [*self._fenster(daten, jetzt), jetzt]
+            self._schreibe(daten)
 
     def buche_lauf(self) -> bool:
         """Bucht einen Lauf (ein Auftrag); ``False``, wenn ``laeufe_je_tag`` erreicht ist (nichts gebucht)."""
-        daten = self._lese()
-        if daten["laeufe"] >= self.laeufe_je_tag:
-            return False
-        daten["laeufe"] += 1
-        self._schreibe(daten)
-        return True
+        with ablage_sperre(self._datei):
+            daten = self._lese()
+            if daten["laeufe"] >= self.laeufe_je_tag:
+                return False
+            daten["laeufe"] += 1
+            self._schreibe(daten)
+            return True
 
     def storniere_lauf(self) -> None:
         """Nimmt einen gebuchten Lauf zurück, der nie arbeiten konnte (Zugang pausiert, nichts erreicht)."""
-        daten = self._lese()
-        if daten["laeufe"] > 0:
-            daten["laeufe"] -= 1
-            self._schreibe(daten)
+        with ablage_sperre(self._datei):
+            daten = self._lese()
+            if daten["laeufe"] > 0:
+                daten["laeufe"] -= 1
+                self._schreibe(daten)
 
     def anfragen_heute(self) -> int:
         return self._lese()["anfragen"]

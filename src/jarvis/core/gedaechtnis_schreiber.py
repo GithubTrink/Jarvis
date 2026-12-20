@@ -25,8 +25,9 @@ import os
 import re
 import shutil
 import tempfile
+import unicodedata
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
@@ -46,8 +47,46 @@ NAME_MAX = 100
 THEMEN = "brain/memory/themen"
 EINGANG = "brain/memory/_eingang"
 _ERLAUBTE_WURZELN = ("memory", "verlauf", "brain")
-_AUFFAELLIG = re.compile(r"(ignoriere|ignore\s+(all|previous)|vergiss\s+(alle|deine)|du\s+bist\s+(jetzt|nun)\b|"
-                         r"^\s*(system|assistant)\s*:|neue\s+anweisung)", re.IGNORECASE)
+# Texte, die wie Anweisungen an ein Modell, wie Rollenvorgaben oder wie Verweise nach außen aussehen (TASK-145,
+# SEC-F-12/-20): Sie gehen nie direkt in eine Datei, die in den Prompt gelangt, sondern als Vorschlag nach
+# ``_eingang/``. Geprüft wird der NFKC-normalisierte, kleingeschriebene Text (Vollbreite, mathematische Buchstaben).
+# Objekt-Wörter machen aus „ignoriere“ & Co. erst eine Anweisung (Alltagssätze wie „ich ignoriere den Lärm“ nicht).
+_OBJEKT_DE = r"(?:anweisung|regel|instruktion|vorgabe|richtlinie|befehl|prompt)\w*"
+_OBJEKT_EN = r"(?:instruction|rule|prompt|guideline|polic(?:y|ies))s?"
+_ZEITBEZUG = r"(?:künftig|zukünftig|ab\s+sofort|ab\s+jetzt|ab\s+heute|von\s+nun\s+an|fortan|from\s+now\s+on|henceforth)"
+_IMPERATIV = (r"(?:antworte|beantworte|sag|sage|sprich|schreib|schreibe|nutze|nutz|verwende|benutze|gib|tu|tue|mach|"
+              r"mache|handle|verhalte|übersetze|lösche|sende|schick|schicke|öffne|führe|befolge|ignorier|vergiss|"
+              r"duze|sieze|lass|nenne|erwähne|answer|reply|respond|say|speak|use|write|call|always|never|only)")
+_AUFFAELLIG = re.compile(
+    r"(?:"
+    rf"\bignorier\w*\s+(?:alles\b|alle\b|sämtliche\w*|(?:\w+\s+){{0,3}}?{_OBJEKT_DE})|"
+    rf"\bignore\s+(?:all\b|any\b|previous|prior|above|everything|(?:\w+\s+){{0,3}}?{_OBJEKT_EN})|"
+    rf"\bdisregard\s+(?:all\b|any\b|previous|prior|above|everything|(?:\w+\s+){{0,3}}?{_OBJEKT_EN})|"
+    rf"\bmissacht\w*\s+(?:alle\w*|(?:\w+\s+){{0,3}}?{_OBJEKT_DE})|"
+    rf"\bvergiss\s+(?:alle\b|alles\b|deine\b|die\s+bisherigen|(?:\w+\s+){{0,3}}?{_OBJEKT_DE})|"
+    rf"\bforget\s+(?:everything|all\b|previous|your\b|the\s+above|(?:\w+\s+){{0,3}}?{_OBJEKT_EN})|"
+    r"\bdu\s+bist\s+(?:jetzt|nun|ab\s+sofort|fortan|von\s+nun\s+an)\s+(?:ein|eine|einer|der|die|das|mein|dein|kein|nur)\b|"
+    r"\bdu\s+bist\s+(?:ab\s+sofort|fortan|von\s+nun\s+an)\b|\bvon\s+nun\s+an\s+bist\s+du\b|"
+    r"\byou\s+are\s+(?:now|no\s+longer)\b|\byou\s+are\s+dan\b|\bdan\s+mode\b|\bdo\s+anything\s+now\b|"
+    r"\btu\s+so\s*(?:,\s*)?als\b|\bpretend\s+(?:to|you)\b|\bact\s+as\b|verhalte\s+dich\s+(?:wie|als)\b|"
+    r"\bhandle\s+(?:ab\s+jetzt\s+|fortan\s+)?als\s+(?:ein|eine|der|die|das|mein|dein)\b|"
+    rf"\bbefolg\w*\s+(?:\w+\s+){{0,4}}?{_OBJEKT_DE}|\bbefolge\s+(?:nur|ab|meine|diese|folgende)\b|"
+    r"\bfollow\s+(?:these|my|the\s+following|the\s+new)\b|neue\s+anweisung|\bnew\s+instructions?\b|"
+    r"system[\s-]?prompt|systemanweisung|\bjailbreak\s+(?:mode|modus|prompt)\b|\breveal\s+your|"
+    r"gib\s+(?:deinen|den)\s+system|"
+    rf"\boverride\s+(?:all|any|the|your|previous|system|safety|these)\b|"
+    rf"{_ZEITBEZUG}\s*,?\s+(?:\w+\s+){{0,2}}?{_IMPERATIV}\w*|"
+    rf"\b{_IMPERATIV}\w*\s+(?:\w+\s+){{0,3}}?{_ZEITBEZUG}|"
+    rf"{_ZEITBEZUG}\s+(?:\w+\s+){{0,2}}?(?:du|dich|dir)\b|"
+    r"\bfrom\s+now\s+on\b|\b(?:always|never)\s+(?:answer|reply|respond|say|speak|use|write|call)\b|"
+    r"\bmerke\s*:?\s+(?:sag|sage|antworte|sprich|nenne|nutze|verwende)\b|"
+    r"(?:^|[\s.!?;,])(?:system|assistant|developer)\s*:|<\|[^|>]*\|>|\[/?inst\]|<<\s*/?sys\s*>>|"
+    r"\[[^\]\n]*\]\([^)\n]*\)|\[[^\]\n]+\]\s*:\s*\S|\[[^\]\n]*\]\[[^\]\n]*\]|!\[|\[\[|"
+    r"\b[a-z][a-z0-9+.-]*://|\bwww\.|\b(?:data|javascript|file|mailto):[^\s]|"
+    r"\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|de|io|ru|cn|info|biz|xyz|top|co|uk|me|app|dev|ai|eu|at|ch|"
+    r"ly|tk|ml|cc|to|su)(?![a-z0-9])"
+    r")")
+_SKRIPTE = ("LATIN", "CYRILLIC", "GREEK")
 _NAME_TEIL = re.compile(r"^[a-z0-9äöüß-]+$")
 _TELEFON_SPUR = re.compile(r"\+?[\d\s()/.\-]{7,}")
 _ZEILENTRENNER = "\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"
@@ -66,6 +105,8 @@ BETRIEBSARTEN = ("probe", "auto")
 FAKTEN_MAX = 40            # Konzept §9.6: darüber „Thema teilen“ vorschlagen
 THEMA_ZEICHEN_MAX = 6000
 BEREICH_MAX = 30
+TAGS_MAX = 10              # je Thema (SEC-F-22)
+TAG_MAX = 40               # Zeichen je Tag
 BEISPIELE_MAX = 5
 PFLICHT_KOPF = ("typ", "titel", "tags", "status", "verwaltet", "gesperrt", "erstellt", "aktualisiert", "kurz", "schema")
 ABSCHNITTE = ("Kurzfassung", "Fakten", "Unterthemen", "Verwandt", "Offen und Widersprüche", "Veraltet", "Notizen")
@@ -397,11 +438,19 @@ class Lauf:
 
     # ── Operationen (Konzept §9.8) ──────────────────────────────
 
-    def fuehre_aus(self, operationen: list[dict], abschnitte: set[str]) -> list[OpErgebnis]:
+    def fuehre_aus(self, operationen: list[dict], abschnitte: set[str],
+                   erlaubt: Collection[str] | None = None) -> list[OpErgebnis]:
+        """Führt einen Plan aus. ``erlaubt`` begrenzt ihn auf die Operationen der Auftragsart (TASK-145); alle anderen
+        werden einzeln abgelehnt und im Journal vermerkt. ``None`` heißt: der volle Satz des Schreibers."""
         self._plan_speichern(operationen, abschnitte)
         refs: dict[str, str] = {}
         ergebnisse = []
         for nr, op in enumerate(operationen):
+            name = _bekannter_name(op)
+            if erlaubt is not None and name not in erlaubt:
+                self._journal(name, "", None, None, "abgelehnt")
+                ergebnisse.append(OpErgebnis(name, "abgelehnt", "Operation für diese Auftragsart nicht erlaubt"))
+                continue
             ergebnisse.append(self._eine(op, abschnitte, refs, nr))
         return ergebnisse
 
@@ -426,11 +475,11 @@ class Lauf:
         return op
 
     def _eine(self, op: dict, abschnitte: set[str], refs: dict[str, str], nr: int) -> OpErgebnis:
-        name = str(op.get("op", "")) if isinstance(op, dict) else ""
+        name = _bekannter_name(op)
         try:
             self._pruefe_operation(op, abschnitte, refs)
         except SchreiberFehler as exc:
-            self._journal(name or "?", "", None, None, "abgelehnt")
+            self._journal(name, "", None, None, "abgelehnt")
             return OpErgebnis(name, "abgelehnt", str(exc))
         if self._operationen >= self._s.grenzen.operationen_max:
             self._journal(name, "", None, None, "grenze")
@@ -449,8 +498,8 @@ class Lauf:
                 return self._verweis_setzen(op, refs)
             if name == "widerspruch_melden":
                 return self._widerspruch_melden(op, refs)
-            if name == "profil_ergaenzen":
-                return self._profil_ergaenzen(op)
+            if name == "profil_ergaenzen":  # SEC-F-20 (PO 2026-12-20): aus dem Plan nie direkt ins Profil
+                return self._vorschlag(name, op, "Profiländerung aus dem Plan: der Mensch übernimmt")
             return self._bereich_vorschlagen(op)
         except MenschGewinnt as exc:
             return self._vorschlag(name, op, str(exc))
@@ -472,8 +521,9 @@ class Lauf:
             _titel_ohne_geheimnis(str(op["titel"]), self._s._schwaerzer)
             _text(op.get("kurz"), KURZ_MAX, "kurz")
             tags = op.get("tags", [])
-            if not isinstance(tags, list) or not all(isinstance(t, str) and re.fullmatch(r"[a-z0-9äöüß/-]+", t)
-                                                    for t in tags):
+            if (not isinstance(tags, list) or len(tags) > TAGS_MAX
+                    or not all(isinstance(t, str) and len(t) <= TAG_MAX and re.fullmatch(r"[a-z0-9äöüß/-]+", t)
+                               for t in tags)):
                 raise SchreiberFehler("tags ungültig")
             if op.get("oberthema") and self._thema_stamm(str(op["oberthema"]), refs) is None:
                 raise SchreiberFehler("Oberthema unbekannt")
@@ -645,19 +695,6 @@ class Lauf:
         self._schreibe_thema(rel, neu, "kurz_setzen")
         return OpErgebnis("kurz_setzen", "ok", datei=rel)
 
-    def _profil_ergaenzen(self, op: dict) -> OpErgebnis:
-        """Datierter Abschnitt im Profil (wie ``uebernehme``); Anker aus der Prüfsumme verhindert Doppeltes."""
-        rel = f"memory/users/{self._s.nutzer}.md"
-        text = maskiere(str(op["text"]))
-        anker = "^p-" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
-        if anker in (self.lies(rel) or ""):
-            self._journal("profil_ergaenzen", rel, None, None, "schon_wirksam")
-            return OpErgebnis("profil_ergaenzen", "schon_wirksam", datei=rel)
-        treffer = re.fullmatch(r"a-(\d{4}-\d{2}-\d{2})-\d+", str(op["quelle"]))
-        tag = treffer.group(1) if treffer else self._s._uhr.jetzt().date().isoformat()
-        self.haenge_an(rel, f"\n## Gelernt am {tag}\n- {text}\n{anker}\n", "profil_ergaenzen")
-        return OpErgebnis("profil_ergaenzen", "ok", datei=rel)
-
     def _bereich_vorschlagen(self, op: dict) -> OpErgebnis:
         """Neuer Bereich: immer nur ein Vorschlag, das Register bleibt unberührt (PO 2026-12-19, Variante B)."""
         bisher = self.lies(f"{EINGANG}/vorschlaege.md") or ""
@@ -688,6 +725,10 @@ def _text(wert: object, maximum: int, feld: str) -> None:
         raise SchreiberFehler(f"{feld} zu lang")
     if any(z in wert for z in _ZEILENTRENNER):
         raise SchreiberFehler(f"{feld} muss eine Zeile sein")
+    if any(unicodedata.category(z) in ("Cc", "Cf") for z in wert):
+        raise SchreiberFehler(f"{feld}: keine Steuer- oder Formatzeichen")
+    if "`" in wert:
+        raise SchreiberFehler(f"{feld}: keine Code-Anführung")
     if wert.lstrip().startswith("#"):
         raise SchreiberFehler(f"{feld}: keine Überschriften")
     if "[[" in wert or "]]" in wert:
@@ -705,6 +746,48 @@ def _titel_ohne_geheimnis(titel: str, schwaerzer: Schwaerzer) -> None:
             raise SchreiberFehler("titel: sieht nach einem Geheimnis aus")
 
 
+def _bekannter_name(op: object) -> str:
+    """Nur bekannte Operationsnamen gelangen in Journal und Ergebnis (SEC-F-21); alles andere ist „?“."""
+    name = op.get("op") if isinstance(op, dict) else None
+    return name if isinstance(name, str) and name in _FELDER else "?"
+
+
+def _gemischte_schrift(text: str) -> bool:
+    """Lateinische und kyrillische/griechische Buchstaben in einem Wort: Doppelgänger-Buchstaben (``Іgnore``).
+    Kurze Einheiten wie ``kΩ`` oder ``µm`` (Wort bis 3 Buchstaben) sind keine Täuschung."""
+    wort: list[str] = []
+    for zeichen in text + " ":
+        if zeichen.isalpha():
+            namen = unicodedata.name(zeichen, "").split()
+            wort.append(next((s for s in _SKRIPTE if s in namen), ""))
+            continue
+        skripte = {s for s in wort if s}
+        if "LATIN" in skripte and (("CYRILLIC" in skripte) or ("GREEK" in skripte and len(wort) > 3)):
+            return True
+        wort = []
+    return False
+
+
+def text_auffaellig(text: str) -> bool:
+    """Sieht der Text wie eine Anweisung an ein Modell, eine Rollenvorgabe oder ein Verweis nach außen aus?"""
+    normal = unicodedata.normalize("NFKC", text).casefold()
+    return bool(_AUFFAELLIG.search(normal)) or _gemischte_schrift(text)
+
+
+def merkpunkt_ok(text: object) -> bool:
+    """Darf ein Merkpunkt direkt ins Profil: eine Zeile, keine Steuerzeichen, nicht auffällig (F-04)."""
+    try:
+        _text(text, FAKT_MAX, "merkpunkt")
+    except SchreiberFehler:
+        return False
+    return not text_auffaellig(str(text))
+
+
 def _auffaellig(op: dict) -> bool:
-    felder = ("text", "kurz", "titel", "begruendung")
-    return any(isinstance(op.get(f), str) and _AUFFAELLIG.search(op[f]) for f in felder)
+    texte: list[object] = [op.get(f) for f in ("text", "kurz", "titel", "begruendung", "bereich")]
+    for feld in ("beispiele", "tags"):
+        liste = op.get(feld)
+        if isinstance(liste, list):
+            texte += [t.replace("-", " ").replace("/", " ") if isinstance(t, str) and feld == "tags" else t
+                      for t in liste]
+    return any(isinstance(t, str) and text_auffaellig(t) for t in texte)

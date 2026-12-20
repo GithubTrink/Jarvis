@@ -6,6 +6,14 @@ am 2026-12-19 als Erfüllung der Freigabe „httpx“ aus DEC-006 akzeptiert; ei
 
 from __future__ import annotations
 
+from typing import Any
+
 import httpx2 as httpx
 
-__all__ = ["httpx"]
+
+def neuer_client(timeout: Any, transport: Any = None) -> Any:
+    """Client ohne Umgebungseinflüsse: kein ``netrc``, keine Proxy-Variablen, keine Weiterleitungen (SEC-F-16)."""
+    return httpx.Client(timeout=timeout, transport=transport, follow_redirects=False, trust_env=False)
+
+
+__all__ = ["httpx", "neuer_client"]

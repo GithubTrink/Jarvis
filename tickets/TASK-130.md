@@ -7,7 +7,7 @@ parent: EPIC-110
 depends_on: [TASK-116, TASK-121]
 sprint: null
 release: "0.1.0"
-status: backlog
+status: ready
 owner: R4-BE
 change:
   reason: new_feature
@@ -15,6 +15,7 @@ change:
   summary: "Stufe 1a, Zerlegung 1a-20 aus docs/discovery/stufe-1a-konzept.md §18"
 history:
   - { ts: 2026-12-19T00:00:00Z, by: R4, event: created, to: backlog, note: "aus Konzept Stufe 1a (1a-20)" }
+  - { ts: 2026-12-19T00:00:00Z, by: PO, event: status, from: backlog, to: ready, note: "Welle 4 / Härtung vom PO freigegeben ('ist so freigegeben')" }
 ---
 
 ## Beschreibung
@@ -25,7 +26,17 @@ history:
 - **Abgrenzung:** Arbeitsspur, Dateien lesen/löschen und Bash gehören zu Stufe 2.
 
 ## Akzeptanzkriterien
-- [ ] folgen mit der Freigabe aus Konzept und ARCH-011 (Entwurf; Stufe `vor Umsetzung`)
+- [ ] Rücknahme eines Laufs (`Schreiber.zuruecknehmen(lauf)`, unter der Schreibsperre): Dateien mit Vorzustand unter `brain/.gk/versionen/<lauf>/` werden atomar wiederhergestellt; Dateien, die der Lauf neu angelegt hat (Journal: `vorher_sha` leer), werden nach `.gk/papierkorb/<lauf>/` verschoben, **nie gelöscht**; jede Rücknahme schreibt eigene Journalzeilen (`op: zuruecknehmen`, Ursprungslauf, Status) (Tests: geänderte, neue, entfernte (aus dem Papierkorb zurück) und verschobene Datei; Baum danach byte-gleich dem Stand vor dem Lauf)
+- [ ] Mensch gewinnt auch bei der Rücknahme: Wurde eine Datei seit dem Lauf geändert (Prüfsumme ≠ `nachher_sha` des Laufs), wird sie **nicht** überschrieben; sie bleibt, ein Eintrag im Vorschlagsordner `_eingang/` nennt Datei und Grund, der Rest des Laufs wird trotzdem zurückgenommen (Test mit Handänderung zwischen Lauf und Rücknahme)
+- [ ] Rücknahme ist idempotent und prüft vorher vollständig: ein zweiter Aufruf für denselben Lauf ändert nichts (Journalvermerk `schon_zurueckgenommen`); ein unbekannter Lauf oder ein Lauf, dessen Vorzustände schon aufbewahrt gelöscht sind, endet mit klarer Meldung und **ohne Teilwirkung** (Tests); die Laufkennung wird gegen das Muster `JJJJMMTTThhmmss-…` geprüft, Pfadzeichen werden abgelehnt (Test mit `../`)
+- [ ] Kommandozeile `python -m jarvis.gk --zuruecknehmen <lauf>` und `--laeufe` (listet die jüngsten Läufe mit Zeit, Modell, Zahl der Dateien und Status, ohne Inhalte); Exit-Code 0 bei Erfolg, 1 bei Fehler, 2 bei unbekanntem Lauf; die Kommandozeile nimmt die Schreibsperre und läuft ohne Netz und ohne Schlüssel (Tests mit `main([...])` und temporärem `JARVIS_HOME`)
+- [ ] Sprachbefehl „Gedächtnis zurücknehmen“ (lokal, ohne Modellaufruf, in der Befehlskonfiguration `befehle`): nimmt den jüngsten noch nicht zurückgenommenen Lauf der Gedächtnis-KI zurück (nicht die „Merk dir“-Läufe des Kerns, außer der PO sagt „… alles“ – nicht Teil dieses Tickets); die Antwort nennt Zahl der Dateien und den Papierkorb; ohne rücknehmbaren Lauf eine freundliche Meldung (Tests: Befehlserkennung, Wirkung, Antworttext, kein Modellaufruf)
+- [ ] Prüflauf nach dem Schreiben: Nach jedem Lauf der Gedächtnis-KI wird jede geschriebene Datei neu gelesen und gegen das Kopfschema (`SchemaVerletzt` aus TASK-121; für `MEMORY.md` die Hub-Prüfung aus TASK-122) geprüft; bei einem Fehler wird der **ganze Lauf** sofort zurückgenommen, das Journal trägt Status `pruefung_fehlgeschlagen`, die Anzeige erhält einen Hinweis (`hinweis_schreiben`) (Test mit einem absichtlich fehlerhaften Schreibweg)
+- [ ] Notbremse: Mehr als 2 zurückgenommene Läufe an einem Tag (Rücknahme durch Prüflauf **oder** durch den Menschen, Tag nach Datenwurzel-Uhr) schalten den Arbeiter bis zum nächsten Tag ab: Zustand in `~/.jarvis/gk/notbremse.json` (atomar, überlebt Neustart), der Arbeiter nimmt keine Aufträge mehr an, offene Aufträge gehen über die Frist in den Rückfall auf das bisherige Verfahren, einmalige Meldung an die Anzeige; am nächsten Tag läuft er von selbst wieder an (Tests mit Fake-Uhr: Schwelle genau bei 2/3, Neustart mittendrin, Tageswechsel, Meldung nur einmal)
+- [ ] Anforderung SIC-19 (Rücknehmbarkeit) ist in `docs/requirements.md` mit Prüfung und Nachweis verknüpft; die Aufbewahrungsdauer der Vorzustände (30 Tage / 200 Läufe, Papierkorb 30 Tage) bleibt wie in `gedaechtnis_schreiber.py`, die Entscheidung zu „Verlauf gelöscht“ liegt bei TASK-143
+- [ ] Tests mit Fake-Modell und temporärem `JARVIS_HOME`; gesamte Regression grün, `ci/local` grün
 
 ## Notizen & Entscheidungen
 - 2026-12-19: angelegt aus der Zerlegung des Konzepts Stufe 1a.
+- 2026-12-19: Grundlage im Code: Journal `brain/.gk/journal/<datum>.jsonl` (lauf, nr, op, datei, vorher_sha, nachher_sha, status) und `versionen/<lauf>/`, `papierkorb/<lauf>/` bestehen seit TASK-116/121; neu ist die Rücknahme selbst. Überschneidung: Härtung der Rechte und Sperrfrist in TASK-141, Aufbewahrung in TASK-136/143.
+- 2026-12-19: Akzeptanzkriterien Welle 4 ergänzt (Stand `backlog`, Freigabe durch den PO am 2026-12-19, Stand `ready`).

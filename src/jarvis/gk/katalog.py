@@ -25,6 +25,8 @@ KENNUNG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 _PARAMETER = re.compile(r"^[a-z_]{1,40}$")
 _PREIS = re.compile(r"^-?\d{1,3}(\.\d{1,12})?([eE]-?\d{1,3})?$")
 ABRUF_ZEITLIMIT_S = 20.0  # Abruf des Katalogs, getrennt vom Chat
+ABRUF_PAUSE = timedelta(minutes=5)  # nach einem Fehlschlag wird nicht bei jeder Anfrage neu abgerufen (F-07)
+_WEITERE_PREISE_MAX = 20
 
 
 class KatalogFehler(Exception):
@@ -49,11 +51,38 @@ def ist_frei(eintrag: dict) -> bool:
     """Frei: beide Preise sind 0, oder es ist kein Preis genannt und die Kennung endet auf ``:free``.
 
     Ein Preis ungleich 0 (oder nicht lesbar) gewinnt immer gegen den Namen; so kann kein Preiswechsel Kosten auslösen.
+    Das gilt für **alle** genannten Preisfelder (``request``, ``image``, ``web_search``, ``internal_reasoning`` …),
+    nicht nur für Prompt und Completion (SEC-F-14).
     """
+    weitere = eintrag.get("preise_weitere")
+    if not isinstance(weitere, dict):
+        weitere = {}
+    if any(_zahl(wert) != 0.0 for wert in weitere.values()):
+        return False
     roh = (eintrag.get("preis_prompt"), eintrag.get("preis_completion"))
     if tuple(_zahl(x) for x in roh) == (0.0, 0.0):
         return True
     return roh == (None, None) and str(eintrag.get("id", "")).endswith(":free")
+
+
+def _weitere_preise(preise: dict) -> dict[str, str]:
+    """Alle Preisfelder außer Prompt/Completion; Unlesbares wird ``"?"`` (gilt als nicht frei)."""
+    ergebnis: dict[str, str] = {}
+    for feld, wert in preise.items():
+        if feld in ("prompt", "completion"):
+            continue
+        if len(ergebnis) >= _WEITERE_PREISE_MAX:
+            ergebnis["?"] = "?"
+            break
+        name = re.sub(r"[^a-z0-9_]", "_", feld.lower())[:40] if isinstance(feld, str) else ""
+        schluessel = name or "feld"
+        n = 1
+        # Kollisionen eindeutig machen (SEC-F-24, SEC-F-27); „prompt“/„completion“ gehören den Hauptpreisen
+        while schluessel in ergebnis or schluessel in ("prompt", "completion"):
+            n += 1
+            schluessel = f"{name or 'feld'}_{n}"
+        ergebnis[schluessel] = _preis(wert) or "?"
+    return ergebnis
 
 
 def _eintrag(roh: object) -> dict | None:
@@ -73,6 +102,7 @@ def _eintrag(roh: object) -> dict | None:
         "kontext": kontext if isinstance(kontext, int) and not isinstance(kontext, bool) and kontext >= 0 else 0,
         "preis_prompt": _preis(preise.get("prompt")),
         "preis_completion": _preis(preise.get("completion")),
+        "preise_weitere": _weitere_preise(preise),
         "parameter": [p for p in parameter[:50] if isinstance(p, str) and _PARAMETER.match(p)]
         if isinstance(parameter, list) else [],
     }
@@ -113,6 +143,7 @@ class Katalog:
         self._uhr = uhr
         self._abruf = abruf
         self._erneuern = timedelta(hours=erneuern_h)
+        self._pause_bis: datetime | None = None
 
     def _gespeichert(self) -> tuple[datetime, list[dict]] | None:
         try:
@@ -129,10 +160,15 @@ class Katalog:
         alt = self._gespeichert()
         if alt is not None and not erzwingen and jetzt - alt[0] < self._erneuern:
             return alt[1]
+        zurueck = alt[1] if alt is not None and jetzt - alt[0] <= MAX_ALTER else None
+        if self._pause_bis is not None and jetzt < self._pause_bis:
+            return zurueck  # Pause nach Fehlschlag, auch bei ``erzwingen``
         try:
             modelle = lese_katalog(self._abruf())
         except KatalogFehler:
-            return alt[1] if alt is not None and jetzt - alt[0] <= MAX_ALTER else None
+            self._pause_bis = jetzt + ABRUF_PAUSE
+            return zurueck
+        self._pause_bis = None
         self._speichere(jetzt, modelle)
         return modelle
 
@@ -156,5 +192,6 @@ class Katalog:
 def _zurueck(m: dict) -> dict:
     """Gespeicherte Felder zurück in die Form der Dienstantwort, damit dieselbe Prüfung gilt."""
     return {"name": m.get("name"), "context_length": m.get("kontext"),
-            "pricing": {"prompt": m.get("preis_prompt"), "completion": m.get("preis_completion")},
+            "pricing": {**(m.get("preise_weitere") if isinstance(m.get("preise_weitere"), dict) else {}),
+                        "prompt": m.get("preis_prompt"), "completion": m.get("preis_completion")},
             "supported_parameters": m.get("parameter")}

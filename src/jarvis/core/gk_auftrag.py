@@ -58,8 +58,29 @@ def _vorrang(pfad: Path) -> tuple[int, str]:
     return (1 if _ist_pflege(pfad.name) else 0, pfad.name)
 
 
-def _atomar(ziel: Path, text: str) -> None:
-    ziel.parent.mkdir(parents=True, exist_ok=True)
+def _privat(ordner: Path, wurzel: Path | None = None) -> None:
+    """Legt ``ordner`` samt fehlender Eltern mit 0700 an (SIC-18); ``wurzel`` und alle Ordner darunter bis ``ordner``
+    werden auch dann auf 0700 gesetzt, wenn sie schon mit offeneren Rechten existieren."""
+    fehlend: list[Path] = []
+    pfad = ordner
+    while not pfad.exists() and pfad != pfad.parent:
+        fehlend.append(pfad)
+        pfad = pfad.parent
+    for neu in reversed(fehlend):
+        with contextlib.suppress(FileExistsError):
+            neu.mkdir(mode=0o700)
+        os.chmod(neu, 0o700)
+    pfad = ordner
+    while True:
+        with contextlib.suppress(OSError):
+            os.chmod(pfad, 0o700)
+        if wurzel is None or pfad == wurzel or wurzel not in pfad.parents:
+            break
+        pfad = pfad.parent
+
+
+def _atomar(ziel: Path, text: str, wurzel: Path | None = None) -> None:
+    _privat(ziel.parent, wurzel)
     fd, temp = tempfile.mkstemp(prefix=".", suffix=".tmp", dir=ziel.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as datei:
@@ -86,14 +107,17 @@ class Auftragsordner:
         self.zurueckgestellt = self.ordner / "auftraege" / "zurueckgestellt"
         self.ergebnisse = self.ordner / "ergebnisse"
 
+    def _atomar(self, ziel: Path, text: str) -> None:
+        _atomar(ziel, text, self.ordner)
+
     def _stellen(self) -> None:
         for pfad in (self.offen, self.in_arbeit, self.rueckfall, self.erledigt, self.ergebnisse):
-            pfad.mkdir(parents=True, exist_ok=True)
+            _privat(pfad, self.ordner)
 
     # ── Herzschlag ──────────────────────────────────────────────
 
     def herzschlag_schreiben(self) -> None:
-        _atomar(self.ordner / "herzschlag", self._uhr.jetzt().isoformat())
+        self._atomar(self.ordner / "herzschlag", self._uhr.jetzt().isoformat())
 
     def lebt(self) -> bool:
         try:
@@ -123,12 +147,12 @@ class Auftragsordner:
         if self.existiert(kennung):
             return False
         self._stellen()
-        _atomar(self.offen / f"{kennung}.json", json.dumps(auftrag, ensure_ascii=False))
+        self._atomar(self.offen / f"{kennung}.json", json.dumps(auftrag, ensure_ascii=False))
         return True
 
     def erledigt_markieren(self, kennung: str) -> None:
         self._stellen()
-        _atomar(self.erledigt / f"{kennung}.json", "{}")
+        self._atomar(self.erledigt / f"{kennung}.json", "{}")
 
     def pflege(self) -> tuple[list[dict], list[dict]]:
         """Holt Ergebnisse ab und prüft Frist und Herzschlag; gibt ``(ergebnisse, rueckfaelle)`` zurück.
@@ -168,7 +192,7 @@ class Auftragsordner:
                     alter = float("inf")
                 if lebt and alter < self.frist_s:
                     continue
-                self.rueckfall.mkdir(parents=True, exist_ok=True)
+                _privat(self.rueckfall, self.ordner)
                 try:
                     os.rename(pfad, self.rueckfall / pfad.name)
                 except OSError:
@@ -191,7 +215,7 @@ class Auftragsordner:
         """Arbeiter: legt eine kurze Meldung für die Anzeige ab (der Kern holt sie ab und löscht sie)."""
         name = f"{self._uhr.jetzt():%Y%m%dT%H%M%S%f}-{os.getpid()}-{next(_hinweis_nr):04d}.txt"
         with contextlib.suppress(OSError):
-            _atomar(self.ordner / "hinweise" / name, " ".join(text.split())[:HINWEIS_MAX])
+            self._atomar(self.ordner / "hinweise" / name, " ".join(text.split())[:HINWEIS_MAX])
 
     def hinweise_abholen(self) -> list[str]:
         """Kern: liest und löscht die Meldungen des Arbeiters (ältere zuerst, höchstens ``HINWEISE_MAX``)."""
@@ -246,7 +270,7 @@ class Auftragsordner:
         if not self.haelt(kennung):
             return False
         gestellt = {**auftrag, "zurueckgestellt_bis": bis.isoformat()}
-        _atomar(self.zurueckgestellt / f"{kennung}.json", json.dumps(gestellt, ensure_ascii=False))
+        self._atomar(self.zurueckgestellt / f"{kennung}.json", json.dumps(gestellt, ensure_ascii=False))
         with contextlib.suppress(OSError):
             (self.in_arbeit / f"{kennung}.json").unlink()
         return True
@@ -265,7 +289,7 @@ class Auftragsordner:
             self._stellen()
             if auftrag is not None:
                 auftrag.pop("zurueckgestellt_bis", None)
-                _atomar(self.offen / pfad.name, json.dumps(auftrag, ensure_ascii=False))
+                self._atomar(self.offen / pfad.name, json.dumps(auftrag, ensure_ascii=False))
             with contextlib.suppress(OSError):
                 pfad.unlink()
             anzahl += 1
@@ -278,5 +302,5 @@ class Auftragsordner:
         """Legt das Ergebnis ab – nur, wenn der Auftrag noch in ``in_arbeit/`` liegt; sonst wird es verworfen."""
         if not self.haelt(kennung):
             return False
-        _atomar(self.ergebnisse / f"{kennung}.json", json.dumps(ergebnis, ensure_ascii=False))
+        self._atomar(self.ergebnisse / f"{kennung}.json", json.dumps(ergebnis, ensure_ascii=False))
         return True

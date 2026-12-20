@@ -18,6 +18,9 @@ zugang:
   nur_freie_modelle: true       # Sperre: nie ein Modell mit Preis > 0, bei jeder Anfrage geprüft
   # true: nur Endpunkte ohne Training. Nach SPIKE-111 bleibt damit höchstens ein getestetes freies Modell übrig.
   ohne_training: false
+  # Hosts, an die der Schlüssel gehen darf (SEC-F-17). Ein anderer Host in basis_url wird abgelehnt, solange er hier
+  # nicht ausdrücklich steht. Lokale Dienste (http://localhost) sind immer erlaubt.
+  erlaubte_hosts: [openrouter.ai]
 
 modelle:
   bevorzugt: []                 # Reihenfolge = Rang; Muster mit * erlaubt; die Auswahl entscheidet der PO
@@ -48,3 +51,8 @@ datenklassen:
   profil_themen: frei_extern    # K4: Profil, Merkpunkte, Themeninhalte
 # Namensersatz kommt mit TASK-109; bis dahin ist nur false zulässig.
 namensersatz: false
+
+# Wer startet den Arbeiter (TASK-133, DEC-008)? kern = Kindprozess des Kerns bei aktiv: true (Vorgabe, wie bisher);
+# extern = eigene Systemd-Unit jarvis-gedaechtnis (systemd/, Anleitung docs/gedaechtnis-dienst.md): der Kern startet
+# dann keinen Arbeiter und verlässt sich auf Unit, Herzschlag und Rückfall. Installieren der Unit macht nur der Mensch.
+start: kern

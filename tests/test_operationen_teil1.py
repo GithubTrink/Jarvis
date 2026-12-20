@@ -105,16 +105,16 @@ def test_widerspruch_melden_steht_unter_offen_und_widersprueche_mit_quelle(tmp_p
     assert fuehre(tmp_path, [ohne_quelle])[0].status == "abgelehnt"
 
 
-def test_profil_ergaenzen_haengt_einen_datierten_abschnitt_ans_profil(tmp_path):
+def test_profil_ergaenzen_aus_dem_plan_wird_zum_vorschlag_und_schreibt_nicht_ins_profil(tmp_path):
+    # SEC-F-20 (PO-Entscheidung 2026-12-20): vorher hängte die Operation einen datierten Abschnitt direkt ans Profil.
     s, _ = schreiber(tmp_path, nutzer="stefan")
     op = {"op": "profil_ergaenzen", "text": "Der Hund heißt Bello.", "quelle": "a-2026-12-17-01"}
     with s.lauf() as lauf:
-        erg = lauf.fuehre_aus([op, op, dict(op, quelle="a-fremd")], {"a-2026-12-17-01"})
-    assert [e.status for e in erg] == ["ok", "schon_wirksam", "abgelehnt"]
-    profil = (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
-    assert "## Gelernt am 2026-12-17\n- Der Hund heißt Bello.\n" in profil
-    assert profil.count("Bello") == 1
-    assert any(z["op"] == "profil_ergaenzen" for z in journal(tmp_path))
+        erg = lauf.fuehre_aus([op, dict(op, quelle="a-fremd")], {"a-2026-12-17-01"})
+    assert [e.status for e in erg] == ["vorschlag", "abgelehnt"]
+    assert not (tmp_path / "memory" / "users" / "stefan.md").exists()
+    assert "Bello" in vorschlaege(tmp_path)
+    assert any(z["op"] == "profil_ergaenzen" and z["status"] == "vorschlag" for z in journal(tmp_path))
 
 
 def test_profil_ergaenzen_bei_gesperrtem_profil_wird_zum_vorschlag(tmp_path):
@@ -349,7 +349,7 @@ def test_derselbe_plan_zweimal_aendert_nichts(tmp_path):
             {"op": "kurz_setzen", "thema": "t1", "kurz": "Neu."},
             {"op": "verweis_setzen", "thema": "t1", "auf": "t1"},
             {"op": "widerspruch_melden", "thema": "t1", "text": "Streit.", "quelle": "a-2026-12-17-01"},
-            {"op": "profil_ergaenzen", "text": "Profil.", "quelle": "a-2026-12-17-01"}]
+            ]  # profil_ergaenzen ist seit SEC-F-20 immer ein Vorschlag (kein Zustand, der „schon wirksam“ sein kann)
     fuehre(tmp_path, plan)
     stand = {p: p.read_bytes() for p in tmp_path.rglob("*.md")}
     erg = fuehre(tmp_path, plan)
@@ -360,7 +360,7 @@ def test_derselbe_plan_zweimal_aendert_nichts(tmp_path):
 # ── Kriterium 7: Arbeiter mit den neuen Operationen ─────────────────────────────────────────────
 
 
-def test_arbeiter_fuehrt_einen_plan_mit_allen_operationen_aus(tmp_path):
+def test_arbeiter_fuehrt_im_abschnitt_nur_die_erlaubten_operationen_aus_und_lehnt_die_uebrigen_ab(tmp_path):
     from jarvis.core.gedaechtnis import Gedaechtnis
     from jarvis.core.gk_auftrag import Auftragsordner
     from jarvis.core.prompt import Beitrag
@@ -388,8 +388,15 @@ def test_arbeiter_fuehrt_einen_plan_mit_allen_operationen_aus(tmp_path):
     arbeiter = Arbeiter(tmp_path, uhr, planer)
     arbeiter.lauf_einmal()
     cron = datei(tmp_path, "memory_cronjob").read_text(encoding="utf-8")
-    assert "Läuft um drei." in cron and "Nächtliche Sicherung um drei." in cron
-    assert "[[memory_netz]]" in cron and "Oder vier?" in cron
-    assert "Mag Cronjobs." in (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
-    assert "bereich_vorschlagen" in vorschlaege(tmp_path)
-    assert any(z["op"] == "themen_loeschen" and z["status"] == "abgelehnt" for z in journal(tmp_path))
+    # Seit TASK-145 führt der Arbeiter zu einem Abschnitt nur noch dessen drei Operationen aus (SEC-F-12); die
+    # übrigen Operationen des Schreibers sind oben direkt geprüft, hier werden sie je Auftragsart abgelehnt.
+    assert "Läuft um drei." in cron and "Nächtliche Sicherung um drei." not in cron
+    assert "[[memory_netz]]" not in cron and "Oder vier?" not in cron
+    # SEC-F-20 (PO 2026-12-20): profil_ergaenzen aus dem Plan landet als Vorschlag, nicht im Profil
+    assert "Mag Cronjobs." not in (tmp_path / "memory" / "users" / "stefan.md").read_text(encoding="utf-8")
+    assert "Mag Cronjobs." in vorschlaege(tmp_path)
+    assert "bereich_vorschlagen" not in vorschlaege(tmp_path)
+    abgelehnt = {z["op"] for z in journal(tmp_path) if z["status"] == "abgelehnt"}
+    # unbekannte Operationsnamen stehen nie im Journal, sondern als „?“ (SEC-F-21)
+    assert {"kurz_setzen", "verweis_setzen", "widerspruch_melden", "bereich_vorschlagen", "?"} <= abgelehnt
+    assert "themen_loeschen" not in abgelehnt

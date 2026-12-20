@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import logging
 import queue
+import re
 import threading
 import time
 from collections import deque
@@ -35,7 +36,7 @@ from jarvis.core.ports import Anfrage
 from jarvis.core.prompt import Beitrag, Eingabe, PromptBauer
 from jarvis.core.protokoll import Anfrageprotokoll
 from jarvis.core.tags import TagRegister
-from jarvis.core.text import normalisiere
+from jarvis.core.text import antwort_text, normalisiere
 from jarvis.core.verlauf import Verlauf
 from jarvis.model.port import Abbruchsignal, Modell, Nutzung
 
@@ -45,6 +46,17 @@ EBENEN = ("ebene_1", "ebene_2", "ebene_3")
 
 log = logging.getLogger("jarvis.orchestrator")
 
+
+# Rückfrage zur Dateiausgabe: nur diese ganzen Antworten erteilen die Dauererlaubnis (SEC-F-23)
+DAUERERLAUBNIS_FORMEN = frozenset({
+    ("immer",), ("ja", "immer"), ("ja", "immer", "bitte"), ("ja", "bitte", "immer"), ("immer", "bitte"),
+    ("immer", "gerne"), ("immer", "gern"), ("ja", "immer", "gerne"), ("ja", "immer", "gern"),
+    ("ja", "gerne", "immer"), ("ja", "gern", "immer"), ("bitte", "immer"),
+})
+VERNEINUNGEN = frozenset({
+    "nein", "nee", "nö", "no", "nope", "net", "nich", "not", "never", "nie", "niemals", "kein", "keine", "keinen",
+    "keiner", "keinesfalls", "keineswegs", "ohne", "abbrechen", "stopp", "stop",
+})
 
 class Weg(StrEnum):
     BEFEHL = "befehl"
@@ -110,6 +122,9 @@ class Orchestrator:
                        "kosten_status": "geschaetzt", "eskaliert_von": s.get("eskaliert_von")}
         if "aktion" in s:
             felder["aktion"] = s["aktion"]
+        if "format" in s:  # Dateiausgabe: Format und Größe, nie Inhalt (Konzept §5.5)
+            felder["format"] = s["format"]
+            felder["bytes"] = s.get("bytes")
         if "tags" in s:
             felder["tags"] = s["tags"]
         self._protokoll.schreibe(**felder)
@@ -278,6 +293,9 @@ class Orchestrator:
     def _schreibe_datei(self, titel: str, fmt: str, markdown: str, quelle: str, *, freigegeben: bool = False) -> str:
         assert self._ausgabe is not None
         self._spur["aktion"] = "datei_schreiben"
+        if self._ausgabe.nie and not self._ausgabe.erlaubt:
+            self._spur["ergebnis"] = "abgelehnt"
+            return "Du hast Dateien dauerhaft verboten, ich schreibe keine Dateien."
         if not (freigegeben or self._ausgabe.erlaubt):
             self._offen = (titel, fmt, markdown, quelle)
             return "Soll ich Dateien in den Ausgabeordner schreiben? Sag ja, immer oder nein."
@@ -286,7 +304,11 @@ class Orchestrator:
         except AusgabeFehler as fehler:
             self._spur["ergebnis"] = "fehler"
             return fehler.meldung
+        self._spur["format"] = erg.pfad.suffix.lstrip(".")
+        self._spur["bytes"] = erg.bytes
         self._befehle.melde(f"Gespeichert: {erg.pfad.name}")
+        if erg.ersatz:  # DEC-008: PDF ging nicht, Markdown liegt stattdessen im Ausgabeordner
+            return f"Das PDF hat nicht geklappt, ich habe Markdown abgelegt: {erg.pfad.name}, im Ausgabeordner."
         return f"Gespeichert als {erg.pfad.name}, im Ausgabeordner."
 
     def _ausgabe_antwort(self, text: str) -> str | None:
@@ -295,13 +317,25 @@ class Orchestrator:
             return None
         titel, fmt, markdown, quelle = self._offen
         self._offen = None
-        woerter = set(normalisiere(text))
-        if woerter & {"nein", "nicht", "abbrechen"}:
-            return "Gut, ich habe nichts gespeichert."
-        if "immer" in woerter:
+        woerter = set(normalisiere(antwort_text(text)))
+        ja = {"ja", "einmal", "okay", "gern", "gerne", "klar"}
+        if "nie" in woerter and not woerter & ja:  # „nie“: dauerhaft verbieten, danach wird nicht mehr gefragt
+            assert self._ausgabe is not None
+            self._ausgabe.verbiete_dauerhaft()
+            return "Gut, ich habe nichts gespeichert und frage nicht mehr nach Dateien."
+        # Dauererlaubnis (SEC-F-23): nur, wenn die ganze Antwort eine feste Positivform ist; jede andere Antwort mit
+        # „immer“ gilt höchstens einmal, nie dauerhaft – eine geschlossene Liste von Verneinungen reicht dafür nicht.
+        glatt = antwort_text(text)
+        # nur Buchstaben/Ziffern, Leerraum und . , ! – Fragezeichen und Symbole jeder Schrift nicht
+        einfach = re.fullmatch(r"[^\W_]+(?:[\s.,!]+[^\W_]+)*[\s.,!]*", glatt.strip()) is not None
+        positiv = einfach and tuple(normalisiere(glatt)) in DAUERERLAUBNIS_FORMEN
+        if positiv:
             assert self._ausgabe is not None
             self._ausgabe.erlaube_immer()
-        elif not woerter & {"ja", "einmal", "okay", "gern", "gerne", "klar"}:
+        elif woerter & VERNEINUNGEN or ("nicht" in woerter and not woerter & ja) or (
+                "immer" in woerter and not woerter & ja):
+            return "Gut, ich habe nichts gespeichert."
+        elif not woerter & ja:
             return None
         self._spur["aktion"] = "datei_schreiben"
         return self._schreibe_datei(titel, fmt, markdown, quelle, freigegeben=True)

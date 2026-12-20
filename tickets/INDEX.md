@@ -149,3 +149,8 @@
 | TASK-145 | Stufe 1a: Härtung Planer: Operationen je Auftragsart, Auffälligkeitsfilter, Gedächtnisblock abgrenzen |
 | TASK-146 | Stufe 1a: Härtung Modellzugang: Größengrenzen, Preisfelder, Probe, Proxy, Schlüsselablage, Zähler-Sperre |
 | TASK-147 | Stufe 1a: Härtung Gedächtnis Welle 3: Sperre für stand.json, Vorschläge entdoppeln, Aufbewahrung der Pläne, Randfälle |
+| TASK-148 | Stufe 1a: CSV-Ausgabe über das csv-Modul entschärfen (F-19, F-20, SEC-F-30..32 des CSV-Nachtests) |
+| TASK-149 | Stufe 1a: Härtung Antworterkennung der Dateiausgabe (F-16, F-17) |
+| TASK-150 | Stufe 1a: Härtung Modellzugang: unlesbare Preise bei :free (F-14) |
+| TASK-151 | Stufe 1a: Härtung Prozessaufsicht Gedächtnis-Dienst (F-02..F-06 TASK-133, SEC-F-32..35 des Audits) |
+| TASK-152 | Stufe 1a: Anweisungen aus freien Modellen und Zusammenfassungen im festen Prompt-Teil verhindern |

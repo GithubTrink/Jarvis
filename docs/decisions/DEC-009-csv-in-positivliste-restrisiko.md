@@ -1,0 +1,7 @@
+# DEC-009 – `csv` in der Positivliste der Dateiausgabe, Restrisiko CSV-Injection angenommen
+
+- **Datum:** 2026-12-20 · **Entscheider:** PO Stefan Trinkert · **Bezug:** TASK-144, DEC-008, SEC-F-26, SEC-F-28, F-19, F-20
+- **Entscheidung:** `csv` gehört zur Vorgabe-Positivliste der Dateiausgabe (`ausgabe.yaml`: `formate: ["md", "pdf", "csv"]`). Der PO nimmt das Restrisiko des handgeschriebenen Formelschutzes (`entschaerfe_csv` in `core/ausgabe.py`) bewusst in Kauf. Der Schutz wurde in vier Prüfrunden nachgebessert; jede Runde fand neue Umgehungen. Ein Folgeticket ersetzt ihn durch das csv-Modul mit fester Entschärfung je Zelle.
+- **Offene Befunde (nicht behoben, Folgeticket):** F-19 (hoch: Leerraum/BOM/NBSP vor `"` öffnet einen Zitatmodus, den Excel und RFC 4180 nicht kennen), F-20 (Tabulator als Leerraum und Zellgrenze), SEC-F-30/31/32 des CSV-Nachtests (Trennzeichenwechsel, Tabulator, leeres Zitat vor der Formel).
+- **Restrisiko:** Eine CSV-Datei mit Text aus fremden Quellen (Webseite, Mail) kann beim Öffnen in Excel oder LibreOffice eine Formel ausführen (z. B. `=HYPERLINK(...)`), die Daten nach außen schickt. Gegenmittel: Dateien erst nach Durchsicht in einer Tabellenkalkulation öffnen; Folgeticket; die Positivliste lässt sich in der Konfiguration jederzeit wieder auf `["md", "pdf"]` kürzen.
+- **Folgen:** TASK-144 wird mit dieser Entscheidung abgeschlossen. Die Standardliste in `tests/test_ausgabe.py` und `tests/test_ausgabe_pdf.py` wird entsprechend angepasst.

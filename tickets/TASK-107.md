@@ -7,7 +7,7 @@ level: B
 parent: STORY-008
 depends_on: [TASK-106, TASK-105]
 sprint: null
-release: "0.1.0"
+release: "0.2.0"
 timebox_days: null
 
 # ── Status & Zuständigkeit ─────────────────────────────────────

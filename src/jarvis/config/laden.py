@@ -17,6 +17,7 @@ import typing
 from collections.abc import Mapping
 from importlib import resources
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -239,6 +240,7 @@ def _pruefe_inhalt(datei: str, wert) -> None:
 
 
 BETRIEBSARTEN = frozenset({"probe", "auto"})
+STARTWEGE = frozenset({"kern", "extern"})
 EMPFAENGER = frozenset({"frei_extern", "anthropic", "lokal", "aus"})
 _LOKAL = re.compile(r"^http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(/|$)")
 _SCHLUESSELNAME = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
@@ -248,8 +250,21 @@ def _pruefe_ki(ki) -> None:
     """Wertprüfungen des freien Modellzugangs (TASK-120)."""
     if ki.betriebsart not in BETRIEBSARTEN:
         raise _Ungueltig("betriebsart", f"erlaubt: {', '.join(sorted(BETRIEBSARTEN))}")
+    if ki.start not in STARTWEGE:
+        raise _Ungueltig("start", f"erlaubt: {', '.join(sorted(STARTWEGE))}")
     url = ki.zugang.basis_url
-    if not (url.startswith("https://") or _LOKAL.match(url)):
+    if _LOKAL.match(url):
+        pass
+    elif url.startswith("https://"):
+        try:
+            teile = urlsplit(url)
+            host, userinfo = (teile.hostname or "").lower(), "@" in teile.netloc
+        except ValueError:
+            host, userinfo = "", True
+        erlaubt = {h.lower() for h in ki.zugang.erlaubte_hosts if isinstance(h, str)}
+        if userinfo or host not in erlaubt:
+            raise _Ungueltig("zugang.basis_url", "Host nicht in zugang.erlaubte_hosts (der Schlüssel geht nur dorthin)")
+    else:
         raise _Ungueltig("zugang.basis_url", "nur https:// (oder ein lokaler Dienst über http://localhost) erlaubt")
     if not _SCHLUESSELNAME.match(ki.zugang.schluessel_name):
         raise _Ungueltig("zugang.schluessel_name", "Name einer Variable in Großbuchstaben erwartet")

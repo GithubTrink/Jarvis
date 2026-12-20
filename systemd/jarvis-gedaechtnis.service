@@ -1,0 +1,26 @@
+[Unit]
+Description=Jarvis: Gedächtnis-Arbeiter (Hintergrundprozess, niedrigste Priorität)
+# Höchstens 5 Starts je Stunde, danach bleibt die Unit aus; der Kern arbeitet über den Rückfall wie bisher weiter.
+StartLimitIntervalSec=3600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/NetworkDrives/Projekte/PRG_DesktopTools/Jarvis
+ExecStart=%h/NetworkDrives/Projekte/PRG_DesktopTools/Jarvis/.venv/bin/python -m jarvis.gk
+Restart=on-failure
+RestartSec=30
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=%h/.jarvis
+# Nur die Datenwurzel. Keine Schlüsselvariablen: den Schlüssel des freien Zugangs liest der Arbeiter selbst aus seiner
+# Datei (Rechte 0600); der Schlüssel des Kerns gehört nie in diese Unit (SIC-18).
+Environment=JARVIS_HOME=%h/.jarvis
+
+[Install]
+WantedBy=default.target

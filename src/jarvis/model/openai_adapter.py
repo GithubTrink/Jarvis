@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from jarvis.model.http import httpx
+from jarvis.model.http import httpx, neuer_client
 from jarvis.model.port import (
     Abbruchsignal,
     Abgebrochen,
@@ -28,6 +28,44 @@ from jarvis.model.port import (
 VERBINDUNG_S = 10.0
 LESEN_S = 60.0
 MELDUNG_MAX = 500
+ANTWORT_MAX_BYTES = 2 * 1024 * 1024  # Gesamtgröße eines Datenstroms (SEC-F-13)
+ZEILE_MAX_BYTES = 256 * 1024  # eine einzelne Zeile ohne Umbruch
+FEHLERKOERPER_MAX_BYTES = MELDUNG_MAX * 4  # reicht für 500 Zeichen in UTF-8
+
+
+def _zeilen(antwort: Any) -> Iterator[str | None]:
+    """Zeilen des Datenstroms mit Größengrenzen; ``None`` (danach Ende), wenn Zeile oder Gesamtgröße zu groß sind."""
+    puffer = b""
+    gesamt = 0
+    for teil in antwort.iter_bytes():
+        gesamt += len(teil)
+        if gesamt > ANTWORT_MAX_BYTES:
+            yield None
+            return
+        puffer += teil
+        while (i := puffer.find(b"\n")) >= 0:
+            zeile, puffer = puffer[:i], puffer[i + 1:]
+            if len(zeile) > ZEILE_MAX_BYTES:
+                yield None
+                return
+            yield zeile.rstrip(b"\r").decode("utf-8", "replace")
+        if len(puffer) > ZEILE_MAX_BYTES:
+            yield None
+            return
+    if puffer:
+        yield puffer.rstrip(b"\r").decode("utf-8", "replace")
+
+
+def _fehlertext(antwort: Any) -> str:
+    """Liest vom Fehlerkörper nur so viel, wie für die gekürzte Meldung nötig ist."""
+    teile: list[bytes] = []
+    gelesen = 0
+    for teil in antwort.iter_bytes():
+        teile.append(teil[: FEHLERKOERPER_MAX_BYTES - gelesen])
+        gelesen += len(teile[-1])
+        if gelesen >= FEHLERKOERPER_MAX_BYTES:
+            break
+    return b"".join(teile).decode("utf-8", "replace")[:MELDUNG_MAX]
 
 
 def _art(status: int) -> str:
@@ -103,12 +141,16 @@ class OpenAIKompatibelAdapter:
 
     def _lies(self, antwort: Any, abbruch: Abbruchsignal, start: float) -> Iterator[Ereignis]:
         if antwort.status_code != 200:
-            text = antwort.read().decode("utf-8", "replace")[:MELDUNG_MAX]
+            text = _fehlertext(antwort)
             yield Fehler(_art(antwort.status_code), text, antwort.status_code, _warte_s(antwort))
             return
         eingabe = ausgabe = 0
         stop_grund = ""
-        for zeile in antwort.iter_lines():
+        fertig = False
+        for zeile in _zeilen(antwort):
+            if zeile is None:
+                yield Fehler("ungueltig", "Antwort zu groß")
+                return
             if abbruch.abgebrochen:
                 yield Abgebrochen(Nutzung(eingabe, ausgabe))
                 return
@@ -119,6 +161,7 @@ class OpenAIKompatibelAdapter:
                 continue  # Kommentare (": PROCESSING") und Leerzeilen
             daten = zeile[5:].strip()
             if daten == "[DONE]":
+                fertig = True
                 break
             try:
                 block = json.loads(daten)
@@ -143,12 +186,14 @@ class OpenAIKompatibelAdapter:
             if isinstance(nutzung, dict):
                 eingabe = _zahl(nutzung.get("prompt_tokens"), eingabe)
                 ausgabe = _zahl(nutzung.get("completion_tokens"), ausgabe)
+        if not fertig:  # Datenstrom ohne [DONE] ist abgebrochen worden, kein Erfolg (F-08)
+            yield Fehler("ueberlastet", "Datenstrom unvollständig")
+            return
         yield Fertig(Nutzung(eingabe, ausgabe), stop_grund)
 
 
 def erzeuge(basis_url: str, schluessel: str, *, ohne_training: bool = False, transport: Any = None,
             gesamt_s: float = 120.0) -> OpenAIKompatibelAdapter:
     """Baut den Adapter mit den Zeitlimits 10 s Verbindung / 60 s Lesen (Konzept §6.1)."""
-    client = httpx.Client(timeout=httpx.Timeout(LESEN_S, connect=VERBINDUNG_S), transport=transport,
-                          follow_redirects=False)
+    client = neuer_client(httpx.Timeout(LESEN_S, connect=VERBINDUNG_S), transport)
     return OpenAIKompatibelAdapter(client, basis_url, schluessel, ohne_training=ohne_training, gesamt_s=gesamt_s)

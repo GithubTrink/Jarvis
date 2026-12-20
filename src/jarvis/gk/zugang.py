@@ -24,13 +24,13 @@ from jarvis.core.uhr import Uhr
 from jarvis.gk.auswahl import Auswahl
 from jarvis.gk.datenklassen import Freigabe
 from jarvis.gk.eignung import SYNTHETISCHER_AUFTRAG, pruefe_plan
-from jarvis.gk.katalog import ABRUF_ZEITLIMIT_S, Katalog, http_abruf
+from jarvis.gk.katalog import ABRUF_ZEITLIMIT_S, Katalog, http_abruf, ist_frei
 from jarvis.gk.planer import ModellPlaner, baue_prompt, lese_plan
 from jarvis.gk.protokoll import Anfragenprotokoll
 from jarvis.gk.schluessel import lade_schluessel_datei
 from jarvis.gk.zaehler import Zaehler, naechster_tag_utc
 from jarvis.gk.zustand import Zustaende
-from jarvis.model.http import httpx
+from jarvis.model.http import httpx, neuer_client
 from jarvis.model.openai_adapter import erzeuge
 from jarvis.model.port import (
     Abbruchsignal,
@@ -67,9 +67,8 @@ class FreierZugang:
         self._konf = konf
         basis = konf.zugang.basis_url
         ordner = Path(wurzel) / "gk"
-        katalog_client = httpx.Client(timeout=httpx.Timeout(ABRUF_ZEITLIMIT_S, connect=10.0), transport=transport,
-                                      follow_redirects=False)
-        self._katalog = Katalog(ordner, uhr, lambda: http_abruf(katalog_client, basis),
+        self._katalog_client = neuer_client(httpx.Timeout(ABRUF_ZEITLIMIT_S, connect=10.0), transport)
+        self._katalog = Katalog(ordner, uhr, lambda: http_abruf(self._katalog_client, basis),
                                 erneuern_h=konf.katalog.erneuern_h)
         self._auswahl = Auswahl(konf)
         self._adapter = erzeuge(basis, schluessel, ohne_training=konf.zugang.ohne_training, transport=transport)
@@ -149,6 +148,11 @@ class FreierZugang:
     def probe(self, kennung: str) -> bool:
         """Verfügbarkeitsprobe nur, wenn der letzte Erfolg älter als ``probe_gueltig_h`` ist; sonst gilt der echte
         Aufruf als Probe."""
+        # „nur frei“ gilt wie bei jedem Aufruf (SEC-F-15): unbekannt oder nicht frei → kein Netzaufruf
+        katalog = self._katalog.laden() or []
+        eintrag = next((e for e in katalog if e.get("id") == kennung), None)
+        if eintrag is None or (self._konf.zugang.nur_freie_modelle and not ist_frei(eintrag)):
+            return False
         letzter = self.zustaende.letzter_erfolg(kennung)
         if letzter is not None and self._uhr.jetzt() - letzter < timedelta(hours=self._konf.katalog.probe_gueltig_h):
             return True

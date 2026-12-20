@@ -19,6 +19,7 @@ from jarvis.core.gk_auftrag import Auftragsordner
 from jarvis.core.themen import Themenverzeichnis, schreibe_hub
 from jarvis.core.uhr import Uhr
 from jarvis.gk.datenklassen import Freigabe
+from jarvis.gk.sperre import Instanzsperre
 from jarvis.gk.statistik import SCHWELLE, Tagstatistik
 from jarvis.gk.themenpflege import ART as THEMENPFLEGE
 from jarvis.gk.themenpflege import ERLAUBTE_OPERATIONEN, Themenpflege
@@ -28,6 +29,9 @@ from jarvis.sec.schwaerzung import Schwaerzer
 log = logging.getLogger("jarvis.gk")
 
 HERZSCHLAG_S = 30.0
+# Operationen, die ein Plan zu einem Abschnitt ausführen darf (TASK-145, SEC-F-12); alles andere weist der Schreiber
+# einzeln ab und vermerkt es im Journal. Für die Themenpflege gilt ``ERLAUBTE_OPERATIONEN``.
+ABSCHNITT_OPERATIONEN = ("thema_anlegen", "fakt_hinzufuegen", "profil_ergaenzen")
 _OFFEN = object()  # „Plan noch nicht erstellt“ (``None`` heißt: kein Modell verfügbar)
 Planer = Callable[[dict], "dict | None"]  # Auftrag → Plan {"operationen": [...]}; ``None`` = kein Modell verfügbar
 
@@ -89,7 +93,8 @@ class Arbeiter:
             schreibe_verlauf(lauf, self._wurzel, tag, jetzt, str(auftrag["zusammenfassung"]), nr)
             uebernehme(lauf, self._nutzer, tag, jetzt, [str(m) for m in auftrag.get("merken", [])], "arbeiter",
                        str(auftrag["id"]))
-            ergebnisse = lauf.fuehre_aus(list(plan.get("operationen", [])), {f"a-{auftrag['id']}"})
+            ergebnisse = lauf.fuehre_aus(list(plan.get("operationen", [])), {f"a-{auftrag['id']}"},
+                                         erlaubt=ABSCHNITT_OPERATIONEN)
             themen = Themenverzeichnis(self._wurzel).alle()
             schreibe_hub(lauf, themen, jetzt.date().isoformat())  # Themenliste (TASK-122)
         self.liefere(auftrag, {"status": "ok", "operationen": [{"op": e.op, "status": e.status} for e in ergebnisse]})
@@ -138,15 +143,12 @@ class Arbeiter:
             self._auftraege.stelle_zurueck(auftrag, naechster_tag_utc(self._uhr.jetzt()))
             return
         operationen = [o for o in plan.get("operationen", []) if isinstance(o, dict)]
-        erlaubt = [o for o in operationen if o.get("op") in ERLAUBTE_OPERATIONEN]
-        abgelehnt = [{"op": str(o.get("op", "")), "status": "abgelehnt"} for o in operationen if o not in erlaubt]
         with self._schreiber.lauf() as lauf:
             if not self._auftraege.haelt(str(auftrag["id"])):
                 return
-            ergebnisse = lauf.fuehre_aus(erlaubt, set())
+            ergebnisse = lauf.fuehre_aus(operationen, set(), erlaubt=ERLAUBTE_OPERATIONEN)
             schreibe_hub(lauf, Themenverzeichnis(self._wurzel).alle(), self._uhr.jetzt().date().isoformat())
-        self.liefere(auftrag, {"status": "ok", "operationen": [{"op": e.op, "status": e.status} for e in ergebnisse]
-                               + abgelehnt})
+        self.liefere(auftrag, {"status": "ok", "operationen": [{"op": e.op, "status": e.status} for e in ergebnisse]})
 
     def _plane(self, gruppe: list[dict]) -> dict[str, dict | None]:
         """Pläne für die Aufträge eines Tages; mehrere gehen in einen Aufruf, wenn der Planer bündeln kann."""
@@ -160,6 +162,16 @@ class Arbeiter:
             return {}
 
     def schleife(self, stopp: threading.Event, takt_s: float = 5.0) -> None:
+        sperre = Instanzsperre(self._wurzel / "gk")  # SEC-F-19: höchstens ein Arbeiter je Ordner
+        if not sperre.halte():
+            log.error("Ein anderer Arbeiter läuft bereits für diesen Ordner; diese Instanz beendet sich")
+            return
+        try:
+            self._schleife(stopp, takt_s)
+        finally:
+            sperre.gib_frei()
+
+    def _schleife(self, stopp: threading.Event, takt_s: float) -> None:
         while not stopp.is_set():
             if (self._letzter_herzschlag is None
                     or (self._uhr.jetzt() - self._letzter_herzschlag).total_seconds() >= HERZSCHLAG_S):

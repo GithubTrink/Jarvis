@@ -13,6 +13,7 @@ mit 429: 15 min; keine Verbindung: 1 → 5 → 15 min).
 from __future__ import annotations
 
 import contextlib
+import functools
 import json
 import os
 import re
@@ -21,6 +22,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from jarvis.core.uhr import Uhr
+from jarvis.gk.sperre import ablage_sperre
 
 UNBEKANNT, GEEIGNET, BEREIT = "unbekannt", "geeignet", "bereit"
 ABKUEHLEN, UNGEEIGNET, ENTFERNT = "abkuehlen", "ungeeignet", "entfernt"
@@ -33,25 +35,78 @@ PLAN_FEHLER_GRENZE = 3
 _KENNUNG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 
 
+_ZUSTAENDE = frozenset({UNBEKANNT, GEEIGNET, BEREIT, ABKUEHLEN, UNGEEIGNET, ENTFERNT})
+
+
+def _ganzzahl(wert: object) -> int:
+    return wert if isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0 else 0
+
+
+def _saubere_eintraege(rohe: object) -> dict[str, dict]:
+    """Behält nur Einträge mit gültiger Kennung und bekanntem Zustand; Zähler werden zu Ganzzahlen (SEC-F-19, F-08)."""
+    if not isinstance(rohe, dict):
+        return {}
+    ergebnis: dict[str, dict] = {}
+    for kennung, e in rohe.items():
+        if not (isinstance(kennung, str) and _KENNUNG.match(kennung) and isinstance(e, dict)):
+            continue
+        if e.get("zustand") not in _ZUSTAENDE:
+            continue
+        e = dict(e)
+        for feld in ("fehler", "plan_fehler"):
+            if feld in e:
+                e[feld] = _ganzzahl(e[feld])
+        ergebnis[kennung] = e
+    return ergebnis
+
+
+def _mutiert(methode):
+    """Mutator: unter Dateisperre, mit frisch gelesenem Stand (mehrere Objekte/Prozesse verlieren keine Änderung)."""
+
+    @functools.wraps(methode)
+    def umhuellt(self, *args, **kw):
+        if self._tiefe:
+            return methode(self, *args, **kw)
+        with ablage_sperre(self._datei):
+            self._tiefe += 1
+            try:
+                self._lade()
+                return methode(self, *args, **kw)
+            finally:
+                self._tiefe -= 1
+
+    return umhuellt
+
+
 class Zustaende:
     def __init__(self, ordner: Path, uhr: Uhr) -> None:
         self._datei = Path(ordner) / "modelle.json"
         self._uhr = uhr
         self._modelle: dict[str, dict] = {}
         self._konto: dict = {}
+        self._tiefe = 0
         self._lade()
 
     # ── Ablage ──────────────────────────────────────────────────────────────
 
     def _lade(self) -> None:
+        """Liest die Ablage; fehlt oder zerbricht sie, beginnt der Zustand leer (Neuaufbau, kein ``KeyError``)."""
+        modelle: dict[str, dict] = {}
+        konto: dict = {}
         try:
             daten = json.loads(self._datei.read_text(encoding="utf-8"))
-            modelle = {k: v for k, v in daten.get("modelle", {}).items() if _KENNUNG.match(k) and isinstance(v, dict)}
-            konto = daten.get("konto", {})
-        except (OSError, ValueError, AttributeError):
-            return
+            if isinstance(daten, dict):
+                modelle = _saubere_eintraege(daten.get("modelle"))
+                rohes_konto = daten.get("konto")
+                if isinstance(rohes_konto, dict):
+                    konto = dict(rohes_konto)
+                    for feld in ("serie_429", "offline_stufe"):
+                        if feld in konto:
+                            konto[feld] = _ganzzahl(konto[feld])
+        except (OSError, ValueError, RecursionError):
+            pass
         self._modelle = modelle
-        self._konto = konto if isinstance(konto, dict) else {}
+        self._konto = konto
 
     def _speichere(self) -> None:
         self._datei.parent.mkdir(parents=True, exist_ok=True)
@@ -70,9 +125,10 @@ class Zustaende:
 
     def _zeit(self, text: object) -> datetime | None:
         try:
-            return datetime.fromisoformat(str(text))
+            zeit = datetime.fromisoformat(str(text))
         except ValueError:
             return None
+        return zeit if zeit.tzinfo is not None else None  # ohne Zeitzone nicht vergleichbar
 
     def _eintrag(self, kennung: str) -> dict:
         return self._modelle.setdefault(kennung, {"zustand": UNBEKANNT})
@@ -118,18 +174,22 @@ class Zustaende:
 
     # ── Übergänge je Modell ─────────────────────────────────────────────────
 
+    @_mutiert
     def eignung_bestanden(self, kennung: str) -> None:
         e = self._eintrag(kennung)
         e.update(zustand=GEEIGNET, bis=None)
         self._speichere()
 
+    @_mutiert
     def eignung_durchgefallen(self, kennung: str) -> None:
         self._sperre(kennung, UNGEEIGNET)
 
+    @_mutiert
     def ungeeignet(self, kennung: str) -> None:
         """400: Anfrage für dieses Modell ungültig."""
         self._sperre(kennung, UNGEEIGNET)
 
+    @_mutiert
     def entfernt(self, kennung: str) -> None:
         """404: Modell oder Endpunkt unbekannt."""
         self._sperre(kennung, ENTFERNT)
@@ -138,6 +198,7 @@ class Zustaende:
         self._eintrag(kennung).update(zustand=zustand, bis=(self._uhr.jetzt() + SPERRE).isoformat())
         self._speichere()
 
+    @_mutiert
     def erfolg(self, kennung: str, dauer_s: float | None = None) -> None:
         e = self._eintrag(kennung)
         e.update(zustand=BEREIT, bis=None, fehler=0, zuletzt_ok=self._uhr.jetzt().isoformat())
@@ -146,6 +207,7 @@ class Zustaende:
         self._konto.update(serie_429=0, offline_stufe=0)
         self._speichere()
 
+    @_mutiert
     def abkuehlen(self, kennung: str, warte_s: float | None = None) -> float:
         """429/5xx/Zeitlimit: Wartezeit aus der Antwort, sonst 1 → 5 → 30 min; liefert die Wartezeit in Sekunden."""
         e = self._eintrag(kennung)
@@ -155,6 +217,7 @@ class Zustaende:
         self._speichere()
         return warte
 
+    @_mutiert
     def plan_ungueltig(self, kennung: str) -> bool:
         """Ein Auftrag ohne gültigen Plan; beim dritten Mal ist das Modell 24 h ungeeignet (``True``)."""
         e = self._eintrag(kennung)
@@ -166,6 +229,7 @@ class Zustaende:
         self._speichere()
         return False
 
+    @_mutiert
     def plan_gueltig(self, kennung: str) -> None:
         e = self._modelle.get(kennung)
         if e is not None and e.get("plan_fehler"):
@@ -178,10 +242,12 @@ class Zustaende:
         bis = self._zeit(self._konto.get("pause_bis")) if self._konto.get("pause_bis") else None
         return bis if bis is not None and self._uhr.jetzt() < bis else None
 
+    @_mutiert
     def pausiere_bis(self, bis: datetime, grund: str) -> None:
         self._konto.update(pause_bis=bis.isoformat(), grund=grund)
         self._speichere()
 
+    @_mutiert
     def serie_429(self) -> bool:
         """Zählt ein weiteres Modell mit 429 nacheinander; ``True``, wenn der Zugang 15 min pausiert wird."""
         n = int(self._konto.get("serie_429", 0)) + 1
@@ -193,6 +259,7 @@ class Zustaende:
         self._speichere()
         return False
 
+    @_mutiert
     def offline(self) -> float:
         """Keine Verbindung: alle Aufrufe pausieren, erneut nach 1 → 5 → 15 min; liefert die Wartezeit in Sekunden."""
         n = int(self._konto.get("offline_stufe", 0))

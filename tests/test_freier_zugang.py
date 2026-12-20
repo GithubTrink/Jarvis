@@ -231,7 +231,8 @@ def test_katalog_behaelt_nur_die_festgelegten_felder_und_gueltige_kennungen(tmp_
     modelle = k.laden()
     assert [m["id"] for m in modelle] == ["anbieter/gross:free", "anbieter/null", "anbieter/teuer",
                                           "anbieter/ohne-preis"]
-    assert set(modelle[0]) == {"id", "name", "kontext", "preis_prompt", "preis_completion", "parameter"}
+    assert set(modelle[0]) == {"id", "name", "kontext", "preis_prompt", "preis_completion", "preise_weitere",
+                               "parameter"}
     gespeichert = (tmp_path / "gk" / "katalog.json").read_text(encoding="utf-8")
     assert "IGNORIERE" not in gespeichert and "architecture" not in gespeichert
     assert json.loads(gespeichert)["abruf"] == START.isoformat()

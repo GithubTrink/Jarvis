@@ -343,8 +343,9 @@ def test_planer_darf_nur_vier_operationen_strukturelle_sind_unbekannt(tmp_path):
     for p in ordner.ergebnisse.glob("*.json"):
         ergebnis = json.loads(p.read_text(encoding="utf-8"))
     status = {(o["op"], o["status"]) for o in ergebnis["operationen"]}
-    assert ("thema_teilen", "abgelehnt") in status and ("themen_zusammenfuehren", "abgelehnt") in status
-    assert ("thema_archivieren", "abgelehnt") in status and ("fakt_hinzufuegen", "abgelehnt") in status
+    # unbekannte Namen stehen nie im Ergebnis, sondern als „?“ (SEC-F-21)
+    assert ("?", "abgelehnt") in status and ("fakt_hinzufuegen", "abgelehnt") in status
+    assert not {"thema_teilen", "themen_zusammenfuehren", "thema_archivieren"} & {o for o, _ in status}
     assert ("thema_anlegen", "ok") in status and ("kurz_setzen", "ok") in status
     assert [t.titel for t in Themenverzeichnis(tmp_path).alle()] == ["Linux-Server"]
 

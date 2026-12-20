@@ -40,7 +40,7 @@ from jarvis.core.befehle import Befehlssatz
 from jarvis.core.dialog import ZWISCHENMELDUNG_TEXT, Dialog, Zustand
 from jarvis.core.gedaechtnis import Gedaechtnis, modell_zusammenfasser
 from jarvis.core.gk_auftrag import Auftragsordner
-from jarvis.core.gk_start import starte_arbeiter
+from jarvis.core.gk_start import ArbeiterAufsicht
 from jarvis.core.orchestrator import Orchestrator
 from jarvis.core.ports import Aeusserung, Ausgabe
 from jarvis.core.prompt import PromptBauer
@@ -331,7 +331,7 @@ class Laufzeit:
                                           else None)
         ki = self.konf.gedaechtnis_ki
         self._gk_wurzel = wurzel
-        self._gk_prozess: Any = None
+        self._gk_aufsicht: ArbeiterAufsicht | None = None
         auftraege = (Auftragsordner(wurzel / "gk", EchtzeitUhr(), frist_s=ki.frist_s,
                                     herzschlag_ablauf_s=ki.herzschlag_ablauf_s)
                      if wurzel is not None and ki.aktiv else None)  # ``aktiv: false``: kein Arbeiter (TASK-119)
@@ -661,6 +661,11 @@ class Laufzeit:
             except Exception as exc:  # nie das Gespräch stören
                 log.error("Gedächtnispflege fehlgeschlagen: %s", type(exc).__name__)
             try:
+                if self._gk_aufsicht is not None:
+                    self._gk_aufsicht.pruefe()  # Neustart nach Absturz (SIC-18)
+            except Exception as exc:
+                log.error("Aufsicht über den Arbeiter fehlgeschlagen: %s", type(exc).__name__)
+            try:
                 for hinweis in self.orchestrator.gk_hinweise():  # z. B. abgelehnter Schlüssel des freien Zugangs
                     self.sende({"typ": "meldung", "stufe": "warnung", "dauer_s": 10, "text": hinweis})
             except Exception as exc:
@@ -686,8 +691,10 @@ class Laufzeit:
             if self.server is not None and not self.opt.ohne_anzeige and not self.b.ohne_anzeige_prozess:
                 self._anzeige_prozess = starte_anzeige(self.umgebung, self.ausgabe)
             if not self.opt.fake:  # Gedächtnis-Arbeiter nur bei ``aktiv: true`` (TASK-120)
-                self._gk_prozess = starte_arbeiter(self.konf.gedaechtnis_ki, self._gk_wurzel,
-                                                   popen=self.b.arbeiter_popen or subprocess.Popen)
+                self._gk_aufsicht = ArbeiterAufsicht(
+                    self.konf.gedaechtnis_ki, self._gk_wurzel, popen=self.b.arbeiter_popen or subprocess.Popen,
+                    melde=lambda text: self.sende({"typ": "meldung", "stufe": "warnung", "dauer_s": 10, "text": text}))
+                self._gk_aufsicht.starte()
             self._banner()
             if self.orchestrator.hat_gedaechtnis:
                 threading.Thread(target=self._pflege_schleife, daemon=True).start()
@@ -743,10 +750,8 @@ class Laufzeit:
             with contextlib.suppress(Exception):
                 self._anzeige_prozess.terminate()
                 self._anzeige_prozess.wait(3)
-        if self._gk_prozess is not None:
-            with contextlib.suppress(Exception):
-                self._gk_prozess.terminate()
-                self._gk_prozess.wait(3)
+        if self._gk_aufsicht is not None:
+            self._gk_aufsicht.beende(3)
 
 
 def baue(opt: Optionen, b: Bausteine | None = None) -> Laufzeit:

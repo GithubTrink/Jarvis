@@ -1,7 +1,7 @@
 # ausgabe.yaml – Dateiausgabe (TASK-118, ARCH-051). Der Kern legt nur Monatsordner an, nie die Wurzel.
 ordner: "~/NetworkDrives/Data/JarvisOut"
 # Positivliste; ausführbare und aktive Endungen (sh, py, html, js, exe, svg …) sind zusätzlich fest gesperrt.
-formate: ["md", "pdf"]
+formate: ["md", "pdf", "csv"]  # csv: DEC-009 (Restrisiko CSV-Injection vom PO angenommen)
 # 0 = keine Größengrenze je Datei (PO 2026-12-19)
 max_bytes: 0
 # 0 = keine Grenze für die Anzahl neuer Dateien je Tag
