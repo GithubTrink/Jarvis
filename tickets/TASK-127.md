@@ -28,7 +28,7 @@ history:
 - [ ] Die Aktion `datei_schreiben` und der Befehl akzeptieren `format = pdf` (Schema erlaubt es bereits, TASK-118); die Positivliste in `ausgabe.yaml` enthält danach `md` und `pdf` (Test)
 - [ ] PDF entsteht in einem **kurzlebigen Hilfsprozess** (Markdown → `QTextDocument` → `QPdfWriter`, Plattform `offscreen`, keine neue Abhängigkeit, E-5 Option P1, PO 2026-12-19 angenommen); der Hilfsprozess bekommt keine Schlüssel und keine Umgebung außer der Minimalumgebung (`sec/umgebung.py`), hat ein Zeitlimit und wird bei Zeitüberschreitung beendet (Tests mit Fake-Hilfsprozess)
 - [ ] Kein HTML aus dem Modell, keine Bilder, keine externen Verweise im PDF (gleiche Regeln wie in der Anzeige); aktive Inhalte sind ausgeschlossen (Test mit eingebettetem HTML/Link)
-- [ ] Layout nach den ersten Dateien bewerten (PO 2026-12-19): Versuch mit Tabellen, Umlauten, Code, Seitenumbruch; Bericht oder Notiz im Ticket mit Beispiel-PDF (synthetischer Inhalt) – ob das Schriftbild reicht, entscheidet der PO
+- [x] Layout nach den ersten Dateien bewerten (PO 2026-12-19): Versuch mit Tabellen, Umlauten, Code, Seitenumbruch; Bericht oder Notiz im Ticket mit Beispiel-PDF (synthetischer Inhalt) – ob das Schriftbild reicht, entscheidet der PO
 - [ ] Dieselben Regeln wie TASK-118 gelten unverändert für PDF: Namensbildung, nur neue Dateien (`O_EXCL`), Verknüpfungen abgelehnt, atomar, Schwärzer vor der Umwandlung, Journal ohne Inhalt, Erlaubnis „immer“; Fehler des Hilfsprozesses führen zu einer verständlichen Meldung und lassen keine Teildatei zurück (Test)
 - [ ] Weitere Formate (`txt`, `csv`, …) nur über die Positivliste in der Konfiguration; ausführbare und aktive Endungen (`sh, py, html, js, exe, svg`) bleiben gesperrt, auch bei geänderter Konfiguration (Test); SVG bleibt TASK-138
 - [ ] Tests ohne echten Ausgabeordner (nur `tmp_path`), die Qt-Tests laufen auf dem virtuellen Desktop (offscreen/xvfb); Regression grün, `ci/local` grün
@@ -52,3 +52,4 @@ Tests: `tests/test_ausgabe_pdf.py` (24), angepasst `tests/test_ausgabe.py` (Vorg
 - F-02: Befehlswörter `befehl_woerter_pdf` in `ausgabe.yaml`; Test `test_befehl_pdf_schreibt_ein_pdf_ohne_modellaufruf`.
 - F-03: `_CODE` paart nur gleich lange Backtick-Folgen; Test `test_code_mit_unterschiedlich_langen_backtick_folgen_wird_nicht_gepaart`.
 - Schnelle Regression 1148 passed, ruff sauber. Offen: `ci/local` beim Commit (Elternprozess).
+- 2026-12-20: PO hat das Beispiel-PDF `reports/evidence/TASK-127/beispiel.pdf` beurteilt: „das PDF passt“ – das Schriftbild reicht.
