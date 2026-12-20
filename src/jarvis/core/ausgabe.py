@@ -57,6 +57,7 @@ _LEER = (" \t\ufeff\u00a0\u200b\u200c\u200d\u2060\u3000\x0b\x0c\u00ad\x85\u2000\
 _ZELLGRENZE = ",;\t|\n\r"
 _TRENNER = (",", ";", "\t", "|")
 _ZAHL = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
+_DEZIMALFORMEL = re.compile(r"[=+\-@],\d")
 _VERZ = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
 
@@ -115,7 +116,8 @@ def _zellanfaenge(text: str, kandidaten: list[int], marke: str, zitiert: frozens
                             else:
                                 # Tab bleibt Zellinhalt: in den Lesarten mit anderem Trenner ist ``=<Tab>x`` eine Formel
                                 teil = re.split(r"[,;|\r\n]", rest, maxsplit=1)[0]
-                            if len(teil) > 1 and not _ZAHL.fullmatch(teil):
+                            # ``=,1`` ist mit Dezimalkomma eine Formel (SEC-F-87)
+                            if (len(teil) > 1 and not _ZAHL.fullmatch(teil)) or _DEZIMALFORMEL.match(rest):
                                 gefunden.add(kandidaten[nummer])
                         nummer += anzahl
             except csv.Error:  # z. B. zu große Zelle: im Zweifel alle Kandidaten schützen
@@ -133,7 +135,8 @@ def entschaerfe_csv(text: str) -> str:
     (``-``) sowie alle anderen Zellen bleiben byte-gleich.
     """
     if text.startswith("\ufeff"):  # BOM am Dateianfang: das csv-Modul läse ``\ufeff"`` sonst als unzitiertes Feld
-        return "\ufeff" + entschaerfe_csv(text[1:])
+        rest = text.lstrip("\ufeff")
+        return text[:len(text) - len(rest)] + entschaerfe_csv(rest)
     kandidaten: list[int] = []
     zitiert: set[int] = set()
     stellen: dict[int, int] = {}  # Kandidat → Einfügestelle (Anfang des führenden Leerraums nach der Zellgrenze)
