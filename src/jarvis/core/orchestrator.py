@@ -269,13 +269,28 @@ class Orchestrator:
             bericht = g.vergiss_bericht(" ".join(rest))
             if bericht.belegt:
                 return "Das Gedächtnis ist gerade belegt, ich habe nichts entfernt. Sag es gleich noch einmal."
+            fest = bericht.name_bleibt - bericht.name_technisch  # gesperrt oder vom Menschen verwaltet
+            name = ("Der Dateiname von {} Thema{} enthält den Text noch: gesperrt oder von dir verwaltet, der Name "
+                    "bleibt. ".format(fest, "" if fest == 1 else "en") if fest else "")
+            if bericht.name_technisch:  # SEC-F-76: der echte Grund, nicht „gesperrt“
+                name += ("Der Dateiname von {} Thema{} enthält den Text noch: die Umbenennung war technisch nicht "
+                         "möglich (z. B. Grenze je Lauf überschritten), der Name bleibt. "
+                         .format(bericht.name_technisch, "" if bericht.name_technisch == 1 else "en"))
+            if bericht.links_bleiben:  # SEC-F-72: ehrlich, wo noch ein Link mit dem alten Namen steht
+                name += ("Links in {} zeigen noch auf den alten Namen, weil die Dateien gesperrt oder von dir "
+                         "verwaltet sind. ".format(", ".join(bericht.links_bleiben)))
             if not bericht.gesamt:
-                return ("Das Profil oder eine Themendatei ist gesperrt, ich habe nichts entfernt."
-                        if bericht.gesperrt else "Dazu habe ich nichts gespeichert.")
+                return ((("Das Profil oder eine Themendatei ist gesperrt, ich habe nichts entfernt. "
+                          if bericht.gesperrt else "Ich habe nichts entfernt. ") + name).strip()
+                        if bericht.gesperrt or bericht.name_bleibt else "Dazu habe ich nichts gespeichert.")
             orte = " und ".join(o for o, n in (("Profil", bericht.profil), ("Themen", bericht.themen),
                                                ("Eingang", bericht.eingang)) if n)
-            return (f"Vergessen. Entfernt habe ich es aus: {orte}. " + ("Gesperrte oder von Hand geänderte Dateien "
-                    "habe ich nicht angefasst. " if bericht.gesperrt else "") + VERGISS_BLEIBT)
+            umbenannt = (f"Umbenannt habe ich {bericht.umbenannt} Themendatei"
+                         f"{'' if bericht.umbenannt == 1 else 'en'}, deren Name den Text trug. "
+                         if bericht.umbenannt else "")
+            return ((f"Vergessen. Entfernt habe ich es aus: {orte}. " if orte else "Vergessen. ") + umbenannt + name
+                    + ("Gesperrte oder von Hand geänderte Dateien habe ich nicht angefasst. "
+                       if bericht.gesperrt else "") + VERGISS_BLEIBT)
         return None
 
     def _vergiss_dialog(self, tag: str | None) -> bool:

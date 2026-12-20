@@ -53,12 +53,22 @@ class Notbremse:
                 os.unlink(temp)
             raise
 
-    def zaehle_ruecknahme(self) -> bool:
-        """Zählt eine Rücknahme; ``True``, wenn sie die Notbremse **jetzt** auslöst (die dritte des Tages)."""
+    def zaehle_ruecknahme(self, lauf: str | None = None) -> bool:
+        """Zählt eine Rücknahme; ``True``, wenn sie die Notbremse **jetzt** auslöst (die dritte des Tages).
+
+        Mit ``lauf`` zählt jeder zurückgenommene Lauf je Tag nur einmal (PO 2026-12-20): Wird erst ein Teil per
+        Sprachbefehl und der Rest per Kommandozeile zurückgenommen, ist das eine Zählung. Ohne ``lauf`` wie bisher.
+        Ein älterer Zustand ohne Laufliste bleibt lesbar."""
         heute = self._heute()
         daten = self._lies()
         if daten.get("tag") != heute:
             daten = {"tag": heute, "anzahl": 0}
+        if lauf is not None:
+            bekannt = daten.get("laeufe")
+            bekannt = [k for k in bekannt if isinstance(k, str)] if isinstance(bekannt, list) else []
+            if lauf in bekannt:
+                return False
+            daten["laeufe"] = [*bekannt, lauf]
         daten["anzahl"] = self._zahl(daten.get("anzahl")) + 1
         ausgeloest = daten["anzahl"] > SCHWELLE and daten.get("aus_am") != heute
         if ausgeloest:

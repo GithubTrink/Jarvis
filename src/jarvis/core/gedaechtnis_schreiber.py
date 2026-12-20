@@ -182,7 +182,22 @@ class LaufUnbekannt(SchreiberFehler):
 
 
 class RuecknahmeUnmoeglich(SchreiberFehler):
-    """Vorzustände fehlen (aufbewahrt gelöscht): die Rücknahme unterbleibt ganz, ohne Teilwirkung."""
+    """Die Rücknahme unterbleibt ganz, ohne Teilwirkung. Die Unterarten nennen den Grund (TASK-163, SEC-F-70)."""
+
+
+class VorzustandFehlt(RuecknahmeUnmoeglich):
+    """Vorzustände fehlen (aufbewahrt gelöscht)."""
+
+
+PFAD_NIE_GESCHRIEBEN = "Das Journal nennt einen Pfad, den der Schreiber nie schreibt"
+
+
+class PfadUnzulaessig(RuecknahmeUnmoeglich):
+    """Ein Pfad des Laufs führt über einen Symlink oder aus dem Gedächtnisbaum heraus."""
+
+
+class LaufOhneAenderung(RuecknahmeUnmoeglich):
+    """Der Lauf hat (im gewählten Umfang) nichts geändert, es gibt nichts zurückzunehmen."""
 
 
 @dataclass(frozen=True)
@@ -417,6 +432,8 @@ class Schreiber:
         # probe | auto: steuert die strukturellen Operationen (TASK-125); Teil 1 wirkt in beiden Arten direkt
         self.betriebsart = betriebsart
         self._notbremse = Notbremse(self.wurzel / "gk", uhr)
+        # Zwischenspeicher je Journaldatei (TASK-165, F-10): (Änderungszeit, Größe) → gelesene Zeilen
+        self._journal_speicher: dict[Path, tuple[tuple[int, int, int, int], list[dict]]] = {}
 
     @property
     def gk(self) -> Path:
@@ -518,19 +535,34 @@ class Schreiber:
     # ── Rücknahme (TASK-130) ────────────────────────────────────
 
     def journal_zeilen(self) -> list[dict]:
-        """Alle Journalzeilen, älteste zuerst; unlesbare Zeilen werden übersprungen."""
+        """Alle Journalzeilen, älteste zuerst; unlesbare Zeilen werden übersprungen. Jede Journaldatei wird nur neu
+        gelesen, wenn sich Änderungszeit oder Größe geändert haben (TASK-165, F-10); die Zeilen sind nur zu lesen."""
         zeilen: list[dict] = []
         ordner = self.gk / "journal"
-        for datei in sorted(ordner.glob("*.jsonl")) if ordner.is_dir() else ():
+        dateien = sorted(ordner.glob("*.jsonl")) if ordner.is_dir() else []
+        for fremd in set(self._journal_speicher) - set(dateien):
+            self._journal_speicher.pop(fremd, None)  # ein zweiter Thread kann schneller gewesen sein
+        for datei in dateien:
             try:
-                text = datei.read_text(encoding="utf-8")
+                stat = datei.stat()
+                schluessel = (stat.st_mtime_ns, stat.st_size, stat.st_ino, stat.st_ctime_ns)  # SEC-F-74
+                gemerkt = self._journal_speicher.get(datei)
+                if gemerkt is None or gemerkt[0] != schluessel:
+                    gemerkt = (schluessel, self._lies_journaldatei(datei))
+                    self._journal_speicher[datei] = gemerkt
             except OSError:
                 continue
-            for roh in text.splitlines():
-                with contextlib.suppress(ValueError):
-                    zeile = json.loads(roh)
-                    if isinstance(zeile, dict) and isinstance(zeile.get("lauf"), str):
-                        zeilen.append(zeile)
+            zeilen.extend(dict(z) for z in gemerkt[1])  # Kopien: ein Aufrufer ändert nie den Zwischenspeicher
+        return zeilen
+
+    @staticmethod
+    def _lies_journaldatei(datei: Path) -> list[dict]:
+        zeilen: list[dict] = []
+        for roh in datei.read_text(encoding="utf-8").splitlines():
+            with contextlib.suppress(ValueError):
+                zeile = json.loads(roh)
+                if isinstance(zeile, dict) and isinstance(zeile.get("lauf"), str):
+                    zeilen.append(zeile)
         return zeilen
 
     def zuruecknehmen(self, lauf: str, *, frist: float | None = None) -> Ruecknahme:
@@ -544,7 +576,12 @@ class Schreiber:
         Journal, nicht je Lauf einer (TASK-159)."""
         zeilen = self.journal_zeilen()
         plaene = self._plan_laeufe()
-        zurueck = {z.get("ursprung") for z in zeilen if _ist_ruecknahme_marke(z)}
+        marken: dict[object, list[dict]] = {}
+        for z in zeilen:
+            if _ist_ruecknahme_marke(z):
+                marken.setdefault(z.get("ursprung"), []).append(z)
+        zurueck = set(marken)
+        teil = {k for k, m in marken.items() if all(z.get("umfang") == "teil" for z in m)}  # Rest noch offen
         je_lauf: dict[str, list[dict]] = {}
         for z in zeilen:
             je_lauf.setdefault(z["lauf"], []).append(z)
@@ -555,6 +592,8 @@ class Schreiber:
                 status = "ruecknahme"
             elif any(z.get("status") == "pruefung_fehlgeschlagen" for z in meine):
                 status = "pruefung_fehlgeschlagen"
+            elif kennung in teil:
+                status = "teilweise_zurueckgenommen"
             elif kennung in zurueck:
                 status = "zurueckgenommen"
             else:
@@ -673,6 +712,10 @@ class Lauf:
         ordner.mkdir(parents=True, exist_ok=True)
         with (ordner / f"{zeit.date().isoformat()}.jsonl").open("a", encoding="utf-8") as datei:
             datei.write(json.dumps(zeile, ensure_ascii=False) + "\n")
+
+    def vermerke(self, op: str, status: str) -> None:
+        """Vermerk ohne Datei im Journal dieses Laufs (z. B. eine Meldung an den Menschen, TASK-164)."""
+        self._journal(op, "", None, None, status)
 
     def _vorzustand(self, rel: str, ziel: Path) -> bytes | None:
         try:
@@ -1028,6 +1071,69 @@ class Lauf:
                 self.schreibe(rel, "\n".join(neu), "verweis_bereinigen")
                 self._s._merke_thema(rel, "\n".join(neu))
 
+    def thema_umbenennen(self, alt: str, neu: str) -> list[str]:
+        """Benennt die Themendatei ``alt`` in ``neu`` um (TASK-156, SEC-F-68): Links ``[[alt…]]`` in den anderen
+        Themendateien (``themen/`` und ``_archiv/``) und im Tag-Register folgen, ``stand.json`` ebenfalls; die alte
+        Datei liegt im Papierkorb des Laufs. Gesperrte oder von Hand geänderte Dateien werden nie umbenannt
+        (``MenschGewinnt``). Rückgabe: Dateien, in denen der alte Link bleibt, weil sie gesperrt oder von Hand
+        geändert sind."""
+        muster = r"memory_[a-z0-9äöüß_-]+"
+        if not (re.fullmatch(muster, alt) and re.fullmatch(muster, neu)) or len(neu) > NAME_MAX:
+            raise SchreiberFehler("Name nicht erlaubt")
+        ordner = next((o for o in (THEMEN, ARCHIV) if (self._s.wurzel / o / f"{alt}.md").is_file()), None)
+        if ordner is None:
+            raise SchreiberFehler("Thema unbekannt")
+        if any((self._s.wurzel / o / f"{neu}.md").exists() for o in (THEMEN, ARCHIV)):
+            raise SchreiberFehler("Der neue Name ist schon vergeben")
+        rel_alt, rel_neu = f"{ordner}/{alt}.md", f"{ordner}/{neu}.md"
+        daten = (self._s.wurzel / rel_alt).read_bytes()
+        self._pruefe_mensch(rel_alt, daten, True)
+        grund = _geschuetzt(daten.decode("utf-8", errors="replace"))
+        if grund:
+            raise MenschGewinnt(f"{rel_alt} {grund}")
+        link = re.compile(rf"\[\[(?P<pre>(?:themen/|_archiv/)?){re.escape(alt)}(?P<ext>\.md)?"
+                          rf"(?P<rest>[#^][^\]|\n]*)?(?:\|[^\]\n]*)?\]\]")  # auch [[alt.md]] und [[themen/alt]]
+        betroffen: dict[str, str] = {}
+        for o in (THEMEN, ARCHIV):
+            for pfad in sorted((self._s.wurzel / o).glob("*.md")) if (self._s.wurzel / o).is_dir() else ():
+                rel = f"{o}/{pfad.name}"
+                if rel == rel_alt or pfad.is_symlink():
+                    continue
+                try:
+                    text = pfad.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    continue
+                if link.search(text):
+                    betroffen[rel] = text
+        bleibt: list[str] = []
+        with self._transaktion(rel_alt, rel_neu, *betroffen, TAGS_MD_REL, REGISTER_REL):  # SEC-F-73
+            self._schreibe_thema(rel_neu, daten.decode("utf-8"), "thema_umbenennen")
+            self.entferne(rel_alt)
+            for rel, text in betroffen.items():
+                try:
+                    self._pruefe_mensch(rel, text.encode("utf-8"), True)
+                    if _geschuetzt(text):
+                        raise MenschGewinnt(rel)
+                    self._schreibe_thema(
+                        rel, link.sub(lambda m: f"[[{m.group('pre')}{neu}{m.group('ext') or ''}"
+                                                f"{m.group('rest') or ''}]]", text), "verweis_umbenennen")
+                except MenschGewinnt:  # auch HandGeaendert (SEC-F-75): nur diese Datei bleibt, wie sie ist
+                    bleibt.append(rel)
+            roh = self._register_roh()
+            if any(isinstance(e, dict) and e.get("thema") == alt for e in roh["tags"].values()):
+                for e in roh["tags"].values():
+                    if isinstance(e, dict) and e.get("thema") == alt:
+                        e["thema"] = neu
+                self._schreibe_register(roh, "thema_umbenennen")
+                self.schreibe_tags_uebersicht(self._register())
+        try:
+            if re.search(rf"{re.escape(alt)}(?![a-z0-9äöüß_-])", (self._s.wurzel / TAGS_MD_REL).read_text(
+                    encoding="utf-8", errors="replace")):
+                bleibt.append(TAGS_MD_REL)  # gesperrt oder vom Menschen verwaltet: der alte Name steht noch dort
+        except OSError:
+            pass
+        return bleibt
+
     # ── Rücknahme und Prüflauf (TASK-130, SIC-19) ───────────────
 
     def _ruecknahme_ziel(self, rel: object) -> Path:
@@ -1036,15 +1142,15 @@ class Lauf:
         pfad = PurePosixPath(str(rel))
         if (pfad.is_absolute() or not pfad.parts or ".." in pfad.parts or any(p.startswith(".") for p in pfad.parts)
                 or pfad.parts[0] not in (*_ERLAUBTE_WURZELN, "wortlaut")):
-            raise RuecknahmeUnmoeglich("Das Journal nennt einen Pfad, den der Schreiber nie schreibt")
+            raise PfadUnzulaessig(PFAD_NIE_GESCHRIEBEN)
         ziel = self._s.wurzel / str(pfad)
         gehe = self._s.wurzel
         for teil in pfad.parts:  # SEC-F-63: wie ``_ziel``, auch ein Ordner als Symlink führt nie zu einem Schreibziel
             gehe = gehe / teil
             if gehe.is_symlink():
-                raise RuecknahmeUnmoeglich("Pfad im Gedächtnisbaum enthält einen Symlink")
+                raise PfadUnzulaessig("Pfad im Gedächtnisbaum enthält einen Symlink")
         if self._s.wurzel.resolve() not in ziel.resolve().parents:
-            raise RuecknahmeUnmoeglich("Pfad liegt außerhalb des Gedächtnisbaums")
+            raise PfadUnzulaessig("Pfad liegt außerhalb des Gedächtnisbaums")
         return ziel
 
     def _vorzustand_bytes(self, ursprung: str, rel: str, sha: str) -> bytes:
@@ -1059,35 +1165,50 @@ class Lauf:
                 continue
             if _sha(daten) == sha:
                 return daten
-        raise RuecknahmeUnmoeglich("Der Vorzustand ist nicht mehr aufbewahrt")
+        raise VorzustandFehlt("Der Vorzustand ist nicht mehr aufbewahrt")
 
     def zuruecknehmen(self, ursprung: str, nur: Callable[[str], bool] | None = None) -> Ruecknahme:
         """Nimmt den Lauf ``ursprung`` zurück (Aufrufer hält die Schreibsperre): Dateien mit Vorzustand kommen atomar
         zurück, vom Lauf neu angelegte wandern in den Papierkorb (nie löschen); eine seit dem Lauf von Hand geänderte
         Datei bleibt (Vorschlag in ``_eingang/``). Vorher wird alles geprüft: ohne Vorzustand keine Teilwirkung.
         ``nur`` begrenzt die Rücknahme auf Dateien, für die es ``True`` liefert; die übrigen bleiben unangetastet und
-        stehen in ``Ruecknahme.geblieben``. Ein Lauf ohne Änderungen (auch ein Rücknahme-Lauf) wird abgelehnt."""
+        stehen in ``Ruecknahme.geblieben``; die Marke trägt dann ``umfang: teil``, und eine spätere Rücknahme (z. B. der
+        Kommandozeile) nimmt nur den Rest zurück (TASK-166). Ein Lauf ohne Änderungen (auch ein Rücknahme-Lauf) wird
+        abgelehnt."""
         ursprung = pruefe_laufkennung(ursprung)
         zeilen = self._s.journal_zeilen()
         meine = [z for z in zeilen if z["lauf"] == ursprung]
         if not meine:
             raise LaufUnbekannt("Zu diesem Lauf gibt es kein Journal")
-        if any(_ist_ruecknahme_marke(z) and z.get("ursprung") == ursprung for z in zeilen):
+        marken = [z for z in zeilen if _ist_ruecknahme_marke(z) and z.get("ursprung") == ursprung]
+        teil = bool(marken) and all(z.get("umfang") == "teil" for z in marken)
+        if marken and not teil:
             self._journal("zuruecknehmen", "", None, None, "schon_zurueckgenommen", ursprung=ursprung)
             return Ruecknahme(ursprung, "schon_zurueckgenommen")
+        # nach einer Teil-Rücknahme gelten ihre Dateien als erledigt; zurückzunehmen ist nur der Rest (TASK-166)
+        erledigt = ({z["datei"] for z in zeilen if z.get("op") == "zuruecknehmen" and z.get("ursprung") == ursprung
+                     and z.get("status") == "ok" and z.get("datei")} if teil else set())
+        schon_vorgeschlagen = ({z["datei"] for z in zeilen if z.get("op") == "zuruecknehmen" and z.get("datei")
+                                and z.get("ursprung") == ursprung and z.get("status") == "konflikt"}
+                               if teil else set())  # ein früherer Teil-Konflikt hat seinen Vorschlag schon (F-09)
         erste: dict[str, str | None] = {}
         letzte: dict[str, str | None] = {}
         for z in meine:
             if z.get("op") != "zuruecknehmen" and _ist_aenderung(z):
                 erste.setdefault(z["datei"], z.get("vorher_sha"))
                 letzte[z["datei"]] = z.get("nachher_sha")
-        if not any(nur is None or nur(rel) for rel in erste):
+        if not any(rel not in erledigt and (nur is None or nur(rel)) for rel in erste):
+            if teil:  # alles im Umfang ist schon zurück: kein Fehler, nur „schon zurückgenommen“ (TASK-163, TASK-166)
+                self._journal("zuruecknehmen", "", None, None, "schon_zurueckgenommen", ursprung=ursprung)
+                return Ruecknahme(ursprung, "schon_zurueckgenommen")
             # SEC-F-65 / SEC-F-66: nichts (im Umfang) zurückzunehmen, also keine Marke und keine Zählung
-            raise RuecknahmeUnmoeglich("Lauf ohne Änderungen")
+            raise LaufOhneAenderung("Lauf ohne Änderungen")
         aktionen: list[tuple[str, Path, str, bytes | None, str | None]] = []
         geblieben: list[str] = []
         for rel, vorher in erste.items():
             nachher = letzte[rel]
+            if rel in erledigt:
+                continue
             if nur is not None and not nur(rel):
                 geblieben.append(rel)
                 continue
@@ -1135,6 +1256,8 @@ class Lauf:
             self._stelle_tabellenzellen_wieder_her()
         abgelegt = True
         for rel in konflikte:  # SEC-F-60: die Wirkung ist eingetreten, ein gesperrter Eingang bricht nichts mehr ab
+            if rel in schon_vorgeschlagen:
+                continue
             try:
                 spaeter = rel in (REGISTER_REL, TAGS_MD_REL) and self._spaeter_geaendert(rel, ursprung)
                 self.vorschlag_ablegen("zuruecknehmen", {"datei": rel, "lauf": ursprung},
@@ -1143,9 +1266,11 @@ class Lauf:
             except (SchreiberFehler, OSError):
                 abgelegt = False
         status = "teilweise" if konflikte else "ok"
-        self._journal("zuruecknehmen", "", None, None, status, ursprung=ursprung)  # Marke: jede Wirkung ist vermerkt
+        # Marke: jede Wirkung ist vermerkt; bleibt Rest übrig, gilt sie nur für den zurückgenommenen Umfang (TASK-166)
+        self._journal("zuruecknehmen", "", None, None, status, ursprung=ursprung,
+                      **({"umfang": "teil"} if geblieben else {}))
         try:
-            ausgeloest = self._s._notbremse.zaehle_ruecknahme()
+            ausgeloest = self._s._notbremse.zaehle_ruecknahme(ursprung)
         except (OSError, ValueError, TypeError):
             self._journal("zuruecknehmen", "", None, None, "notbremse_nicht_gezaehlt", ursprung=ursprung)
             ausgeloest = False
@@ -1570,7 +1695,7 @@ class Lauf:
         vorher: dict[str, bytes | None] = {}
         for rel in rels:
             try:
-                vorher[rel] = self._ziel(rel)[1].read_bytes()
+                vorher[rel] = self._pfad_von(rel).read_bytes()
             except OSError:
                 vorher[rel] = None
         try:
@@ -1580,23 +1705,46 @@ class Lauf:
                 self._zurueck_auf(rel, alt)
             raise
 
+    def _pfad_von(self, rel: str) -> Path:
+        """Pfad einer Datei des Gedächtnisbaums; das Tag-Register unter ``.gk`` ist die eine Ausnahme."""
+        return self._s.gk / "tags.json" if rel == REGISTER_REL else self._ziel(rel)[1]
+
+    def _vom_lauf_geschrieben(self, rel: str, jetzt: bytes | None) -> bool:
+        """Entspricht der aktuelle Inhalt dem, was dieser Lauf zuletzt in die Datei geschrieben hat? (SEC-F-75)"""
+        erwartet: tuple[str | None] | None = None
+        for z in self._s.journal_zeilen():
+            if z.get("lauf") == self.id and z.get("datei") == rel and z.get("op") != "zuruecknehmen" \
+                    and _ist_aenderung(z):
+                erwartet = (z.get("nachher_sha"),)
+        return erwartet is not None and erwartet[0] == (None if jetzt is None else _sha(jetzt))
+
     def _zurueck_auf(self, rel: str, alt: bytes | None) -> None:
-        ziel = self._ziel(rel)[1]
+        ziel = self._pfad_von(rel)
         try:
             jetzt: bytes | None = ziel.read_bytes()
         except OSError:
             jetzt = None
         if jetzt == alt:
             return
+        if not self._vom_lauf_geschrieben(rel, jetzt):
+            # SEC-F-75: Das stammt nicht von diesem Lauf (der Mensch war gleichzeitig dran): die Datei bleibt, wie sie
+            # ist; der Stand vor der Operation wird als Kopie im Papierkorb aufbewahrt, das Journal vermerkt es.
+            if alt is not None:
+                self._korbpfad(rel).write_bytes(alt)
+            sha = None if jetzt is None else _sha(jetzt)
+            self._journal("op_zurueck", rel, sha, sha, "konflikt")
+            return
         if alt is None:
             assert jetzt is not None
             shutil.move(str(ziel), str(self._korbpfad(rel)))
             self._journal("op_zurueck", rel, _sha(jetzt), None)
-            self._s._stand_vergiss(rel)
+            if rel != REGISTER_REL:
+                self._s._stand_vergiss(rel)
             return
         _atomar(ziel, alt)
         self._journal("op_zurueck", rel, None if jetzt is None else _sha(jetzt), _sha(alt))
-        self._s._stand_setzen(rel, _sha(alt))
+        if rel != REGISTER_REL:
+            self._s._stand_setzen(rel, _sha(alt))
         if rel.startswith(f"{THEMEN}/"):
             self._s._merke_thema(rel, alt.decode("utf-8", errors="replace"))
 

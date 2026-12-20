@@ -4,7 +4,7 @@ id: TASK-107
 type: TASK
 title: "Arbeitsspur: Rechte-Rückruf an die Rechteprüfung (SIC-04, SIC-08) und Modul-Loader"
 level: B
-parent: STORY-008
+parent: STORY-108
 depends_on: [TASK-106, TASK-105]
 sprint: null
 release: "0.2.0"
@@ -78,6 +78,7 @@ links:
 # ── Verlauf (nur anhängen, nie ändern) ─────────────────────────
 history:
   - { ts: 2026-12-18T17:00:00Z, by: PO, event: created, to: implementation, note: "PO-Wunsch Layout Kernfenster" }
+  - { ts: 2026-12-20T18:30:00Z, by: PO, event: moved, note: "umgehängt von STORY-008 (Stufe 1) nach STORY-108 (Stufe 2): Arbeitsspur gehört zu Stufe 2 (Zeit geschätzt)" }
 ---
 # TASK-107
 
@@ -88,3 +89,5 @@ history:
 ## Akzeptanzkriterien
 - [ ] Unbekannte Aktion löst genau eine Frage aus; die Antwort wird als Regel gespeichert (Test mit Fake)
 - [ ] Verweigerte Aktion wird nie ausgeführt (Test)
+
+- 2026-12-20: **PO-Entscheidung:** nach STORY-108 (Stufe 2) umgehängt; blockiert die Abnahme von STORY-008 nicht mehr.

@@ -168,3 +168,7 @@
 | TASK-164 | Stufe 1a: `fakt_veraltet` und `fakt_verschieben` an Hinweise oder eine Menge je Lauf binden (SEC-F-71) |
 | TASK-165 | Stufe 1a: Test von „Merk dir“ bis „Vergiss“ über den Dialog; Journal unter der Schreibsperre nicht ganz lesen (K F-08, F-10) |
 | TASK-166 | Stufe 1a: Teil-Rücknahme per Sprachbefehl bei gemischten Läufen: Marke für den Rest des Laufs (K F-01 Punkt 3) |
+| TASK-167 | Stufe 1a: Anstehende Themenpflege-Aufträge nach „Vergiss“ verwerfen oder anpassen (K F-03) |
+| TASK-168 | Stufe 1a: Zwischenspeicher des Journals schlank halten und mit großem Journal messen (K F-07) |
+| TASK-169 | Stufe 1a: Rücknahme per Sprachbefehl: neuer KI-Lauf zwischen Auswahl und Schreibsperre (SEC-F-70 Rest) |
+| TASK-170 | Prozess: „Test zuerst“ und Aktivitätsprotokoll auch bei parallelen Strängen nachweisen (K F-06) |

@@ -433,3 +433,97 @@ def test_vergiss_laesst_gesperrten_titel_und_kurzfassung_unberuehrt(tmp_path):
     g, _ = gedaechtnis(tmp_path)
     assert g.vergiss("Pinguin") == -1
     assert ziel.read_bytes() == vorher
+
+
+# ── TASK-156 (SEC-F-68, PO 2026-12-20 Variante a): „Vergiss“ benennt Themendateien um, deren Name den Text trägt ──
+
+def _ohne_text(wurzel, wort):
+    """Das Wort steht weder in einem Dateinamen noch im Inhalt von Themen, MEMORY.md, Tags.md oder stand.json."""
+    memory = wurzel / "brain" / "memory"
+    namen = [p.name for p in memory.rglob("*.md") if "_eingang" not in p.parts]
+    inhalte = [p.read_text(encoding="utf-8") for p in memory.rglob("*.md")]
+    inhalte.append((wurzel / "brain" / ".gk" / "stand.json").read_text(encoding="utf-8"))
+    assert not [n for n in namen if wort in n.lower()]
+    assert not [i for i in inhalte if wort in i.lower()]
+
+
+def test_vergiss_benennt_themendatei_um_und_pflegt_links_hub_stand_index_und_stamm(tmp_path):
+    from jarvis.core.themen import Themenverzeichnis
+    anlegen(tmp_path, [thema("Zebra Kolibri"), fakt("Zebra-Kolibri", "Zebra Kolibri frisst Heu"),
+                       {"op": "thema_anlegen", "titel": "Katze", "kurz": "Eine Katze.", "tags": ["technik/linux"],
+                        "oberthema": "memory_zebra-kolibri"},
+                       thema("Cronjob"), fakt("Cronjob", "Die Sicherung läuft nachts"),
+                       {"op": "verweis_setzen", "thema": "memory_cronjob", "auf": "memory_zebra-kolibri"}])
+    register(tmp_path, linux={"thema": "memory_zebra-kolibri"})
+    g, _ = gedaechtnis(tmp_path)
+    v, _ = aufbau(tmp_path)
+    assert v.suchen("Kolibri")[0] != ""
+    bericht = g.vergiss_bericht("Zebra Kolibri")
+    assert bericht.umbenannt == 2  # das Thema und das Unterthema (dessen Name trägt den Text ebenfalls)
+    stamme = sorted(t.stamm for t in Themenverzeichnis(tmp_path).alle())
+    assert len(stamme) == 3 and "memory_cronjob" in stamme and not any("kolibri" in s for s in stamme)
+    _ohne_text(tmp_path, "kolibri")
+    cron = (tmp_path / THEMEN / "memory_cronjob.md").read_text(encoding="utf-8")
+    ziel = next(s for s in stamme if s.startswith("memory_entfernt"))
+    assert f"[[{ziel}]]" in cron  # der Verweis folgt dem neuen Namen
+    assert (tmp_path / THEMEN / f"{ziel}.md").is_file()
+    hub = (tmp_path / "brain" / "memory" / "MEMORY.md").read_text(encoding="utf-8")
+    assert ziel in hub
+    assert json.loads((tmp_path / "brain" / ".gk" / "tags.json").read_text(encoding="utf-8"))["tags"]["linux"][
+        "thema"] == ziel
+    markdown = v.suchen("Kolibri")[0]  # gleicht den Index mit den Dateien ab
+    assert "Thema" not in markdown
+    assert not any("kolibri" in text.lower() or "kolibri" in name.lower()
+                   for text, _, art, name in zeilen_index(tmp_path)[0] if art in ("t", "ta", "te"))
+    assert not any("kolibri" in name.lower() for name, _ in zeilen_index(tmp_path)[1])
+
+
+def test_umbenannte_namen_sind_im_vault_eindeutig_auch_im_archiv(tmp_path):
+    anlegen(tmp_path, [thema("Zebra Eins"), thema("Zebra Zwei"), thema("Altes"),
+                       {"op": "thema_archivieren", "thema": "memory_altes", "grund": "alt"}])
+    (tmp_path / "brain" / "memory" / "_archiv" / "memory_entfernt-1.md").write_text(
+        (tmp_path / "brain" / "memory" / "_archiv" / "memory_altes.md").read_text(encoding="utf-8"), encoding="utf-8")
+    g, _ = gedaechtnis(tmp_path)
+    assert g.vergiss_bericht("Zebra").umbenannt == 2
+    namen = sorted(p.stem for p in (tmp_path / THEMEN).glob("*.md"))
+    assert namen == ["memory_entfernt-2", "memory_entfernt-3"]
+
+
+def test_gesperrte_datei_wird_nicht_umbenannt_antwort_sagt_es(tmp_path):
+    anlegen(tmp_path, [thema("Zebra Kolibri"), thema("Zebra Fink")])
+    gesperrt = tmp_path / THEMEN / "memory_zebra-kolibri.md"
+    gesperrt.write_text(gesperrt.read_text(encoding="utf-8").replace("gesperrt: false", "gesperrt: true"),
+                        encoding="utf-8")
+    g, _ = gedaechtnis(tmp_path)
+    o, *_ = bauen(gueltig("Antwort."), gedaechtnis=g)
+    antwort = frage(o, "Vergiss Zebra")[0]
+    assert gesperrt.is_file() and not (tmp_path / THEMEN / "memory_zebra-fink.md").exists()
+    assert "umbenannt" in antwort.lower() and "Name" in antwort and "bleibt" in antwort
+
+
+def test_nur_gesperrte_datei_mit_text_im_namen_meldet_ehrlich_dass_der_name_bleibt(tmp_path):
+    anlegen(tmp_path, [thema("Zebra Kolibri")])
+    gesperrt = tmp_path / THEMEN / "memory_zebra-kolibri.md"
+    gesperrt.write_text(gesperrt.read_text(encoding="utf-8").replace("gesperrt: false", "gesperrt: true"),
+                        encoding="utf-8")
+    g, _ = gedaechtnis(tmp_path)
+    o, *_ = bauen(gueltig("Antwort."), gedaechtnis=g)
+    antwort = frage(o, "Vergiss Kolibri")[0]
+    assert gesperrt.is_file() and "nichts gespeichert" not in antwort and "Name" in antwort
+
+
+def test_von_hand_geaenderte_datei_mit_text_im_namen_wird_nicht_umbenannt(tmp_path):
+    anlegen(tmp_path, [thema("Zebra Kolibri")])
+    ziel = tmp_path / THEMEN / "memory_zebra-kolibri.md"
+    ziel.write_text(ziel.read_text(encoding="utf-8") + "\nvon Hand\n", encoding="utf-8")
+    g, _ = gedaechtnis(tmp_path)
+    assert g.vergiss_bericht("Kolibri").name_bleibt == 1
+    assert ziel.is_file()
+
+
+def test_antwort_nennt_umbenennung(tmp_path):
+    anlegen(tmp_path, [thema("Zebra Kolibri")])
+    g, _ = gedaechtnis(tmp_path)
+    o, *_ = bauen(gueltig("Antwort."), gedaechtnis=g)
+    antwort = frage(o, "Vergiss Kolibri")[0]
+    assert antwort.startswith("Vergessen.") and "umbenannt" in antwort.lower()

@@ -210,6 +210,7 @@ class GedaechtnisKiKonf:
     datenklassen: KiDatenklassen = field(default_factory=KiDatenklassen)
     namensersatz: bool = False      # Teil von TASK-109; hier nur false zulässig
     gruppen_schwelle: float = 0.6   # Ähnlichkeit, ab der zwei Tags eine Gruppe bilden (TASK-124)
+    fakt_meldung_schwelle: int = 10  # mehr Fakt-Operationen je Lauf: Meldung (TASK-164)
     start: str = "kern"             # kern: Kindprozess des Kerns | extern: eigene Systemd-Unit (TASK-133, DEC-008)
 
 

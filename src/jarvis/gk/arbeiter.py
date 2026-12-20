@@ -38,6 +38,8 @@ HERZSCHLAG_S = 30.0
 # Operationen, die ein Plan zu einem Abschnitt ausführen darf (TASK-145, SEC-F-12); alles andere weist der Schreiber
 # einzeln ab und vermerkt es im Journal. Für die Themenpflege gilt ``ERLAUBTE_OPERATIONEN``.
 ABSCHNITT_OPERATIONEN = ("thema_anlegen", "fakt_hinzufuegen", "profil_ergaenzen")
+FAKT_SCHWELLE = 10  # Vorgabe: mehr Fakt-Operationen je Lauf lösen eine Meldung aus (TASK-164, SEC-F-71)
+FAKT_OPERATIONEN = ("fakt_veraltet", "fakt_verschieben")
 _OFFEN = object()  # „Plan noch nicht erstellt“ (``None`` heißt: kein Modell verfügbar)
 Planer = Callable[[dict], "dict | None"]  # Auftrag → Plan {"operationen": [...]}; ``None`` = kein Modell verfügbar
 
@@ -60,8 +62,10 @@ def fake_planer(auftrag: dict) -> dict:
 class Arbeiter:
     def __init__(self, wurzel: Path, uhr: Uhr, planer: Planer, *, name: str = "arbeiter", modell: str = "fake",
                  nutzer: str = "stefan", schwaerzer: Schwaerzer | None = None, schwelle: float = SCHWELLE,
-                 freigabe: Freigabe | None = None, betriebsart: str = "auto") -> None:
+                 freigabe: Freigabe | None = None, betriebsart: str = "auto",
+                 fakt_schwelle: int = FAKT_SCHWELLE) -> None:
         self._wurzel = Path(wurzel)
+        self._fakt_schwelle = fakt_schwelle
         self._uhr = uhr
         self._planer = planer
         self.name = name
@@ -204,9 +208,17 @@ class Arbeiter:
                 ergebnisse = lauf.fuehre_aus(operationen, set(), erlaubt=ERLAUBTE_OPERATIONEN, bindung=bindung)
                 schreibe_hub(lauf, Themenverzeichnis(self._wurzel).alle(), self._uhr.jetzt().date().isoformat())
             bestanden = self._pruefe_nach_schreiben(lauf)
+            fakten = sum(1 for e in ergebnisse if e.op in FAKT_OPERATIONEN and e.status == "ok")
+            melden = bestanden and fakten > self._fakt_schwelle
+            if melden:
+                lauf.vermerke("meldung", "viele_faktoperationen")
         if not bestanden:
             self.liefere(auftrag, {"status": "fehler"})
             return
+        if melden:  # Meldung statt Bindung: der Mensch erfährt es, die Operationen sind gelaufen (PO 2026-12-20)
+            self._auftraege.hinweis_schreiben(
+                f"Gedächtnis-KI: Ein Lauf hat {fakten} Fakten als veraltet markiert oder verschoben "
+                f"(Schwelle {self._fakt_schwelle}). Bitte die Themen prüfen; der Lauf lässt sich zurücknehmen.")
         self.liefere(auftrag, {"status": "ok", "operationen": [{"op": e.op, "status": e.status} for e in ergebnisse]})
 
     def _plane(self, gruppe: list[dict]) -> dict[str, dict | None]:

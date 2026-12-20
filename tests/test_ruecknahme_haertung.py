@@ -203,7 +203,7 @@ def test_sprachbefehl_nimmt_nur_themendateien_und_register_zurueck_und_nennt_was
     assert "bleibt" in antwort and "Profil" in antwort and "Papierkorb" in antwort
     ruecknahme = [z for z in _journal(aufbau.wurzel) if z["op"] == "zuruecknehmen" and z["datei"] == ""]
     assert ruecknahme and ruecknahme[-1]["ursprung"] == kennung
-    assert any(i.lauf == kennung and i.status == "zurueckgenommen" for i in aufbau.s.laeufe(5))
+    assert any(i.lauf == kennung and i.status == "teilweise_zurueckgenommen" for i in aufbau.s.laeufe(5))  # F-04
 
 
 def test_juengsten_ruecknahme_meldet_geblieben_und_kommandozeile_nimmt_alles_zurueck(aufbau):

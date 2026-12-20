@@ -52,6 +52,10 @@ datenklassen:
 # Namensersatz kommt mit TASK-109; bis dahin ist nur false zulässig.
 namensersatz: false
 
+# Meldung an die Anzeige, wenn ein Lauf mehr als so viele Fakten als veraltet markiert oder verschiebt (SEC-F-71).
+# Nur eine Meldung und ein Journalvermerk: keine Bindung, keine Obergrenze, die Operationen laufen weiter (PO 2026-12-20).
+fakt_meldung_schwelle: 10
+
 # Wer startet den Arbeiter (TASK-133, DEC-008)? kern = Kindprozess des Kerns bei aktiv: true (Vorgabe, wie bisher);
 # extern = eigene Systemd-Unit jarvis-gedaechtnis (systemd/, Anleitung docs/gedaechtnis-dienst.md): der Kern startet
 # dann keinen Arbeiter und verlässt sich auf Unit, Herzschlag und Rückfall. Installieren der Unit macht nur der Mensch.

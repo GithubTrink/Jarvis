@@ -250,6 +250,9 @@ def _pruefe_ki(ki) -> None:
     """Wertprüfungen des freien Modellzugangs (TASK-120)."""
     if ki.betriebsart not in BETRIEBSARTEN:
         raise _Ungueltig("betriebsart", f"erlaubt: {', '.join(sorted(BETRIEBSARTEN))}")
+    if isinstance(ki.fakt_meldung_schwelle, bool) or not isinstance(ki.fakt_meldung_schwelle, int) \
+            or ki.fakt_meldung_schwelle < 1:
+        raise _Ungueltig("fakt_meldung_schwelle", "ganze Zahl ≥ 1 erwartet")
     if ki.start not in STARTWEGE:
         raise _Ungueltig("start", f"erlaubt: {', '.join(sorted(STARTWEGE))}")
     url = ki.zugang.basis_url

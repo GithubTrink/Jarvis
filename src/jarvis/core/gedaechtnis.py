@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from collections import Counter
 from collections.abc import Callable, Sequence
@@ -22,9 +23,13 @@ from pathlib import Path
 from jarvis.core.gedaechtnis_schreiber import (
     AUFBEWAHRUNG_TAGE,
     EINGANG,
+    PFAD_NIE_GESCHRIEBEN,
+    TAGS_MD_REL,
     THEMEN,
     Lauf,
+    LaufOhneAenderung,
     MenschGewinnt,
+    PfadUnzulaessig,
     Schreiber,
     SchreiberFehler,
     SperreBelegt,
@@ -61,6 +66,7 @@ Schreibe danach für jede dauerhaft wichtige Tatsache über den Nutzer (Name, Vo
 DIALOG_FRIST_S = 2.0  # so lange wartet ein Dialogbefehl auf die Schreibsperre (SEC-F-03)
 ZUSAMMENFASSUNG_PREFIX = "[Zusammenfassung des bisherigen Gesprächs] "
 _FAKT_ANKER = re.compile(r"^- .*\s\^[fw]-[0-9a-f]+$")  # Fakt- oder Widerspruchszeile einer Themendatei (§9.3)
+_ENTFERNT_NAME = re.compile(r"memory_entfernt-\d+")  # schon umbenannte Themen: nie erneut umbenennen
 _ENTFERNT = "(entfernt)"  # steht anstelle von Titel oder Kurzfassung, die den vergessenen Text enthielten
 
 
@@ -73,10 +79,14 @@ class VergissBericht:
     gesperrt: int = 0
     belegt: bool = False
     eingang: int = 0
+    umbenannt: int = 0      # Themendateien, deren Name den Text trug (TASK-156, SEC-F-68)
+    name_bleibt: int = 0    # solche Dateien, die gesperrt sind, von Hand geändert wurden oder nicht umbenennbar sind
+    name_technisch: int = 0  # davon: aus technischem Grund (Grenze je Lauf, Namenskonflikt, Fehler), nicht gesperrt
+    links_bleiben: tuple[str, ...] = ()  # Dateien, in denen noch ein Link mit dem alten Namen steht (ohne den Text)
 
     @property
     def gesamt(self) -> int:
-        return self.profil + self.themen + self.eingang
+        return self.profil + self.themen + self.eingang + self.umbenannt
 
 
 @dataclass(frozen=True)
@@ -254,7 +264,7 @@ class Gedaechtnis:
         bericht = self.vergiss_bericht(text)
         if bericht.belegt:
             return -2
-        if bericht.gesamt == 0 and bericht.gesperrt:
+        if bericht.gesamt == 0 and (bericht.gesperrt or bericht.name_bleibt):
             return -1
         return bericht.gesamt
 
@@ -268,10 +278,15 @@ class Gedaechtnis:
         woerter = normalisiere(text)
         if not woerter:
             return VergissBericht()
-        profil = themen = gesperrt = eingang = 0
+        profil = themen = gesperrt = eingang = umbenannt = bleibt = technisch = 0
+        reste: list[str] = []  # Dateien mit verbleibendem Link auf einen alten Namen
+        alte: list[str] = []
 
         def trifft(z: str) -> bool:
-            return set(woerter) <= set(normalisiere(z))
+            """Jedes Suchwort trifft ein Token, das damit beginnt: dieselbe Regel wie ``Verlauf.suchen`` (PO
+            2026-12-20); ein einzelner Buchstabe gilt nur als ganzes Token (die Suche ignoriert ihn)."""
+            tokens = normalisiere(z)
+            return all(any(t.startswith(w) if len(w) >= 2 else t == w for t in tokens) for w in woerter)
 
         def merkpunkt(z: str) -> bool:
             return z.lstrip().startswith("- ") and trifft(z)
@@ -300,14 +315,44 @@ class Gedaechtnis:
                         HUB, lambda z: merkpunkt(z) and not z.lstrip().startswith("- [["))  # Themenliste bleibt
                 except MenschGewinnt:
                     gesperrt += 1
-                if themen:
+                for rel in self._themendateien():  # der Dateiname trägt den Text: umbenennen, Links folgen (SEC-F-68)
+                    stamm = Path(rel).stem
+                    if _ENTFERNT_NAME.fullmatch(stamm) or not trifft(stamm.removeprefix("memory_").replace("_", " ")):
+                        continue
+                    try:
+                        reste += lauf.thema_umbenennen(stamm, self._neuer_name())
+                        alte.append(stamm)
+                        umbenannt += 1
+                    except MenschGewinnt:  # gesperrt oder von Hand geändert: Name bleibt
+                        bleibt += 1
+                    except SchreiberFehler:  # technisch nicht umbenennbar (Grenze, Namenskonflikt): bleibt
+                        bleibt += 1
+                        technisch += 1
+                if themen or umbenannt:
                     schreibe_hub(lauf, self.themen.alle(), self.jetzt().date().isoformat(), self.budgets()[0])
-                if profil or themen or eingang:
+                    hub = lauf.lies(HUB) or ""
+                    if any(re.search(rf"{re.escape(a)}(?![a-z0-9äöüß_-])", hub) for a in alte):
+                        reste.append(HUB)  # gesperrt oder von Hand geändert: die Themenliste behält den alten Namen
+                if profil or themen or eingang or umbenannt:
                     satz = {"ts": self.jetzt().isoformat(), "quelle": "vergessen", "text": maskiere(" ".join(woerter))}
                     lauf.haenge_an("memory/journal.jsonl", json.dumps(satz, ensure_ascii=False) + "\n")
         except SperreBelegt:
             return VergissBericht(belegt=True)  # Schreibsperre belegt: nichts entfernt
-        return VergissBericht(profil, themen, gesperrt, eingang=eingang)
+        return VergissBericht(profil, themen, gesperrt, eingang=eingang, umbenannt=umbenannt, name_bleibt=bleibt,
+                              name_technisch=technisch, links_bleiben=self._link_namen(reste, trifft))
+
+    @staticmethod
+    def _link_namen(dateien: Sequence[str], trifft: Callable[[str], bool]) -> tuple[str, ...]:
+        """Anzeigenamen der Dateien mit verbleibendem alten Link, ohne Doppelte; trägt der Name selbst den vergessenen
+        Text, steht dafür ein Platzhalter (die Antwort gibt den Text nie aus)."""
+        namen: list[str] = []
+        for rel in dateien:
+            name = Path(rel).name if rel in (HUB, TAGS_MD_REL) else Path(rel).stem.removeprefix("memory_")
+            if trifft(name.replace("_", " ")):
+                name = "(eine Datei, deren Name den Text trägt)"
+            if name not in namen:
+                namen.append(name)
+        return tuple(namen)
 
     @staticmethod
     def _bereinige_kopf(lauf: Lauf, rel: str, trifft: Callable[[str], bool]) -> int:
@@ -337,6 +382,19 @@ class Gedaechtnis:
         if n:
             lauf._schreibe_thema(rel, neu, "vergiss_kopf")  # Schema geprüft, Mensch gewinnt (HandGeaendert/gesperrt)
         return n
+
+    def _neuer_name(self) -> str:
+        """``memory_entfernt-<n>`` mit der kleinsten freien Zahl; im ganzen Vault eindeutig (Obsidian löst Links
+        über den Dateinamen auf), auch gegen ``_archiv/`` und hängende Symlinks (SEC-F-76)."""
+        belegt: set[str] = set()
+        for ordner, _, dateien in os.walk(self._wurzel / "brain"):  # os.walk folgt keinen Symlinks auf Ordner
+            if any(t.startswith(".") for t in Path(ordner).relative_to(self._wurzel / "brain").parts):
+                continue
+            belegt.update(Path(d).stem for d in dateien if d.endswith(".md"))
+        n = 1
+        while f"memory_entfernt-{n}" in belegt:
+            n += 1
+        return f"memory_entfernt-{n}"
 
     def _eingangsdateien(self) -> list[str]:
         """Markdown-Dateien in ``brain/memory/_eingang/`` (Vorschläge); Symlinks zählen nicht."""
@@ -389,10 +447,20 @@ class Gedaechtnis:
             ergebnis = self._schreiber.zuruecknehmen_juengsten(frist=DIALOG_FRIST_S)
         except SperreBelegt:
             return "Das Gedächtnis ist gerade belegt, ich habe nichts zurückgenommen. Sag es gleich noch einmal."
+        except PfadUnzulaessig as exc:  # SEC-F-70: der wahre Grund, nicht die Aufbewahrung
+            if str(exc) == PFAD_NIE_GESCHRIEBEN:
+                return ("Das konnte ich nicht zurücknehmen: das Journal nennt einen Ort, den ich nie beschreibe. "
+                        "Ich habe nichts geändert.")
+            return ("Das konnte ich nicht zurücknehmen: ein Ordner im Gedächtnis ist eine Verknüpfung (Symlink) oder "
+                    "liegt außerhalb. Ich habe nichts geändert.")
+        except LaufOhneAenderung:
+            return "Es gibt nichts zurückzunehmen; dieser Lauf hat nichts geändert."
         except SchreiberFehler:
             return "Das konnte ich nicht zurücknehmen; die alten Stände sind nicht mehr aufbewahrt."
         if ergebnis is None:
             return "Es gibt nichts zurückzunehmen."
+        if ergebnis.status == "schon_zurueckgenommen":  # SEC-F-70: ein anderer Aufruf war schneller
+            return "Das war schon zurückgenommen; ich habe nichts mehr geändert."
         text = (f"Zurückgenommen: {ergebnis.dateien} Dateien (Themen und Register). Neue Dateien liegen im "
                 f"Papierkorb und bleiben dort {AUFBEWAHRUNG_TAGE} Tage.")
         if ergebnis.geblieben:  # PO 2026-12-20: der Sprachbefehl nimmt nur Themen und Register zurück
