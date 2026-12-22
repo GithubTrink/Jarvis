@@ -190,3 +190,4 @@
 | TASK-186 | Injektions-Testsatz MEMORY.md erweitern: Vault-Pfad, Kopfdaten, Profil, inhaltsabhängige Fälle, gemeinsame Helfer (SEC-F-94, SEC-F-95, F-06, F-07) |
 | TASK-187 | IPC: Socket-Verzeichnis prüfen (Rechte, Symlink) und Betriebsprüfung härten (SEC-F-96, F-08) |
 | TASK-188 | Doku: Architekturüberblick zum gebauten Stand (Stufe 1 und 1a) |
+| TASK-189 | Testsammlung: Sammeltest schärfen und Aufräumen/Kommentar in conftest (F-04, F-05 zu TASK-184) |
