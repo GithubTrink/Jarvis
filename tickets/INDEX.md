@@ -185,3 +185,8 @@
 | EPIC-181 | Nach der letzten Ausbaustufe: Härtung, Restbefunde, Zusatzfunktionen |
 | TASK-182 | Aufbewahrung: Verlauf.bereinige nur mit Journal, Abschluss bei fehlgeschlagenem unlink, Statusnamen (N-01..N-03) |
 | TASK-183 | Restbefunde der G7-Prüfung (N-1..N-6) |
+| TASK-184 | Testsammlung unabhängig von der echten Nutzerkonfiguration (F-01, SEC-F-92) |
+| TASK-185 | Maskierung der Datenblock-Marken: Ähnlichzeichen (＜ ＞ ﹤ ﹥) nach NFKC (SEC-F-93) |
+| TASK-186 | Injektions-Testsatz MEMORY.md erweitern: Vault-Pfad, Kopfdaten, Profil, inhaltsabhängige Fälle, gemeinsame Helfer (SEC-F-94, SEC-F-95, F-06, F-07) |
+| TASK-187 | IPC: Socket-Verzeichnis prüfen (Rechte, Symlink) und Betriebsprüfung härten (SEC-F-96, F-08) |
+| TASK-188 | Doku: Architekturüberblick zum gebauten Stand (Stufe 1 und 1a) |

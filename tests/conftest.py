@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 
 import pytest
 
@@ -13,13 +15,31 @@ from tests.leitplanken import (
     waechter_aktivieren,
 )
 
+_SAMMEL_KONFIG: dict[str, object] = {}
+
 
 def pytest_configure(config):
     audit_hook_einsetzen()  # Schutz schon beim Einsammeln der Tests
+    # Mehrere Module laden die Konfiguration schon beim Import (``KONF = lade()``); die Fixture unten greift dann noch
+    # nicht. Für die Sammlung zeigt XDG_CONFIG_HOME daher auf ein leeres, temporäres Verzeichnis (TASK-184), damit eine
+    # echte ~/.config/jarvis die Sammlung nicht abbricht. Die Leitplanke selbst bleibt unverändert.
+    verzeichnis = tempfile.mkdtemp(prefix="jarvis-sammeln-")
+    os.chmod(verzeichnis, 0o700)
+    _SAMMEL_KONFIG["vorher"] = os.environ.get("XDG_CONFIG_HOME")
+    _SAMMEL_KONFIG["verzeichnis"] = verzeichnis
+    os.environ["XDG_CONFIG_HOME"] = verzeichnis
 
 
 def pytest_unconfigure(config):
     audit_hook_abschalten()
+    vorher = _SAMMEL_KONFIG.pop("vorher", None)
+    if vorher is None:
+        os.environ.pop("XDG_CONFIG_HOME", None)
+    else:
+        os.environ["XDG_CONFIG_HOME"] = str(vorher)
+    verzeichnis = _SAMMEL_KONFIG.pop("verzeichnis", None)
+    if verzeichnis:
+        shutil.rmtree(str(verzeichnis), ignore_errors=True)
 
 
 @pytest.fixture(autouse=True)
