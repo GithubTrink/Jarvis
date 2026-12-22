@@ -7,7 +7,7 @@ parent: STORY-013
 depends_on: []
 sprint: null
 release: "0.1.0"
-status: review
+status: done
 owner: R4-BE
 change:
   reason: bug
@@ -17,6 +17,7 @@ history:
   - { ts: 2026-12-22T13:00:00Z, by: R4, event: created, to: ready, note: "aus F-01/SEC-F-92; PO-Auftrag 2026-12-22 „mach den Fix für F-01“" }
   - { ts: 2026-12-22T13:00:00Z, by: R4-BE, event: status, from: ready, to: in-arbeit, note: "Test zuerst" }
   - { ts: 2026-12-22T13:30:00Z, by: R4-BE, event: status, from: in-arbeit, to: review, note: "Fix in tests/conftest.py, ci/local grün mit vorhandener Nutzerkonfiguration; Kritiker steht aus" }
+  - { ts: 2026-12-22T16:00:00Z, by: R4, event: status, from: review, to: done, note: "Kritiker bestanden G4 (docs/reviews/REVIEW-2026-12-22-task-174-184.md), ci/local grün; Reste F-04/F-05 als TASK-189" }
 ---
 
 ## Beschreibung
@@ -29,7 +30,7 @@ history:
 - [x] Test `tests/test_sammeln_leitplanke.py`: Während der Sammlung zeigt `XDG_CONFIG_HOME` auf ein leeres temporäres Verzeichnis außerhalb der echten Pfade; gegen den alten Stand rot
 - [x] Mit einer vorhandenen `~/.config/jarvis/gedaechtnis_ki.yaml` sammelt `pytest --collect-only tests/` ohne Fehler (Nachweis im Ticket)
 - [x] Leitplanke unverändert: der bestehende Leitplankentest bleibt grün und es gibt keinen Zugriff auf die echte Konfiguration
-- [ ] `ci/local` grün (auch mit vorhandener Nutzerkonfiguration); Kritiker gibt frei *(ci/local grün: 2650 passed; Kritiker steht aus)*
+- [x] `ci/local` grün (auch mit vorhandener Nutzerkonfiguration); Kritiker gibt frei *(ci/local grün: 2650 passed; Kritiker bestanden)*
 
 ## Notizen & Entscheidungen
 - 2026-12-22: angelegt; Anlass war die vom PO gewünschte Datei `~/.config/jarvis/gedaechtnis_ki.yaml` (`aktiv: true`) für den Gerätetest TASK-120.
